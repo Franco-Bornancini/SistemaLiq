@@ -1,0 +1,1632 @@
+// Prisma schema de VETRIA HR & Payroll.
+// Contrato de datos entre sesiones: ver docs/modelo-de-datos.md.
+//
+// Convenciones (heredadas de FixFlota, ver docs/modelo-de-datos.md §2):
+// - Modelos en PascalCase, tablas en snake_case plural con @@map.
+// - Ids "pegados": idempresa, idusuario, idlegajo. Nombres con prefijo nm.
+// - created_at / updated_at / deleted_at (baja lógica) en todo lo editable.
+// - Plataforma y catálogos de sistema sembrados: Int. Datos de negocio: BigInt.
+// - Dinero y cantidades: siempre Decimal con precisión explícita, nunca Float.
+// - Lo que Prisma no expresa (EXCLUDE de vigencias, CHECK, índices parciales,
+//   triggers de inmutabilidad, RLS) vive en SQL dentro de las migraciones.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ===========================================================================
+// 1. PLATAFORMA
+// ===========================================================================
+
+model EmpresaGrupo {
+  idgrupo   Int       @id @default(autoincrement())
+  nmgrupo   String
+  // Cuenta contratante. Vetria es un grupo con N empresas; una empresa que
+  // contrata directo es un grupo con una sola empresa.
+  activo    Boolean   @default(true)
+  esDemo    Boolean   @default(false) @map("es_demo")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  empresas                  Empresa[]
+  usuarioGrupos             UsuarioGrupo[]
+  usuarioPermisosCongelados UsuarioPermisoCongelado[]
+  modulosActivos            ModuloActivo[]
+
+  @@map("empresas_grupos")
+}
+
+model Empresa {
+  idempresa              Int       @id @default(autoincrement())
+  // A diferencia de FixFlota, acá idgrupo es obligatorio: toda empresa
+  // pertenece a una cuenta contratante (modelo B incluye al A).
+  idgrupo                Int
+  nmempresa              String // nombre de fantasía / corto
+  razonSocial            String    @map("razon_social")
+  // 11 dígitos sin guiones. Único entre empresas no borradas (índice parcial en SQL).
+  cuit                   String    @db.VarChar(11)
+  activa                 Boolean   @default(true)
+  // Datos registrales (para recibos y, más adelante, LSD/F.931).
+  idcondicioniva         Int?
+  actividadCodigo        String?   @map("actividad_codigo")
+  actividadDescripcion   String?   @map("actividad_descripcion")
+  fechaInicioActividades DateTime? @map("fecha_inicio_actividades") @db.Date
+  nroInscripcion         String?   @map("nro_inscripcion")
+  domCalle               String?   @map("dom_calle")
+  domNumero              String?   @map("dom_numero")
+  domPiso                String?   @map("dom_piso")
+  domDpto                String?   @map("dom_dpto")
+  codpostal              String?
+  idpais                 BigInt?
+  idprovincia            BigInt?
+  idlocalidad            BigInt?
+  telefono               String?
+  email                  String?
+  logoUrl                String?   @map("logo_url")
+  esDemo                 Boolean   @default(false) @map("es_demo")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
+
+  grupo        EmpresaGrupo  @relation(fields: [idgrupo], references: [idgrupo])
+  condicionIva CondicionIva? @relation(fields: [idcondicioniva], references: [idcondicioniva])
+  pais         Pais?         @relation(fields: [idpais], references: [idpais])
+  provincia    Provincia?    @relation(fields: [idprovincia], references: [idprovincia])
+  localidad    Localidad?    @relation(fields: [idlocalidad], references: [idlocalidad])
+
+  usuarioEmpresas           UsuarioEmpresa[]
+  usuarioEmpresaPermisos    UsuarioEmpresaPermiso[]
+  roles                     Rol[]
+  usuarioPermisosCongelados UsuarioPermisoCongelado[]
+  modulosActivos            ModuloActivo[]
+  registrosActividad        RegistroActividad[]
+  establecimientos          Establecimiento[]
+  centrosCosto              CentroCosto[]
+  puestos                   Puesto[]
+  conceptos                 Concepto[]
+  empresaConceptos          EmpresaConcepto[]
+  tiposNovedad              TipoNovedad[]
+  personas                  Persona[]
+  legajos                   Legajo[]
+  legajoCondiciones         LegajoCondicion[]
+  periodos                  Periodo[]
+  novedades                 Novedad[]
+  importaciones             Importacion[]
+  importacionMapeos         ImportacionMapeo[]
+  liquidaciones             Liquidacion[]
+  liquidacionLegajos        LiquidacionLegajo[]
+  recibos                   Recibo[]
+  casosReferencia           CasoReferencia[]
+
+  @@index([idgrupo])
+  @@map("empresas")
+}
+
+model Establecimiento {
+  idestablecimiento BigInt    @id @default(autoincrement())
+  idempresa         Int
+  codigo            String?
+  nmestablecimiento String
+  domCalle          String?   @map("dom_calle")
+  domNumero         String?   @map("dom_numero")
+  codpostal         String?
+  idprovincia       BigInt?
+  idlocalidad       BigInt?
+  activo            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  empresa           Empresa           @relation(fields: [idempresa], references: [idempresa])
+  provincia         Provincia?        @relation(fields: [idprovincia], references: [idprovincia])
+  localidad         Localidad?        @relation(fields: [idlocalidad], references: [idlocalidad])
+  legajoCondiciones LegajoCondicion[]
+
+  @@index([idempresa])
+  @@map("establecimientos")
+}
+
+model CentroCosto {
+  idcentrocosto BigInt    @id @default(autoincrement())
+  idempresa     Int
+  codigo        String
+  nmcentrocosto String
+  activo        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  empresa           Empresa           @relation(fields: [idempresa], references: [idempresa])
+  legajoCondiciones LegajoCondicion[]
+
+  // codigo único por empresa entre no borrados: índice parcial en SQL.
+  @@index([idempresa])
+  @@map("centros_costo")
+}
+
+// --- Usuarios, roles y permisos (calcado de FixFlota) -----------------------
+
+model Usuario {
+  idusuario      Int       @id @default(autoincrement())
+  // Id de Supabase Auth (auth.users.id). Lo completa el backend al crear la cuenta.
+  authId         String?   @unique @map("auth_id")
+  nmusuario      String
+  nombreCompleto String?   @map("nombre_completo")
+  email          String    @unique
+  dni            String?   @unique
+  telefono       String?
+  fotoUrl        String?   @map("foto_url")
+  activo         Boolean   @default(true)
+  esSuperadmin   Boolean   @default(false) @map("es_superadmin")
+  esDemo         Boolean   @default(false) @map("es_demo")
+  lastSignInAt   DateTime? @map("last_sign_in_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  usuarioEmpresas           UsuarioEmpresa[]
+  usuarioEmpresaPermisos    UsuarioEmpresaPermiso[]
+  usuarioGrupos             UsuarioGrupo[]
+  usuarioPermisosCongelados UsuarioPermisoCongelado[]
+  registrosActividad        RegistroActividad[]
+
+  novedadesCargadas      Novedad[]               @relation("NovedadCargadaPor")
+  novedadesAprobadas     Novedad[]               @relation("NovedadAprobadaPor")
+  importaciones          Importacion[]
+  periodosCerrados       Periodo[]               @relation("PeriodoCerradoPor")
+  periodoReaperturas     PeriodoReapertura[]
+  liquidacionesCreadas   Liquidacion[]           @relation("LiquidacionCreadaPor")
+  liquidacionesCerradas  Liquidacion[]           @relation("LiquidacionCerradaPor")
+  liquidacionReaperturas LiquidacionReapertura[]
+  documentosSubidos      LegajoDocumento[]
+
+  @@map("usuarios")
+}
+
+// idempresa null = rol plantilla (editable solo por superadmin). Con valor =
+// copia de esa empresa, clonada de las plantillas al crear la empresa.
+model Rol {
+  idrol     Int       @id @default(autoincrement())
+  nmrol     String
+  idempresa Int?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  empresa Empresa? @relation(fields: [idempresa], references: [idempresa])
+
+  rolPermisos     RolPermiso[]
+  usuarioEmpresas UsuarioEmpresa[]
+  usuarioGrupos   UsuarioGrupo[]
+
+  @@index([idempresa])
+  @@map("roles")
+}
+
+model Permiso {
+  idpermiso Int       @id @default(autoincrement())
+  // Diferencia con FixFlota: clave estable legible por código
+  // ("legajos.ver"), además de nmpermiso para mostrar ("Ver legajos").
+  clave     String    @unique
+  nmpermiso String
+  modulo    String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rolPermisos               RolPermiso[]
+  usuarioEmpresaPermisos    UsuarioEmpresaPermiso[]
+  usuarioPermisosCongelados UsuarioPermisoCongelado[]
+
+  @@map("permisos")
+}
+
+model RolPermiso {
+  idrol     Int
+  idpermiso Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rol     Rol     @relation(fields: [idrol], references: [idrol])
+  permiso Permiso @relation(fields: [idpermiso], references: [idpermiso])
+
+  @@id([idrol, idpermiso])
+  @@map("rol_permisos")
+}
+
+model UsuarioEmpresa {
+  idusuario Int
+  idempresa Int
+  idrol     Int
+  congelado Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  usuario Usuario @relation(fields: [idusuario], references: [idusuario])
+  empresa Empresa @relation(fields: [idempresa], references: [idempresa])
+  rol     Rol     @relation(fields: [idrol], references: [idrol])
+
+  @@id([idusuario, idempresa])
+  @@index([idempresa])
+  @@map("usuario_empresa")
+}
+
+// Admin de grupo: acceso a todas las empresas del grupo. idrol apunta siempre
+// a una plantilla. Una fila directa en usuario_empresa gana sobre esta.
+model UsuarioGrupo {
+  idusuario Int
+  idgrupo   Int
+  idrol     Int
+  congelado Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  usuario Usuario      @relation(fields: [idusuario], references: [idusuario])
+  grupo   EmpresaGrupo @relation(fields: [idgrupo], references: [idgrupo])
+  rol     Rol          @relation(fields: [idrol], references: [idrol])
+
+  @@id([idusuario, idgrupo])
+  @@index([idgrupo])
+  @@map("usuario_grupo")
+}
+
+enum TipoPermisoOverride {
+  ALLOW
+  DENY
+}
+
+model UsuarioEmpresaPermiso {
+  idusuario Int
+  idempresa Int
+  idpermiso Int
+  tipo      TipoPermisoOverride
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+  deletedAt DateTime?           @map("deleted_at")
+
+  usuario Usuario @relation(fields: [idusuario], references: [idusuario])
+  empresa Empresa @relation(fields: [idempresa], references: [idempresa])
+  permiso Permiso @relation(fields: [idpermiso], references: [idpermiso])
+
+  @@id([idusuario, idempresa, idpermiso])
+  @@map("usuario_empresa_permisos")
+}
+
+// Snapshot del rol al congelar (edición con cascada desactivada). Exactamente
+// uno de idempresa/idgrupo va cargado (CHECK en SQL).
+model UsuarioPermisoCongelado {
+  idusuariopermisocongelado Int      @id @default(autoincrement())
+  idusuario                 Int
+  idempresa                 Int?
+  idgrupo                   Int?
+  idpermiso                 Int
+  createdAt                 DateTime @default(now()) @map("created_at")
+
+  usuario Usuario       @relation(fields: [idusuario], references: [idusuario])
+  empresa Empresa?      @relation(fields: [idempresa], references: [idempresa])
+  grupo   EmpresaGrupo? @relation(fields: [idgrupo], references: [idgrupo])
+  permiso Permiso       @relation(fields: [idpermiso], references: [idpermiso])
+
+  @@index([idusuario, idempresa])
+  @@index([idusuario, idgrupo])
+  @@map("usuario_permiso_congelado")
+}
+
+// --- Módulos activables -----------------------------------------------------
+
+model Modulo {
+  idmodulo    Int       @id
+  // LIQUIDACION, IMPORTACION, LEGAJOS, PRESENTISMO, REPORTES, RRHH
+  codigo      String    @unique
+  nmmodulo    String
+  descripcion String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  activaciones ModuloActivo[]
+
+  @@map("modulos")
+}
+
+// Activación por grupo o por empresa (exactamente uno, CHECK en SQL). Regla de
+// resolución: la fila de empresa, si existe, gana sobre la del grupo; sin
+// ninguna fila el módulo está apagado.
+model ModuloActivo {
+  idmoduloactivo Int       @id @default(autoincrement())
+  idmodulo       Int
+  idgrupo        Int?
+  idempresa      Int?
+  activo         Boolean   @default(true)
+  desde          DateTime? @db.Date
+  hasta          DateTime? @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  modulo  Modulo        @relation(fields: [idmodulo], references: [idmodulo])
+  grupo   EmpresaGrupo? @relation(fields: [idgrupo], references: [idgrupo])
+  empresa Empresa?      @relation(fields: [idempresa], references: [idempresa])
+
+  // Únicos parciales (idmodulo, idgrupo) / (idmodulo, idempresa) en SQL.
+  @@map("modulos_activos")
+}
+
+// --- Auditoría ----------------------------------------------------------------
+
+enum AccionAuditoria {
+  ALTA
+  MODIFICACION
+  BAJA
+  // Nuevas en VETRIA:
+  CONSULTA_SENSIBLE // ver un recibo, ver datos bancarios, descargar un documento
+  CIERRE // cierre de período o de liquidación
+  REAPERTURA // reapertura de período o de liquidación
+  IMPORTACION // confirmar o deshacer una importación de novedades
+}
+
+enum ModuloAuditoria {
+  Usuarios
+  Empresas
+  Grupos
+  Roles
+  Modulos
+  Convenios
+  Conceptos
+  Parametros
+  Catalogos
+  Legajos
+  DatosBancarios
+  Documentos
+  Novedades
+  Importaciones
+  Periodos
+  Liquidaciones
+  Recibos
+}
+
+// Insert-only. Además del helper único registrarActividad (patrón FixFlota),
+// un trigger en SQL rechaza UPDATE y DELETE sobre esta tabla.
+model RegistroActividad {
+  idregistroactividad BigInt          @id @default(autoincrement())
+  // Nuevo respecto de FixFlota: empresa en la que ocurrió (null = acción de
+  // plataforma, p. ej. alta de un grupo). Permite mostrar el historial por empresa.
+  idempresa           Int?
+  idusuarioActor      Int?            @map("idusuario_actor")
+  actorNombre         String?         @map("actor_nombre")
+  actorEmail          String?         @map("actor_email")
+  accion              AccionAuditoria
+  modulo              ModuloAuditoria
+  idRegistro          BigInt          @map("id_registro")
+  entidadNombre       String?         @map("entidad_nombre")
+  // MODIFICACION: [{campo, anterior, nuevo}]. ALTA: snapshot liviano.
+  // CONSULTA_SENSIBLE: {que, motivo?}. REAPERTURA: {motivo, estadoAnterior}.
+  cambios             Json?
+  ip                  String?
+  createdAt           DateTime        @default(now()) @map("created_at")
+
+  usuarioActor Usuario? @relation(fields: [idusuarioActor], references: [idusuario], onDelete: SetNull)
+  empresa      Empresa? @relation(fields: [idempresa], references: [idempresa], onDelete: SetNull)
+
+  @@index([modulo])
+  @@index([idusuarioActor])
+  @@index([idempresa, createdAt])
+  @@index([createdAt])
+  @@map("registro_actividad")
+}
+
+// ===========================================================================
+// 2. CATÁLOGOS GENERALES
+// ===========================================================================
+
+model Pais {
+  idpais    BigInt    @id @default(autoincrement())
+  nmpais    String
+  siglas    String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  provincias    Provincia[]
+  empresas      Empresa[]
+  nacionalidad  Persona[]   @relation("PersonaNacionalidad")
+  domicilioPais Persona[]   @relation("PersonaDomicilioPais")
+
+  @@map("paises")
+}
+
+model Provincia {
+  idprovincia BigInt    @id @default(autoincrement())
+  idpais      BigInt
+  nmprovincia String
+  siglas      String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  pais             Pais              @relation(fields: [idpais], references: [idpais])
+  localidades      Localidad[]
+  empresas         Empresa[]
+  establecimientos Establecimiento[]
+  personas         Persona[]
+
+  @@index([idpais])
+  @@map("provincias")
+}
+
+model Localidad {
+  idlocalidad BigInt    @id @default(autoincrement())
+  idprovincia BigInt
+  nmlocalidad String
+  codpostal   String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  provincia        Provincia         @relation(fields: [idprovincia], references: [idprovincia])
+  empresas         Empresa[]
+  establecimientos Establecimiento[]
+  personas         Persona[]
+
+  @@index([idprovincia])
+  @@map("localidades")
+}
+
+model CondicionIva {
+  idcondicioniva Int       @id
+  nmcondicioniva String
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  empresas Empresa[]
+
+  @@map("condiciones_iva")
+}
+
+model EstadoCivil {
+  idestadocivil Int       @id
+  nmestadocivil String
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  personas Persona[]
+
+  @@map("estados_civiles")
+}
+
+// Catálogos globales que carga Vetria (no se siembran: son datos reales).
+model ObraSocial {
+  idobrasocial Int       @id @default(autoincrement())
+  // Código RNOS de la Superintendencia de Servicios de Salud.
+  codigo       String?
+  nmobrasocial String
+  sigla        String?
+  esDemo       Boolean   @default(false) @map("es_demo")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  condiciones LegajoCondicion[]
+
+  @@map("obras_sociales")
+}
+
+model Sindicato {
+  idsindicato Int       @id @default(autoincrement())
+  codigo      String?
+  nmsindicato String
+  sigla       String?
+  cuit        String?   @db.VarChar(11)
+  esDemo      Boolean   @default(false) @map("es_demo")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  convenios   Convenio[]
+  condiciones LegajoCondicion[]
+
+  @@map("sindicatos")
+}
+
+model Banco {
+  idbanco   Int       @id @default(autoincrement())
+  // Código de entidad del BCRA (3 dígitos, primeros del CBU).
+  codigo    String?   @db.VarChar(3)
+  nmbanco   String
+  esDemo    Boolean   @default(false) @map("es_demo")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  cuentas LegajoCuentaBancaria[]
+
+  @@map("bancos")
+}
+
+model MotivoEgreso {
+  idmotivoegreso Int       @id
+  codigo         String    @unique
+  nmmotivoegreso String
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  legajos Legajo[]
+
+  @@map("motivos_egreso")
+}
+
+// ===========================================================================
+// 3. CONVENIOS Y PARÁMETROS (con vigencia)
+// ===========================================================================
+//
+// Vigencia: vigente_desde (date, obligatoria) y vigente_hasta (date, nullable
+// = sin fin), ambas inclusive. Las restricciones EXCLUDE USING gist con
+// daterange(vigente_desde, vigente_hasta, '[]') impiden superposiciones para
+// la misma clave entre filas no borradas. Ver docs §7.5.
+
+model Convenio {
+  idconvenio  Int       @id @default(autoincrement())
+  // Número de CCT o código interno (p. ej. "460/73"). Único entre no borrados.
+  codigo      String
+  nmconvenio  String
+  rubro       String?
+  idsindicato Int?
+  activo      Boolean   @default(true)
+  esDemo      Boolean   @default(false) @map("es_demo")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  sindicato         Sindicato?          @relation(fields: [idsindicato], references: [idsindicato])
+  categorias        ConvenioCategoria[]
+  conceptos         Concepto[]
+  convenioConceptos ConvenioConcepto[]
+  condiciones       LegajoCondicion[]
+  casosReferencia   CasoReferencia[]
+
+  @@map("convenios")
+}
+
+model ConvenioCategoria {
+  idcategoria Int       @id @default(autoincrement())
+  idconvenio  Int
+  codigo      String
+  nmcategoria String
+  orden       Int       @default(0)
+  activa      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  convenio    Convenio          @relation(fields: [idconvenio], references: [idconvenio])
+  escalas     ConvenioEscala[]
+  condiciones LegajoCondicion[]
+
+  @@index([idconvenio])
+  @@map("convenio_categorias")
+}
+
+// Escala salarial: una fila por categoría y vigencia (sin superposición).
+model ConvenioEscala {
+  idescala     BigInt           @id @default(autoincrement())
+  idcategoria  Int
+  vigenteDesde DateTime         @map("vigente_desde") @db.Date
+  vigenteHasta DateTime?        @map("vigente_hasta") @db.Date
+  // Importe mensual (o por hora/jornal según tipo_valor).
+  basico       Decimal          @db.Decimal(15, 2)
+  tipoValor    TipoRemuneracion @default(MENSUAL) @map("tipo_valor")
+  // Acuerdo paritario que la origina (texto libre: "Acuerdo 03/2026").
+  origen       String?
+  esDemo       Boolean          @default(false) @map("es_demo")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  deletedAt    DateTime?        @map("deleted_at")
+
+  categoria ConvenioCategoria     @relation(fields: [idcategoria], references: [idcategoria])
+  valores   ConvenioEscalaValor[]
+
+  @@index([idcategoria, vigenteDesde])
+  @@map("convenio_escalas")
+}
+
+// Valores de adicionales convencionales de una escala (clave → valor).
+// Las claves las usan las fórmulas (p. ej. "valor_viatico", "adicional_x").
+model ConvenioEscalaValor {
+  idescalavalor BigInt             @id @default(autoincrement())
+  idescala      BigInt
+  clave         String
+  descripcion   String?
+  tipoValor     TipoValorParametro @map("tipo_valor")
+  valor         Decimal            @db.Decimal(18, 6)
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  escala ConvenioEscala @relation(fields: [idescala], references: [idescala], onDelete: Cascade)
+
+  @@unique([idescala, clave])
+  @@map("convenio_escala_valores")
+}
+
+enum TipoValorParametro {
+  IMPORTE // dinero, se interpreta con 2 decimales
+  PORCENTAJE // fracción: 0.110000 = 11 %
+  CANTIDAD // días, horas, unidades
+  TEXTO
+  BOOLEANO
+}
+
+// Alícuotas, topes, mínimos, etc. Sin valores reales en el repo: los carga
+// Vetria y los valida un profesional. Clave global (p. ej. "aporte_jubilacion").
+model ParametroLegal {
+  idparametro   BigInt             @id @default(autoincrement())
+  clave         String
+  descripcion   String?
+  tipoValor     TipoValorParametro @map("tipo_valor")
+  valorNumerico Decimal?           @map("valor_numerico") @db.Decimal(18, 6)
+  valorTexto    String?            @map("valor_texto")
+  vigenteDesde  DateTime           @map("vigente_desde") @db.Date
+  vigenteHasta  DateTime?          @map("vigente_hasta") @db.Date
+  // Norma o fuente (ley, resolución, comunicación de ARCA).
+  fuente        String?
+  esDemo        Boolean            @default(false) @map("es_demo")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+  deletedAt     DateTime?          @map("deleted_at")
+
+  @@index([clave, vigenteDesde])
+  @@map("parametros_legales")
+}
+
+// ===========================================================================
+// 4. CONCEPTOS Y REGLAS
+// ===========================================================================
+
+enum AlcanceConcepto {
+  SISTEMA // general (p. ej. aportes de ley); idconvenio e idempresa nulos
+  CONVENIO // propio de un convenio; idconvenio cargado
+  EMPRESA // propio de una empresa; idempresa cargado
+}
+
+enum TipoConcepto {
+  REMUNERATIVO
+  NO_REMUNERATIVO
+  DESCUENTO // descuentos varios (adelantos, embargos, cuota sindical)
+  APORTE // aportes personales de ley (descuento con base imponible)
+  CONTRIBUCION // carga del empleador; no se imprime en el recibo
+  INFORMATIVO // valores auxiliares (no suma al neto)
+}
+
+enum ModoRedondeo {
+  NINGUNO
+  MATEMATICO // half-up
+  BANCARIO // half-even
+  ARRIBA
+  ABAJO
+}
+
+// Identidad estable de un concepto (código + alcance). Lo que cambia en el
+// tiempo (fórmula, tipo, bases, dependencias) vive en concepto_versiones.
+model Concepto {
+  idconcepto BigInt          @id @default(autoincrement())
+  alcance    AlcanceConcepto
+  idconvenio Int?
+  idempresa  Int?
+  // Código que se imprime en el recibo. Único por alcance (índices parciales).
+  codigo     String
+  nmconcepto String
+  activo     Boolean         @default(true)
+  esDemo     Boolean         @default(false) @map("es_demo")
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+  deletedAt  DateTime?       @map("deleted_at")
+
+  convenio          Convenio?                    @relation(fields: [idconvenio], references: [idconvenio])
+  empresa           Empresa?                     @relation(fields: [idempresa], references: [idempresa])
+  versiones         ConceptoVersion[]
+  dependientes      ConceptoVersionDependencia[] @relation("DependenciaConcepto")
+  convenioConceptos ConvenioConcepto[]
+  empresaConceptos  EmpresaConcepto[]
+  tiposNovedad      TipoNovedad[]
+  items             LiquidacionItem[]
+
+  @@index([idconvenio])
+  @@index([idempresa])
+  @@map("conceptos")
+}
+
+model ConceptoVersion {
+  idconceptoversion BigInt       @id @default(autoincrement())
+  idconcepto        BigInt
+  vigenteDesde      DateTime     @map("vigente_desde") @db.Date
+  vigenteHasta      DateTime?    @map("vigente_hasta") @db.Date
+  descripcion       String // texto del recibo
+  tipo              TipoConcepto
+  // Lenguaje de expresiones propio (sin eval). La sintaxis la define S3.
+  formula           String?
+  formulaCantidad   String?      @map("formula_cantidad")
+  // Condición de aplicación (expresión booleana). Null = siempre aplica.
+  condicion         String?
+  // Desempate dentro del orden topológico de dependencias.
+  ordenCalculo      Int          @default(0) @map("orden_calculo")
+  imprimeRecibo     Boolean      @default(true) @map("imprime_recibo")
+  modoRedondeo      ModoRedondeo @default(MATEMATICO) @map("modo_redondeo")
+  decimalesRedondeo Int          @default(2) @map("decimales_redondeo") @db.SmallInt
+  observaciones     String?
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  deletedAt         DateTime?    @map("deleted_at")
+
+  concepto     Concepto                     @relation(fields: [idconcepto], references: [idconcepto])
+  bases        ConceptoVersionBase[]
+  dependencias ConceptoVersionDependencia[] @relation("DependenciaVersion")
+  items        LiquidacionItem[]
+
+  @@index([idconcepto, vigenteDesde])
+  @@map("concepto_versiones")
+}
+
+// Bases imponibles / de cálculo (jubilatoria, obra social, contribuciones...).
+// Catálogo de sistema: solo códigos, sin alícuotas.
+model BaseImponible {
+  idbase      Int       @id
+  codigo      String    @unique
+  nmbase      String
+  descripcion String?
+  orden       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  conceptos ConceptoVersionBase[]
+  totales   LiquidacionBase[]
+
+  @@map("bases_imponibles")
+}
+
+// Qué bases integra una versión de concepto. signo -1 permite que un concepto
+// reste de una base (p. ej. una ausencia descontada).
+model ConceptoVersionBase {
+  idconceptoversion BigInt
+  idbase            Int
+  signo             Int      @default(1) @db.SmallInt
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  version ConceptoVersion @relation(fields: [idconceptoversion], references: [idconceptoversion], onDelete: Cascade)
+  base    BaseImponible   @relation(fields: [idbase], references: [idbase])
+
+  @@id([idconceptoversion, idbase])
+  @@map("concepto_version_bases")
+}
+
+// Dependencias declaradas: la versión X usa el resultado del concepto Y. El
+// motor (S3) ordena topológicamente y falla ante ciclos.
+model ConceptoVersionDependencia {
+  idconceptoversion BigInt
+  idconceptodepende BigInt
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  version ConceptoVersion @relation("DependenciaVersion", fields: [idconceptoversion], references: [idconceptoversion], onDelete: Cascade)
+  depende Concepto        @relation("DependenciaConcepto", fields: [idconceptodepende], references: [idconcepto])
+
+  @@id([idconceptoversion, idconceptodepende])
+  @@map("concepto_version_dependencias")
+}
+
+// Conceptos (de sistema o de convenio) que aplica un convenio, con vigencia y
+// parámetros propios (valores que la fórmula lee como variables).
+model ConvenioConcepto {
+  idconvenioconcepto BigInt    @id @default(autoincrement())
+  idconvenio         Int
+  idconcepto         BigInt
+  vigenteDesde       DateTime  @map("vigente_desde") @db.Date
+  vigenteHasta       DateTime? @map("vigente_hasta") @db.Date
+  esDemo             Boolean   @default(false) @map("es_demo")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  convenio   Convenio                    @relation(fields: [idconvenio], references: [idconvenio])
+  concepto   Concepto                    @relation(fields: [idconcepto], references: [idconcepto])
+  parametros ConvenioConceptoParametro[]
+
+  @@index([idconvenio])
+  @@map("convenio_conceptos")
+}
+
+model ConvenioConceptoParametro {
+  idconvenioconceptoparametro BigInt             @id @default(autoincrement())
+  idconvenioconcepto          BigInt
+  clave                       String
+  tipoValor                   TipoValorParametro @map("tipo_valor")
+  valorNumerico               Decimal?           @map("valor_numerico") @db.Decimal(18, 6)
+  valorTexto                  String?            @map("valor_texto")
+  createdAt                   DateTime           @default(now()) @map("created_at")
+  updatedAt                   DateTime           @updatedAt @map("updated_at")
+
+  convenioConcepto ConvenioConcepto @relation(fields: [idconvenioconcepto], references: [idconvenioconcepto], onDelete: Cascade)
+
+  @@unique([idconvenioconcepto, clave])
+  @@map("convenio_concepto_parametros")
+}
+
+// Sobrescritura por empresa de un concepto que le llega por convenio o
+// sistema: activarlo/desactivarlo, cambiar parámetros o reemplazar la fórmula.
+// Un concepto que solo existe en la empresa se crea con alcance EMPRESA.
+model EmpresaConcepto {
+  idempresaconcepto BigInt    @id @default(autoincrement())
+  idempresa         Int
+  idconcepto        BigInt
+  vigenteDesde      DateTime  @map("vigente_desde") @db.Date
+  vigenteHasta      DateTime? @map("vigente_hasta") @db.Date
+  activo            Boolean   @default(true)
+  // Si no es null, reemplaza la fórmula de la versión vigente del concepto.
+  formula           String?
+  descripcion       String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  empresa    Empresa                    @relation(fields: [idempresa], references: [idempresa])
+  concepto   Concepto                   @relation(fields: [idconcepto], references: [idconcepto])
+  parametros EmpresaConceptoParametro[]
+
+  @@index([idempresa])
+  @@map("empresa_conceptos")
+}
+
+model EmpresaConceptoParametro {
+  idempresaconceptoparametro BigInt             @id @default(autoincrement())
+  idempresaconcepto          BigInt
+  clave                      String
+  tipoValor                  TipoValorParametro @map("tipo_valor")
+  valorNumerico              Decimal?           @map("valor_numerico") @db.Decimal(18, 6)
+  valorTexto                 String?            @map("valor_texto")
+  createdAt                  DateTime           @default(now()) @map("created_at")
+  updatedAt                  DateTime           @updatedAt @map("updated_at")
+
+  empresaConcepto EmpresaConcepto @relation(fields: [idempresaconcepto], references: [idempresaconcepto], onDelete: Cascade)
+
+  @@unique([idempresaconcepto, clave])
+  @@map("empresa_concepto_parametros")
+}
+
+enum UnidadNovedad {
+  DIAS
+  HORAS
+  CANTIDAD
+  IMPORTE
+}
+
+// Tipos de novedad. idempresa null = tipo de sistema (sembrado). Cada tipo
+// alimenta un concepto (idconcepto) o una regla del motor (clave_regla).
+model TipoNovedad {
+  idtiponovedad Int           @id @default(autoincrement())
+  idempresa     Int?
+  codigo        String
+  nmtiponovedad String
+  unidad        UnidadNovedad
+  // Concepto que genera (opcional: un tipo de sistema no conoce los conceptos de cada convenio).
+  idconcepto    BigInt?
+  // Variable del motor que alimenta (p. ej. "ausencias_injustificadas").
+  claveRegla    String?       @map("clave_regla")
+  requiereRango Boolean       @default(false) @map("requiere_rango")
+  activo        Boolean       @default(true)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  deletedAt     DateTime?     @map("deleted_at")
+
+  empresa   Empresa?  @relation(fields: [idempresa], references: [idempresa])
+  concepto  Concepto? @relation(fields: [idconcepto], references: [idconcepto])
+  novedades Novedad[]
+
+  // codigo único por alcance (índices parciales en SQL).
+  @@index([idempresa])
+  @@map("tipos_novedad")
+}
+
+// ===========================================================================
+// 5. LEGAJOS
+// ===========================================================================
+
+// Datos personales. Por empresa (no global) a propósito: una persona cargada
+// por un cliente no debe ser visible para otro. Separada de legajos para
+// soportar reingresos (varios legajos de la misma persona en la empresa).
+model Persona {
+  idpersona       BigInt    @id @default(autoincrement())
+  idempresa       Int
+  apellido        String
+  nombre          String
+  tipoDocumento   String    @default("DNI") @map("tipo_documento")
+  nroDocumento    String    @map("nro_documento")
+  cuil            String    @db.VarChar(11)
+  fechaNacimiento DateTime? @map("fecha_nacimiento") @db.Date
+  sexo            String?
+  idestadocivil   Int?
+  idnacionalidad  BigInt?
+  calle           String?
+  calleNumero     String?   @map("calle_numero")
+  callePiso       String?   @map("calle_piso")
+  calleDpto       String?   @map("calle_dpto")
+  codpostal       String?
+  idpais          BigInt?
+  idprovincia     BigInt?
+  idlocalidad     BigInt?
+  telefono        String?
+  email           String?
+  origenSistema   String?   @map("origen_sistema")
+  idExterno       String?   @map("id_externo")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  empresa      Empresa      @relation(fields: [idempresa], references: [idempresa])
+  estadoCivil  EstadoCivil? @relation(fields: [idestadocivil], references: [idestadocivil])
+  nacionalidad Pais?        @relation("PersonaNacionalidad", fields: [idnacionalidad], references: [idpais])
+  pais         Pais?        @relation("PersonaDomicilioPais", fields: [idpais], references: [idpais])
+  provincia    Provincia?   @relation(fields: [idprovincia], references: [idprovincia])
+  localidad    Localidad?   @relation(fields: [idlocalidad], references: [idlocalidad])
+  legajos      Legajo[]
+
+  // Para FK compuesta desde legajos (misma empresa).
+  @@unique([idpersona, idempresa])
+  // CUIL único por empresa entre no borrados: índice parcial en SQL.
+  @@index([idempresa, apellido])
+  @@map("personas")
+}
+
+model Legajo {
+  idlegajo        BigInt    @id @default(autoincrement())
+  idempresa       Int
+  idpersona       BigInt
+  // Número de legajo: único por empresa (incluye borrados, como en FixFlota).
+  nrolegajo       Int
+  fechaIngreso    DateTime  @map("fecha_ingreso") @db.Date
+  // Fecha reconocida para antigüedad (puede diferir del ingreso).
+  fechaAntiguedad DateTime? @map("fecha_antiguedad") @db.Date
+  fechaEgreso     DateTime? @map("fecha_egreso") @db.Date
+  idmotivoegreso  Int?
+  obsEgreso       String?   @map("obs_egreso")
+  obs             String?
+  origenSistema   String?   @map("origen_sistema")
+  idExterno       String?   @map("id_externo")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  empresa      Empresa       @relation(fields: [idempresa], references: [idempresa])
+  persona      Persona       @relation(fields: [idpersona, idempresa], references: [idpersona, idempresa])
+  motivoEgreso MotivoEgreso? @relation(fields: [idmotivoegreso], references: [idmotivoegreso])
+
+  condiciones        LegajoCondicion[]
+  familiares         LegajoFamiliar[]
+  cuentasBancarias   LegajoCuentaBancaria[]
+  documentos         LegajoDocumento[]
+  novedades          Novedad[]
+  liquidacionLegajos LiquidacionLegajo[]
+
+  @@unique([idempresa, nrolegajo])
+  @@unique([idlegajo, idempresa])
+  @@index([idpersona])
+  @@map("legajos")
+}
+
+enum ModalidadContratacion {
+  TIEMPO_INDETERMINADO
+  PLAZO_FIJO
+  EVENTUAL
+  TEMPORADA
+  TIEMPO_PARCIAL
+  OTRA
+}
+
+enum TipoJornada {
+  COMPLETA
+  PARCIAL
+  REDUCIDA
+}
+
+enum TipoRemuneracion {
+  MENSUAL
+  JORNAL
+  HORA
+}
+
+model Puesto {
+  idpuesto  BigInt    @id @default(autoincrement())
+  idempresa Int
+  nmpuesto  String
+  activo    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  empresa     Empresa           @relation(fields: [idempresa], references: [idempresa])
+  condiciones LegajoCondicion[]
+
+  @@index([idempresa])
+  @@map("puestos")
+}
+
+// Historial de condiciones laborales y salariales. Se agrega una fila nueva
+// con vigencia; nunca se pisa la anterior (se le cierra vigente_hasta).
+// EXCLUDE en SQL: sin superposición por legajo.
+model LegajoCondicion {
+  idlegajocondicion BigInt                @id @default(autoincrement())
+  idlegajo          BigInt
+  idempresa         Int
+  vigenteDesde      DateTime              @map("vigente_desde") @db.Date
+  vigenteHasta      DateTime?             @map("vigente_hasta") @db.Date
+  idconvenio        Int?
+  idcategoria       Int?
+  idpuesto          BigInt?
+  modalidad         ModalidadContratacion @default(TIEMPO_INDETERMINADO)
+  jornada           TipoJornada           @default(COMPLETA)
+  horasSemanales    Decimal?              @map("horas_semanales") @db.Decimal(6, 2)
+  tipoRemuneracion  TipoRemuneracion      @default(MENSUAL) @map("tipo_remuneracion")
+  // Remuneración pactada (fuera de convenio o por encima de la escala). Null = escala.
+  remuneracion      Decimal?              @db.Decimal(15, 2)
+  idestablecimiento BigInt?
+  idcentrocosto     BigInt?
+  idobrasocial      Int?
+  idsindicato       Int?
+  afiliadoSindical  Boolean               @default(false) @map("afiliado_sindical")
+  motivoCambio      String?               @map("motivo_cambio")
+  origenSistema     String?               @map("origen_sistema")
+  idExterno         String?               @map("id_externo")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+  deletedAt         DateTime?             @map("deleted_at")
+
+  legajo          Legajo             @relation(fields: [idlegajo, idempresa], references: [idlegajo, idempresa])
+  empresa         Empresa            @relation(fields: [idempresa], references: [idempresa])
+  convenio        Convenio?          @relation(fields: [idconvenio], references: [idconvenio])
+  categoria       ConvenioCategoria? @relation(fields: [idcategoria], references: [idcategoria])
+  puesto          Puesto?            @relation(fields: [idpuesto], references: [idpuesto])
+  establecimiento Establecimiento?   @relation(fields: [idestablecimiento], references: [idestablecimiento])
+  centroCosto     CentroCosto?       @relation(fields: [idcentrocosto], references: [idcentrocosto])
+  obraSocial      ObraSocial?        @relation(fields: [idobrasocial], references: [idobrasocial])
+  sindicato       Sindicato?         @relation(fields: [idsindicato], references: [idsindicato])
+
+  @@index([idempresa])
+  @@index([idlegajo, vigenteDesde])
+  @@map("legajo_condiciones")
+}
+
+enum Parentesco {
+  CONYUGE
+  CONVIVIENTE
+  HIJO
+  HIJO_CONYUGE
+  MENOR_A_CARGO
+  PADRE_MADRE
+  OTRO
+}
+
+model LegajoFamiliar {
+  idlegajofamiliar BigInt     @id @default(autoincrement())
+  idlegajo         BigInt
+  parentesco       Parentesco
+  apellido         String
+  nombre           String
+  nroDocumento     String?    @map("nro_documento")
+  cuil             String?    @db.VarChar(11)
+  fechaNacimiento  DateTime?  @map("fecha_nacimiento") @db.Date
+  discapacidad     Boolean    @default(false)
+  // Carga de familia (asignaciones / deducciones). Vigencia simple, sin EXCLUDE:
+  // varios familiares pueden estar a cargo a la vez.
+  aCargo           Boolean    @default(false) @map("a_cargo")
+  aCargoDesde      DateTime?  @map("a_cargo_desde") @db.Date
+  aCargoHasta      DateTime?  @map("a_cargo_hasta") @db.Date
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+  deletedAt        DateTime?  @map("deleted_at")
+
+  legajo Legajo @relation(fields: [idlegajo], references: [idlegajo])
+
+  @@index([idlegajo])
+  @@map("legajo_familiares")
+}
+
+enum TipoCuentaBancaria {
+  CAJA_AHORRO
+  CUENTA_CORRIENTE
+  CUENTA_SUELDO
+}
+
+// Datos bancarios cifrados en la aplicación (AES-256-GCM, ver docs §7.8). La
+// base nunca ve el CBU en claro. cbu_ultimos4 permite mostrarlo enmascarado.
+model LegajoCuentaBancaria {
+  idlegajocuenta BigInt             @id @default(autoincrement())
+  idlegajo       BigInt
+  idbanco        Int?
+  tipoCuenta     TipoCuentaBancaria @default(CUENTA_SUELDO) @map("tipo_cuenta")
+  cbuCifrado     String             @map("cbu_cifrado")
+  aliasCifrado   String?            @map("alias_cifrado")
+  cbuUltimos4    String             @map("cbu_ultimos4") @db.VarChar(4)
+  // Identificador de la clave usada (rotación): "k1", "k2"...
+  claveId        String             @map("clave_id")
+  vigenteDesde   DateTime           @map("vigente_desde") @db.Date
+  vigenteHasta   DateTime?          @map("vigente_hasta") @db.Date
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  deletedAt      DateTime?          @map("deleted_at")
+
+  legajo Legajo @relation(fields: [idlegajo], references: [idlegajo])
+  banco  Banco? @relation(fields: [idbanco], references: [idbanco])
+
+  // EXCLUDE en SQL: una sola cuenta de cobro vigente por legajo a la vez.
+  @@index([idlegajo])
+  @@map("legajo_cuentas_bancarias")
+}
+
+// Archivos en un bucket privado de Supabase Storage; se sirven con URL firmada.
+model LegajoDocumento {
+  idlegajodocumento BigInt    @id @default(autoincrement())
+  idlegajo          BigInt
+  tipo              String // dni, contrato, certificado_medico, alta_temprana, otro
+  nmarchivo         String
+  storageBucket     String    @map("storage_bucket")
+  storagePath       String    @map("storage_path")
+  mimeType          String?   @map("mime_type")
+  tamanioBytes      Int?      @map("tamanio_bytes")
+  sha256            String?
+  idusuarioSube     Int?      @map("idusuario_sube")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  legajo      Legajo   @relation(fields: [idlegajo], references: [idlegajo])
+  usuarioSube Usuario? @relation(fields: [idusuarioSube], references: [idusuario])
+
+  @@index([idlegajo])
+  @@map("legajo_documentos")
+}
+
+// ===========================================================================
+// 6. PRESENTISMO Y NOVEDADES
+// ===========================================================================
+
+enum TipoPeriodo {
+  MENSUAL
+  PRIMERA_QUINCENA // previsto, no se desarrolla en el MVP
+  SEGUNDA_QUINCENA
+}
+
+enum EstadoPeriodo {
+  ABIERTO
+  CERRADO
+}
+
+model Periodo {
+  idperiodo       BigInt        @id @default(autoincrement())
+  idempresa       Int
+  anio            Int           @db.SmallInt
+  mes             Int           @db.SmallInt
+  tipo            TipoPeriodo   @default(MENSUAL)
+  fechaDesde      DateTime      @map("fecha_desde") @db.Date
+  fechaHasta      DateTime      @map("fecha_hasta") @db.Date
+  estado          EstadoPeriodo @default(ABIERTO)
+  cerradoAt       DateTime?     @map("cerrado_at")
+  idusuarioCierra Int?          @map("idusuario_cierra")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  empresa       Empresa             @relation(fields: [idempresa], references: [idempresa])
+  usuarioCierra Usuario?            @relation("PeriodoCerradoPor", fields: [idusuarioCierra], references: [idusuario])
+  reaperturas   PeriodoReapertura[]
+  novedades     Novedad[]
+  importaciones Importacion[]
+  liquidaciones Liquidacion[]
+
+  @@unique([idempresa, anio, mes, tipo])
+  @@unique([idperiodo, idempresa])
+  @@map("periodos")
+}
+
+// Cada reapertura queda registrada (además de registro_actividad).
+model PeriodoReapertura {
+  idperiodoreapertura BigInt   @id @default(autoincrement())
+  idperiodo           BigInt
+  idusuario           Int
+  motivo              String
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  periodo Periodo @relation(fields: [idperiodo], references: [idperiodo])
+  usuario Usuario @relation(fields: [idusuario], references: [idusuario])
+
+  @@index([idperiodo])
+  @@map("periodo_reaperturas")
+}
+
+enum EstadoNovedad {
+  PENDIENTE // registrada pero incompleta
+  CARGADA // lista para revisar
+  OBSERVADA // con dudas (p. ej. importación con advertencias)
+  APROBADA // la toma la liquidación
+}
+
+model Novedad {
+  idnovedad        BigInt        @id @default(autoincrement())
+  idempresa        Int
+  idperiodo        BigInt
+  idlegajo         BigInt
+  idtiponovedad    Int
+  cantidad         Decimal?      @db.Decimal(12, 4)
+  importe          Decimal?      @db.Decimal(15, 2)
+  fechaDesde       DateTime?     @map("fecha_desde") @db.Date
+  fechaHasta       DateTime?     @map("fecha_hasta") @db.Date
+  estado           EstadoNovedad @default(CARGADA)
+  observacion      String?
+  idimportacion    BigInt?
+  filaImportacion  Int?          @map("fila_importacion")
+  idusuarioCarga   Int?          @map("idusuario_carga")
+  idusuarioAprueba Int?          @map("idusuario_aprueba")
+  aprobadaAt       DateTime?     @map("aprobada_at")
+  origenSistema    String?       @map("origen_sistema")
+  idExterno        String?       @map("id_externo")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  deletedAt        DateTime?     @map("deleted_at")
+
+  // FK compuestas: periodo y legajo tienen que ser de la MISMA empresa.
+  empresa        Empresa      @relation(fields: [idempresa], references: [idempresa])
+  periodo        Periodo      @relation(fields: [idperiodo, idempresa], references: [idperiodo, idempresa])
+  legajo         Legajo       @relation(fields: [idlegajo, idempresa], references: [idlegajo, idempresa])
+  tipoNovedad    TipoNovedad  @relation(fields: [idtiponovedad], references: [idtiponovedad])
+  importacion    Importacion? @relation(fields: [idimportacion], references: [idimportacion])
+  usuarioCarga   Usuario?     @relation("NovedadCargadaPor", fields: [idusuarioCarga], references: [idusuario])
+  usuarioAprueba Usuario?     @relation("NovedadAprobadaPor", fields: [idusuarioAprueba], references: [idusuario])
+
+  @@index([idempresa, idperiodo, estado])
+  @@index([idlegajo, idperiodo])
+  @@index([idimportacion])
+  @@map("novedades")
+}
+
+enum FormatoImportacion {
+  XLSX
+  CSV
+}
+
+// Mapeo de columnas guardado por empresa (cada cliente manda su planilla).
+model ImportacionMapeo {
+  idimportacionmapeo BigInt             @id @default(autoincrement())
+  idempresa          Int
+  nmmapeo            String
+  formato            FormatoImportacion
+  hoja               String?
+  filaEncabezado     Int                @default(1) @map("fila_encabezado")
+  // { "Legajo": "nrolegajo", "Hs 50%": {"tipo": "HORAS_EXTRA_50", "campo": "cantidad"}, ... }
+  mapeo              Json
+  activo             Boolean            @default(true)
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  deletedAt          DateTime?          @map("deleted_at")
+
+  empresa       Empresa       @relation(fields: [idempresa], references: [idempresa])
+  importaciones Importacion[]
+
+  @@index([idempresa])
+  @@map("importacion_mapeos")
+}
+
+enum EstadoImportacion {
+  PROCESANDO
+  VISTA_PREVIA
+  CONFIRMADA
+  DESHECHA
+  ERROR
+}
+
+model Importacion {
+  idimportacion      BigInt            @id @default(autoincrement())
+  idempresa          Int
+  idperiodo          BigInt
+  idimportacionmapeo BigInt?
+  nmarchivo          String
+  storagePath        String?           @map("storage_path")
+  sha256             String?
+  estado             EstadoImportacion @default(PROCESANDO)
+  filasTotal         Int               @default(0) @map("filas_total")
+  filasOk            Int               @default(0) @map("filas_ok")
+  filasObservadas    Int               @default(0) @map("filas_observadas")
+  filasError         Int               @default(0) @map("filas_error")
+  idusuario          Int
+  confirmadaAt       DateTime?         @map("confirmada_at")
+  deshechaAt         DateTime?         @map("deshecha_at")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  empresa   Empresa            @relation(fields: [idempresa], references: [idempresa])
+  periodo   Periodo            @relation(fields: [idperiodo, idempresa], references: [idperiodo, idempresa])
+  mapeo     ImportacionMapeo?  @relation(fields: [idimportacionmapeo], references: [idimportacionmapeo])
+  usuario   Usuario            @relation(fields: [idusuario], references: [idusuario])
+  errores   ImportacionError[]
+  novedades Novedad[]
+
+  @@index([idempresa, idperiodo])
+  @@map("importaciones")
+}
+
+enum SeveridadImportacion {
+  ERROR
+  ADVERTENCIA
+}
+
+model ImportacionError {
+  idimportacionerror BigInt               @id @default(autoincrement())
+  idimportacion      BigInt
+  fila               Int
+  columna            String?
+  severidad          SeveridadImportacion @default(ERROR)
+  codigo             String // LEGAJO_INEXISTENTE, CONCEPTO_INVALIDO, DUPLICADO, FUERA_DE_RANGO...
+  mensaje            String
+  valor              String?
+  createdAt          DateTime             @default(now()) @map("created_at")
+
+  importacion Importacion @relation(fields: [idimportacion], references: [idimportacion], onDelete: Cascade)
+
+  @@index([idimportacion, fila])
+  @@map("importacion_errores")
+}
+
+// ===========================================================================
+// 7. LIQUIDACIÓN
+// ===========================================================================
+
+enum TipoLiquidacion {
+  ORDINARIA
+  COMPLEMENTARIA // incluye "pago extra"
+  SAC
+  VACACIONES
+  FINAL
+  RETROACTIVO // diferencias por paritaria retroactiva
+}
+
+enum EstadoLiquidacion {
+  PRELIQUIDADA // editable / recalculable
+  CERRADA // inmutable (trigger en SQL)
+  REABIERTA // reapertura controlada: vuelve a ser recalculable
+  ANULADA
+}
+
+model Liquidacion {
+  idliquidacion       BigInt            @id @default(autoincrement())
+  idempresa           Int
+  idperiodo           BigInt
+  tipo                TipoLiquidacion
+  // Correlativo dentro de (período, tipo): 1ra complementaria, 2da...
+  nro                 Int               @default(1) @db.SmallInt
+  descripcion         String?
+  fechaPago           DateTime?         @map("fecha_pago") @db.Date
+  estado              EstadoLiquidacion @default(PRELIQUIDADA)
+  // --- Versión de reglas (ver docs §7.4) ---
+  // Fecha a la que se resolvieron escalas, conceptos y parámetros vigentes.
+  fechaReglas         DateTime          @map("fecha_reglas") @db.Date
+  versionMotor        String?           @map("version_motor")
+  // SHA-256 del snapshot de reglas: dos liquidaciones con el mismo hash usaron las mismas reglas.
+  hashReglas          String?           @map("hash_reglas")
+  // Copia congelada de las reglas resueltas (conceptos+versiones, parámetros, escalas).
+  reglasSnapshot      Json?             @map("reglas_snapshot")
+  // Para complementaria / retroactivo: liquidación que corrige.
+  idliquidacionOrigen BigInt?           @map("idliquidacion_origen")
+  idusuarioCrea       Int?              @map("idusuario_crea")
+  calculadaAt         DateTime?         @map("calculada_at")
+  cerradaAt           DateTime?         @map("cerrada_at")
+  idusuarioCierra     Int?              @map("idusuario_cierra")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  empresa       Empresa                 @relation(fields: [idempresa], references: [idempresa])
+  periodo       Periodo                 @relation(fields: [idperiodo, idempresa], references: [idperiodo, idempresa])
+  origen        Liquidacion?            @relation("LiquidacionOrigen", fields: [idliquidacionOrigen], references: [idliquidacion])
+  correcciones  Liquidacion[]           @relation("LiquidacionOrigen")
+  usuarioCrea   Usuario?                @relation("LiquidacionCreadaPor", fields: [idusuarioCrea], references: [idusuario])
+  usuarioCierra Usuario?                @relation("LiquidacionCerradaPor", fields: [idusuarioCierra], references: [idusuario])
+  legajos       LiquidacionLegajo[]
+  reaperturas   LiquidacionReapertura[]
+
+  @@unique([idperiodo, tipo, nro])
+  @@unique([idliquidacion, idempresa])
+  @@index([idempresa, estado])
+  @@map("liquidaciones")
+}
+
+model LiquidacionReapertura {
+  idliquidacionreapertura BigInt   @id @default(autoincrement())
+  idliquidacion           BigInt
+  idusuario               Int
+  motivo                  String
+  // Copia de lo que estaba cerrado (cabecera + totales por legajo + hash), para
+  // no perder el estado anterior cuando se recalcule.
+  snapshotAnterior        Json     @map("snapshot_anterior")
+  createdAt               DateTime @default(now()) @map("created_at")
+
+  liquidacion Liquidacion @relation(fields: [idliquidacion], references: [idliquidacion])
+  usuario     Usuario     @relation(fields: [idusuario], references: [idusuario])
+
+  @@index([idliquidacion])
+  @@map("liquidacion_reaperturas")
+}
+
+enum EstadoLiquidacionLegajo {
+  CALCULADO
+  CON_ERROR
+  EXCLUIDO
+}
+
+// Resultado por legajo. Lleva copias congeladas para que el recibo se pueda
+// reconstruir aunque después cambien la persona, las condiciones o la empresa.
+model LiquidacionLegajo {
+  idliquidacionlegajo BigInt                  @id @default(autoincrement())
+  idliquidacion       BigInt
+  idempresa           Int
+  idlegajo            BigInt
+  estado              EstadoLiquidacionLegajo @default(CALCULADO)
+  // --- Copias congeladas ---
+  nrolegajo           Int
+  apellidoNombre      String                  @map("apellido_nombre")
+  cuil                String                  @db.VarChar(11)
+  // Fila de legajo_condiciones usada (referencia) + su contenido completo.
+  idlegajocondicion   BigInt?
+  condicionesSnapshot Json                    @map("condiciones_snapshot")
+  // Empresa, persona y otros datos que imprime el recibo (razón social, CUIT, domicilio, banco enmascarado...).
+  datosReciboSnapshot Json                    @map("datos_recibo_snapshot")
+  // Variables de entrada del motor (antigüedad, días, novedades agregadas...).
+  entradas            Json
+  // --- Totales ---
+  totalRemunerativo   Decimal                 @default(0) @map("total_remunerativo") @db.Decimal(15, 2)
+  totalNoRemunerativo Decimal                 @default(0) @map("total_no_remunerativo") @db.Decimal(15, 2)
+  totalDescuentos     Decimal                 @default(0) @map("total_descuentos") @db.Decimal(15, 2)
+  neto                Decimal                 @default(0) @db.Decimal(15, 2)
+  totalContribuciones Decimal                 @default(0) @map("total_contribuciones") @db.Decimal(15, 2)
+  errores             Json?
+  createdAt           DateTime                @default(now()) @map("created_at")
+  updatedAt           DateTime                @updatedAt @map("updated_at")
+
+  liquidacion Liquidacion       @relation(fields: [idliquidacion, idempresa], references: [idliquidacion, idempresa])
+  empresa     Empresa           @relation(fields: [idempresa], references: [idempresa])
+  legajo      Legajo            @relation(fields: [idlegajo, idempresa], references: [idlegajo, idempresa])
+  items       LiquidacionItem[]
+  bases       LiquidacionBase[]
+  recibo      Recibo?
+
+  @@unique([idliquidacion, idlegajo])
+  @@index([idempresa, idlegajo])
+  @@map("liquidacion_legajos")
+}
+
+// Una línea por concepto liquidado, con todo lo necesario para auditarla.
+model LiquidacionItem {
+  iditem              BigInt       @id @default(autoincrement())
+  idliquidacionlegajo BigInt
+  // Referencias (trazabilidad); las copias de abajo son las que valen.
+  idconcepto          BigInt?
+  idconceptoversion   BigInt?
+  // --- Copias congeladas ---
+  codigo              String
+  descripcion         String
+  tipo                TipoConcepto
+  imprimeRecibo       Boolean      @map("imprime_recibo")
+  orden               Int
+  // --- Valores ---
+  cantidad            Decimal?     @db.Decimal(12, 4)
+  valorUnitario       Decimal?     @map("valor_unitario") @db.Decimal(15, 4)
+  porcentaje          Decimal?     @db.Decimal(9, 6)
+  base                Decimal?     @db.Decimal(15, 2)
+  importe             Decimal      @db.Decimal(15, 2)
+  // Antes de redondear (para verificar el redondeo).
+  importeSinRedondeo  Decimal?     @map("importe_sin_redondeo") @db.Decimal(20, 6)
+  // --- Trazabilidad ---
+  formula             String?
+  // { variable: valor } con los valores como string decimal (sin pérdida).
+  entradas            Json
+  // Códigos de bases que integra, con signo: [{ "base": "JUBILACION", "signo": 1 }]
+  bases               Json?
+  createdAt           DateTime     @default(now()) @map("created_at")
+
+  liquidacionLegajo LiquidacionLegajo @relation(fields: [idliquidacionlegajo], references: [idliquidacionlegajo], onDelete: Cascade)
+  concepto          Concepto?         @relation(fields: [idconcepto], references: [idconcepto])
+  conceptoVersion   ConceptoVersion?  @relation(fields: [idconceptoversion], references: [idconceptoversion])
+
+  @@index([idliquidacionlegajo, orden])
+  @@index([idconcepto])
+  @@map("liquidacion_items")
+}
+
+model LiquidacionBase {
+  idliquidacionlegajo BigInt
+  idbase              Int
+  codigoBase          String   @map("codigo_base")
+  importe             Decimal  @db.Decimal(15, 2)
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  liquidacionLegajo LiquidacionLegajo @relation(fields: [idliquidacionlegajo], references: [idliquidacionlegajo], onDelete: Cascade)
+  base              BaseImponible     @relation(fields: [idbase], references: [idbase])
+
+  @@id([idliquidacionlegajo, idbase])
+  @@map("liquidacion_bases")
+}
+
+enum EstadoRecibo {
+  GENERADO
+  ENVIADO
+  FIRMADO
+  ANULADO
+}
+
+model Recibo {
+  idrecibo            BigInt       @id @default(autoincrement())
+  idliquidacionlegajo BigInt       @unique
+  idempresa           Int
+  // Correlativo por empresa.
+  numero              Int
+  storageBucket       String?      @map("storage_bucket")
+  storagePath         String?      @map("storage_path")
+  sha256              String?
+  estado              EstadoRecibo @default(GENERADO)
+  generadoAt          DateTime     @default(now()) @map("generado_at")
+  firmadoAt           DateTime?    @map("firmado_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  liquidacionLegajo LiquidacionLegajo @relation(fields: [idliquidacionlegajo], references: [idliquidacionlegajo])
+  empresa           Empresa           @relation(fields: [idempresa], references: [idempresa])
+
+  @@unique([idempresa, numero])
+  @@map("recibos")
+}
+
+enum OrigenCasoReferencia {
+  SEAHEAD
+  MANUAL
+  DEMO
+}
+
+// Casos de referencia del motor: entrada completa → resultado esperado. Los
+// corre S3 en cada cambio del motor. Los reales se cargan anonimizados.
+model CasoReferencia {
+  idcaso          BigInt               @id @default(autoincrement())
+  idconvenio      Int?
+  idempresa       Int?
+  nmcaso          String
+  descripcion     String?
+  origen          OrigenCasoReferencia
+  esDemo          Boolean              @default(false) @map("es_demo")
+  tipoLiquidacion TipoLiquidacion      @default(ORDINARIA) @map("tipo_liquidacion")
+  periodoAnio     Int                  @map("periodo_anio") @db.SmallInt
+  periodoMes      Int                  @map("periodo_mes") @db.SmallInt
+  fechaReglas     DateTime             @map("fecha_reglas") @db.Date
+  // { legajo, condiciones, novedades }  (anonimizado, sin nombres/CUIL/CBU reales)
+  entrada         Json
+  // Reglas usadas, si el caso no debe depender de las tablas vivas (recomendado).
+  reglas          Json?
+  netoEsperado    Decimal              @map("neto_esperado") @db.Decimal(15, 2)
+  // [{ codigo, importe }] opcional, para comparar línea por línea.
+  itemsEsperados  Json?                @map("items_esperados")
+  // Tolerancia aceptada en el neto (0 = exacto).
+  tolerancia      Decimal              @default(0) @db.Decimal(15, 2)
+  activo          Boolean              @default(true)
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  deletedAt       DateTime?            @map("deleted_at")
+
+  convenio Convenio? @relation(fields: [idconvenio], references: [idconvenio])
+  empresa  Empresa?  @relation(fields: [idempresa], references: [idempresa])
+
+  @@index([idconvenio])
+  @@map("casos_referencia")
+}

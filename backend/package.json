@@ -1,0 +1,29 @@
+{
+  "name": "vetria-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VETRIA HR & Payroll - backend (en S1 solo base de datos)",
+  "scripts": {
+    "build": "prisma generate && prisma migrate deploy && tsc",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
+    "db:reset": "prisma migrate reset --force",
+    "demo:cargar": "ts-node scripts/cargar-demo.ts",
+    "db:verificar": "ts-node scripts/verificar-esquema.ts"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "prisma": "6.19.3",
+    "ts-node": "^10.9.2",
+    "typescript": "5.9.3"
+  }
+}
