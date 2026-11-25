@@ -15,7 +15,8 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "start": "node dist/src/index.js",
     "test": "vitest run",
-    "db:acceso": "ts-node scripts/verificar-acceso.ts"
+    "db:acceso": "ts-node scripts/verificar-acceso.ts",
+    "db:sesion": "ts-node scripts/verificar-sesion.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

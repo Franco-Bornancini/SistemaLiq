@@ -9,6 +9,7 @@ cd backend
 npm run dev            # ts-node-dev en http://localhost:3000
 npm test               # unitarias (vitest): módulos, diff de auditoría, CUIT
 npm run db:acceso      # acceso, aislamiento y borde HTTP contra la base real (necesita el demo)
+npm run db:sesion      # 59 verificaciones con cuentas REALES de Supabase Auth (necesita SUPABASE_SERVICE_ROLE_KEY); borra todo lo que crea
 npx tsc --noEmit
 ```
 
@@ -40,7 +41,13 @@ requireModulo("CODIGO")    → módulo activo para la empresa (empresa > grupo >
 | `GET /modulos/grupos/:id/activaciones` | grupos que el usuario ve | Otro grupo = 404 |
 | `PUT /modulos/activaciones` | superadmin | Grupo **o** empresa, nunca ambos |
 | `GET /usuarios`, `GET /usuarios/:id` | `usuarios.ver` | Solo de la empresa activa |
+| `POST /usuarios` | `usuarios.crear` | Crea la cuenta de Supabase Auth y la fila en `usuarios` (contraseña inicial de 10+ caracteres que fija quien da el alta). Un admin no puede adoptar una cuenta existente (409); solo el superadmin vincula una cuenta existente |
+| `PUT /usuarios/:id` | `usuarios.editar` | Nombre, teléfono y rol. Cambiar de rol descongela al usuario. Nadie se cambia el rol a sí mismo |
+| `DELETE /usuarios/:id` | `usuarios.eliminar` | Saca al usuario **de la empresa activa**, no del sistema. Nadie se quita a sí mismo |
+| `PATCH /usuarios/:id/estado` | superadmin | Activa o desactiva la cuenta completa (afecta a todas sus empresas) |
+| `GET/PUT /usuarios/:id/permisos` | `usuarios.ver` / `usuarios.editar` | Excepciones ALLOW/DENY (`tipo: null` la quita). ALLOW exige tener ese permiso |
 | `GET /roles`, `GET /permisos` | `roles.ver` | Roles de la empresa activa (copias de plantilla) |
+| `POST/PUT/DELETE /roles` | `roles.crear` / `roles.editar` / `roles.eliminar` | `PUT` con `aplicarACascada` (ver abajo). No se borra un rol asignado (409) |
 | `GET /auditoria` | `auditoria.ver` | Filtrada a la empresa activa, paginada por cursor |
 
 Errores: `ServiceError`/`AuthError` con `statusCode` se traducen en el manejador global; `ZodError` da 400 con detalles; CSRF inválido da 403. Los ids BigInt salen como string.
@@ -62,9 +69,21 @@ Errores: `ServiceError`/`AuthError` con `statusCode` se traducen en el manejador
 - Auditoría con `idempresa` y las acciones `CONSULTA_SENSIBLE`, `CIERRE`, `REAPERTURA` e `IMPORTACION`.
 - Sin `serverTiming` ni portal de proveedores.
 
-## Pendiente (sesión siguiente)
+## Reglas de administración de usuarios y roles
 
-- **Alta y edición de usuarios, edición de roles con cascada** y excepciones ALLOW/DENY: necesitan `SUPABASE_SERVICE_ROLE_KEY` para crear cuentas de Auth. La lectura ya está.
-- **Prueba de login real.** El demo no tiene cuentas de Supabase Auth (`usuarios.auth_id` nulo), así que el flujo completo de cookies no se probó con una sesión real. Lo cubierto: 401 sin sesión, 403 sin CSRF, resolución de membresía y permisos a nivel de service contra la base.
+- **Anti-escalada:** nadie puede dar, por rol o por excepción ALLOW, un permiso que no tiene en esa empresa. Un superadmin no está limitado.
+- **El rol tiene que ser una copia de la empresa activa:** nunca una plantilla ni un rol de otra empresa (400).
+- **Un superadmin es de la plataforma:** ningún admin de empresa lo ve ni lo toca (404).
+- **Cascada de roles** (`PUT /roles/:id`, `aplicarACascada`, por defecto `true`):
+  - `true`: la nueva versión llega a todos los usuarios con ese rol, incluso a los que habían quedado congelados en una edición anterior.
+  - `false`: antes de pisar los permisos se fotografía la versión **vieja** para cada usuario en vivo y se lo marca congelado; los ya congelados conservan su foto. Un usuario nuevo del rol arranca siempre en vivo.
+- **Un admin no puede sacarle `roles.editar` al rol que él usa** (se quedaría sin poder arreglarlo).
+- **Transacciones:** el cliente de Prisma se crea con `timeout` de 30 s y `maxWait` de 15 s. El valor por defecto (5 s) vencía en un alta de empresa con la base lejos (P2028).
+
+## Pendiente
+
+- **Cambio de contraseña, recuperación y desactivación de sesiones** (hoy solo login, refresh y logout).
+- **Invitación por email** en lugar de contraseña inicial fijada por quien da el alta.
+- **Consulta sensible:** falta el helper que registra `CONSULTA_SENSIBLE` al leer datos bancarios o documentos (se usa recién en legajos, S4).
 - **Consulta sensible:** falta el helper que registra `CONSULTA_SENSIBLE` al leer datos bancarios o documentos (se usa recién en legajos, S4).
 - **Despliegue:** dónde corre este backend en producción sigue abierto (Vercel tiene límites de ejecución).

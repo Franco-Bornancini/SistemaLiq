@@ -45,11 +45,15 @@ export async function clonarRolesPlantilla(idempresa: number, tx: Prisma.Transac
     where: { idempresa: null, deletedAt: null },
     include: { rolPermisos: { where: { deletedAt: null } } },
   });
+  // Un solo INSERT anidado por rol (rol + sus permisos): menos viajes a la base.
   for (const p of plantillas) {
-    const clon = await tx.rol.create({ data: { nmrol: p.nmrol, idempresa } });
-    if (p.rolPermisos.length > 0) {
-      await tx.rolPermiso.createMany({ data: p.rolPermisos.map((rp) => ({ idrol: clon.idrol, idpermiso: rp.idpermiso })) });
-    }
+    await tx.rol.create({
+      data: {
+        nmrol: p.nmrol,
+        idempresa,
+        rolPermisos: { create: p.rolPermisos.map((rp) => ({ idpermiso: rp.idpermiso })) },
+      },
+    });
   }
 }
 
