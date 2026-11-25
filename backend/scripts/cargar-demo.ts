@@ -15,10 +15,11 @@
 // Uso: npm run demo:cargar
 
 import "dotenv/config";
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { crearCliente } from "./cliente-prisma";
 import { createHash } from "node:crypto";
 
-const prisma = new PrismaClient();
+const prisma = crearCliente();
 const D = (s: string) => new Date(`${s}T00:00:00Z`);
 const dec = (v: string | number) => new Prisma.Decimal(v);
 

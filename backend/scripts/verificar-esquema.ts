@@ -8,9 +8,10 @@
 // Uso: npm run db:verificar   (sale con código 1 si alguna verificación falla)
 
 import "dotenv/config";
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { crearCliente } from "./cliente-prisma";
 
-const prisma = new PrismaClient();
+const prisma = crearCliente();
 type Tx = Prisma.TransactionClient;
 
 const resultados: Array<{ ok: boolean; nombre: string; detalle?: string }> = [];
