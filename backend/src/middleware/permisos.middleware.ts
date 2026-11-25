@@ -1,0 +1,50 @@
+import type { NextFunction, Request, Response } from "express";
+import { modulosActivosDeEmpresa } from "../services/modulos.service";
+
+// Deben correr después de requireAuth + resolveEmpresaActiva + requireEmpresaActiva.
+// resolveEmpresaActiva ya adelanta los permisos (camino rápido), así que acá no
+// se consulta nada. El superadmin bypassea todo el chequeo.
+
+async function permisosDe(req: Request): Promise<Set<string> | null> {
+  const a = req.permisosAdelantados;
+  if (!a || !req.empresaActiva) return null;
+  if (a.idempresa !== req.empresaActiva.idempresa) return null;
+  return a.permisos;
+}
+
+// DENY en usuario_empresa_permisos gana incluso si el rol lo permitía (ya
+// resuelto en el set de permisos).
+export function requirePermiso(clave: string) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
+    if (req.usuario.esSuperadmin) return next();
+    const permisos = await permisosDe(req);
+    if (!permisos) return res.status(401).json({ error: "No autenticado" });
+    if (!permisos.has(clave)) return res.status(403).json({ error: "No tenés permiso para esta acción" });
+    next();
+  };
+}
+
+// Alcanza con tener al menos uno.
+export function requireAlgunPermiso(...claves: string[]) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
+    if (req.usuario.esSuperadmin) return next();
+    const permisos = await permisosDe(req);
+    if (!permisos) return res.status(401).json({ error: "No autenticado" });
+    if (!claves.some((c) => permisos.has(c))) return res.status(403).json({ error: "No tenés permiso para esta acción" });
+    next();
+  };
+}
+
+// El módulo tiene que estar activo para la empresa (regla empresa > grupo >
+// apagado). Ocultar un menú nunca alcanza: el backend lo valida. Un superadmin
+// también está sujeto: un módulo apagado se apaga para todos.
+export function requireModulo(codigo: string) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.empresaActiva) return res.status(400).json({ error: "Falta X-Empresa-Id: elegí una empresa" });
+    const activos = await modulosActivosDeEmpresa(req.empresaActiva.idempresa);
+    if (!activos.has(codigo)) return res.status(403).json({ error: "El módulo no está habilitado para esta empresa" });
+    next();
+  };
+}
