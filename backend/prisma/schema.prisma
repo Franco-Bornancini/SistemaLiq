@@ -1344,6 +1344,8 @@ model Importacion {
   filasOk            Int               @default(0) @map("filas_ok")
   filasObservadas    Int               @default(0) @map("filas_observadas")
   filasError         Int               @default(0) @map("filas_error")
+  // Novedades candidatas ya validadas, entre la revisión y la confirmación. Se limpia al cerrar.
+  vistaPrevia        Json?              @map("vista_previa")
   idusuario          Int
   confirmadaAt       DateTime?         @map("confirmada_at")
   deshechaAt         DateTime?         @map("deshecha_at")

@@ -167,9 +167,9 @@ La sintaxis exacta de las fórmulas y la lista cerrada de variables las define S
 |-------|----------|-------|
 | `periodos` | (`idempresa`, `anio`, `mes`, `tipo`), con estado ABIERTO o CERRADO. | UQ por esa clave. Trigger: CERRADO → ABIERTO solo con una fila previa en `periodo_reaperturas` |
 | `periodo_reaperturas` | Quién reabrió, cuándo y por qué. | Además va a `registro_actividad` |
-| `novedades` | Legajo, período, tipo, `cantidad` o `importe`, rango de fechas, estado (PENDIENTE, CARGADA, OBSERVADA o APROBADA), quién carga y quién aprueba, e importación de origen con número de fila. | FKc a período y legajo **de la misma empresa**. CHECK de cantidad o importe. Trigger: no se tocan las novedades de un período cerrado |
+| `novedades` | Legajo, período, tipo, `cantidad` o `importe`, rango de fechas, estado (PENDIENTE, CARGADA, OBSERVADA o APROBADA), quién carga y quién aprueba, e importación de origen con número de fila. | FKc a período y legajo **de la misma empresa**. CHECK: cantidad o importe, **salvo en PENDIENTE** (un borrador puede estar incompleto; desde CARGADA el valor es obligatorio). Trigger: no se tocan las novedades de un período cerrado |
 | `importacion_mapeos` | Mapeo de columnas por empresa (JSON). | |
-| `importaciones` | Archivo, hash, estado (PROCESANDO, VISTA_PREVIA, CONFIRMADA, DESHECHA o ERROR) y contadores de filas. | Para deshacer: se borran las novedades con ese `idimportacion` y la importación pasa a DESHECHA |
+| `importaciones` | Archivo, hash, estado (PROCESANDO, VISTA_PREVIA, CONFIRMADA, DESHECHA o ERROR), contadores de filas y `vista_previa` (JSONB con las novedades candidatas ya validadas entre la revisión y la confirmación; se limpia al confirmar o descartar). | Para deshacer: se dan de baja las novedades con ese `idimportacion` y la importación pasa a DESHECHA |
 | `importacion_errores` | Errores y advertencias por fila y columna, con código. | |
 
 ### 4.7 Liquidación
@@ -362,6 +362,11 @@ Ver la sección 5. Se descartó guardar centavos como entero: complica las alíc
   - Los recibos se crean después del cierre, con `numero` correlativo por empresa: tomar `MAX(numero) + 1` con un `SELECT ... FOR UPDATE` sobre la empresa, o un contador como `DocumentoContador` de FixFlota.
 
 ---
+
+## 9b. Cambios posteriores a S1 (por migración)
+
+- `20261124120000_importaciones_vista_previa`: agrega `importaciones.vista_previa` (JSONB).
+- `20261124130000_novedad_pendiente_sin_valor`: el CHECK `novedades_valor_chk` pasa a `estado = 'PENDIENTE' OR cantidad IS NOT NULL OR importe IS NOT NULL`. Motivo: la carga permite guardar una novedad PENDIENTE incompleta; la prueba de punta a punta encontró que el CHECK original la rechazaba con un 500.
 
 ## 10. Datos de arranque y datos demo
 

@@ -16,7 +16,10 @@
     "start": "node dist/src/index.js",
     "test": "vitest run",
     "db:acceso": "ts-node scripts/verificar-acceso.ts",
-    "db:sesion": "ts-node scripts/verificar-sesion.ts"
+    "db:sesion": "ts-node scripts/verificar-sesion.ts",
+    "db:legajos": "ts-node scripts/verificar-legajos.ts",
+    "db:novedades": "ts-node scripts/verificar-novedades.ts",
+    "db:importacion": "ts-node scripts/verificar-importacion.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -27,10 +30,13 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "csrf-csrf": "^4.1.0",
+    "csv-parse": "^7.0.3",
     "decimal.js": "^10.6.0",
     "dotenv": "^17.2.3",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "multer": "^2.5.0",
     "ws": "^8.23.0",
     "zod": "^4.6.7"
   },
@@ -38,6 +44,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.19.0",
     "@types/ws": "^8.18.2",
     "prisma": "6.19.3",

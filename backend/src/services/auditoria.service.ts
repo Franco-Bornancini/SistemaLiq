@@ -90,3 +90,19 @@ export async function listarActividad(filtro: FiltroActividad) {
   const items = hayMas ? registros.slice(0, limite) : registros;
   return { items, siguiente: hayMas ? items[items.length - 1].idregistroactividad : null };
 }
+
+// Leer un dato sensible (CBU en claro, un documento, un recibo) también se audita:
+// quién, cuándo y qué. Se registra ANTES de entregar el dato.
+export async function registrarConsultaSensible(
+  actor: Pick<Usuario, "idusuario" | "nombreCompleto" | "nmusuario" | "email">,
+  modulo: ModuloAuditoria,
+  idRegistro: number | bigint,
+  opciones: { idempresa: number; entidadNombre?: string | null; que: string; motivo?: string; ip?: string | null }
+) {
+  await registrarActividad(prisma, actor, "CONSULTA_SENSIBLE", modulo, idRegistro, {
+    idempresa: opciones.idempresa,
+    entidadNombre: opciones.entidadNombre ?? null,
+    cambios: { que: opciones.que, ...(opciones.motivo ? { motivo: opciones.motivo } : {}) },
+    ip: opciones.ip ?? null,
+  });
+}

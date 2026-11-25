@@ -5,8 +5,7 @@ import * as lectura from "../services/lectura.service";
 import { listarActividad } from "../services/auditoria.service";
 import * as usuarios from "../services/usuarios.service";
 import * as roles from "../services/roles.service";
-import { requireAuth, requireSuperadmin } from "../middleware/auth.middleware";
-import { requireEmpresaActiva, resolveEmpresaActiva } from "../middleware/empresaActiva.middleware";
+import { requireSuperadmin } from "../middleware/auth.middleware";
 import { requirePermiso } from "../middleware/permisos.middleware";
 import { idParam } from "../validators/comunes";
 import { TipoPermisoOverride } from "@prisma/client";
@@ -14,7 +13,7 @@ import { TipoPermisoOverride } from "@prisma/client";
 // Recursos de la EMPRESA ACTIVA (X-Empresa-Id): usuarios, roles, permisos y
 // auditoría. Todo se filtra por la empresa activa que resolvió el middleware.
 const router = Router();
-router.use(requireAuth, resolveEmpresaActiva, requireEmpresaActiva);
+// La sesión y la empresa activa las resuelve una sola vez el guard común de app.ts.
 
 router.get("/usuarios", requirePermiso("usuarios.ver"), async (req, res) =>
   res.json(await lectura.listarUsuariosDeEmpresa(req.empresaActiva!.idempresa))

@@ -1,5 +1,5 @@
 import "./utils/bigint-json";
-import express from "express";
+import express, { Router } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { ZodError } from "zod";
@@ -7,11 +7,17 @@ import { prisma } from "./services/prisma";
 import { AuthError } from "./services/auth.service";
 import { ServiceError } from "./utils/errores";
 import { csrfProtection, issueCsrfToken } from "./middleware/csrf.middleware";
+import { requireAuth } from "./middleware/auth.middleware";
+import { requireEmpresaActiva, resolveEmpresaActiva } from "./middleware/empresaActiva.middleware";
 import authRoutes from "./routes/auth.routes";
 import empresasRoutes from "./routes/empresas.routes";
 import gruposRoutes from "./routes/grupos.routes";
 import modulosRoutes from "./routes/modulos.routes";
 import empresaActivaRoutes from "./routes/empresaActiva.routes";
+import legajosRoutes from "./routes/legajos.routes";
+import presentismoRoutes from "./routes/presentismo.routes";
+import importacionesRoutes from "./routes/importaciones.routes";
+import multer from "multer";
 
 // Fábrica de la app (sin listen): index.ts la levanta y los tests la importan.
 export function crearApp() {
@@ -53,13 +59,24 @@ export function crearApp() {
   app.use("/empresas", empresasRoutes);
   app.use("/grupos", gruposRoutes);
   app.use("/modulos", modulosRoutes);
-  // Todo lo que cuelga de la empresa activa (X-Empresa-Id).
-  app.use("/", empresaActivaRoutes);
+  // Todo lo que cuelga de la empresa activa (X-Empresa-Id). El guard corre UNA vez
+  // (sesión + membresía + permisos de la empresa) y después cada router monta sus rutas.
+  const deEmpresa = Router();
+  deEmpresa.use(requireAuth, resolveEmpresaActiva, requireEmpresaActiva);
+  deEmpresa.use(empresaActivaRoutes);
+  deEmpresa.use(legajosRoutes);
+  deEmpresa.use(presentismoRoutes);
+  deEmpresa.use(importacionesRoutes);
+  app.use("/", deEmpresa);
 
   app.use((_req, res) => res.status(404).json({ error: "Ruta no encontrada" }));
 
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err instanceof ServiceError || err instanceof AuthError) return res.status(err.statusCode).json({ error: err.message });
+    if (err instanceof multer.MulterError) {
+      const msg = err.code === "LIMIT_FILE_SIZE" ? "El archivo es demasiado grande (máximo 5 MB)" : "Subida inválida: un solo archivo en el campo 'archivo'";
+      return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: msg });
+    }
     if (err instanceof ZodError) return res.status(400).json({ error: "Datos inválidos", detalles: err.flatten() });
     if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "EBADCSRFTOKEN") {
       return res.status(403).json({ error: "Token CSRF inválido o ausente" });
