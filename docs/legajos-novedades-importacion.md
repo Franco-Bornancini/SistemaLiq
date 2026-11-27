@@ -13,6 +13,8 @@ npm run db:importacion   # planillas .xlsx/.csv reales, vista previa, confirmar,
 
 Las tres de `db:*` crean cuentas de Supabase Auth, empresas y datos de prueba y **borran todo al terminar** (`scripts/harness-http.ts`). Necesitan `SUPABASE_SERVICE_ROLE_KEY` y `VETRIA_CLAVE_CIFRADO_K1`.
 
+Si una corrida se corta a mitad de camino (se cerró la terminal, se cortó la sesión), sus datos quedan en la base. `npx ts-node scripts/limpiar-restos-e2e.ts` lista los restos (empresas y grupos `__e2e`, cuentas `@vetria-test.invalid`, convenios `E2E...`, parámetros `e2e.*`) y con `--borrar` los elimina con la misma rutina de las pruebas.
+
 ## Legajos
 
 | Ruta | Permiso | Notas |

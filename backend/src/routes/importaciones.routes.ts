@@ -10,7 +10,9 @@ import { ServiceError } from "../utils/errores";
 // Flujo: subir (vista previa con errores por fila) -> revisar -> confirmar | descartar.
 // Una importación confirmada se puede deshacer completa mientras el período esté abierto.
 const router = Router();
-router.use(requireModulo("IMPORTACION"));
+// El módulo se exige SOLO en las rutas de importación: este router está montado en la raíz,
+// y un `router.use(requireModulo(...))` sin ruta frenaría también a los routers que se montan después.
+router.use(["/importaciones", "/importacion-mapeos"], requireModulo("IMPORTACION"));
 
 const idBig = z.coerce.bigint().positive();
 const emp = (req: { empresaActiva?: { idempresa: number } }) => req.empresaActiva!.idempresa;

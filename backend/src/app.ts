@@ -17,6 +17,7 @@ import empresaActivaRoutes from "./routes/empresaActiva.routes";
 import legajosRoutes from "./routes/legajos.routes";
 import presentismoRoutes from "./routes/presentismo.routes";
 import importacionesRoutes from "./routes/importaciones.routes";
+import liquidacionesRoutes from "./routes/liquidaciones.routes";
 import multer from "multer";
 
 // Fábrica de la app (sin listen): index.ts la levanta y los tests la importan.
@@ -67,6 +68,7 @@ export function crearApp() {
   deEmpresa.use(legajosRoutes);
   deEmpresa.use(presentismoRoutes);
   deEmpresa.use(importacionesRoutes);
+  deEmpresa.use(liquidacionesRoutes);
   app.use("/", deEmpresa);
 
   app.use((_req, res) => res.status(404).json({ error: "Ruta no encontrada" }));

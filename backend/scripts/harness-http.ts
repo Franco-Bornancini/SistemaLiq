@@ -107,11 +107,13 @@ export async function subir(c: Cliente, base: string, ruta: string, campos: Reco
   return c.reqRaw("POST", ruta, { cuerpo: form, empresa });
 }
 
-const creadosAuth: string[] = [];
-const emailsCreados: string[] = [];
+export const creadosAuth: string[] = [];
+export const emailsCreados: string[] = [];
 export const idsGrupos: number[] = [];
 export const idsEmpresas: number[] = [];
 export const idsConvenios: number[] = [];
+// Limpiezas propias de cada prueba (p. ej. convenios, conceptos y escalas de prueba): corren antes de borrar los convenios.
+export const limpiezasExtra: Array<() => Promise<void>> = [];
 
 export interface Entorno {
   base: string;
@@ -211,7 +213,19 @@ export async function limpiar(entorno?: Entorno) {
     await prisma.$executeRawUnsafe(`DELETE FROM importacion_errores WHERE idimportacion IN (SELECT idimportacion FROM importaciones WHERE idempresa = ANY($1::int[]))`, enE);
     await prisma.$executeRawUnsafe(`DELETE FROM periodo_reaperturas WHERE idperiodo IN (SELECT idperiodo FROM periodos WHERE idempresa = ANY($1::int[]))`, enE);
     await prisma.$executeRawUnsafe(`DELETE FROM recibos WHERE idempresa = ANY($1::int[])`, enE);
-    await prisma.$executeRawUnsafe(`DELETE FROM liquidaciones WHERE idempresa = ANY($1::int[]) AND estado NOT IN ('CERRADA', 'ANULADA')`, enE);
+    // Una liquidación cerrada o anulada es inmutable POR DISEÑO (triggers). Para limpiar los datos de
+    // prueba se desactivan sus triggers dentro de UNA transacción que solo toca las empresas de prueba
+    // (el DDL es transaccional: si algo falla, los triggers quedan activos).
+    const disparadores = ["liquidaciones.liquidaciones_inmutable_trg", "liquidacion_legajos.liquidacion_legajos_inmutable_trg", "liquidacion_items.liquidacion_items_inmutable_trg", "liquidacion_bases.liquidacion_bases_inmutable_trg"].map((x) => x.split("."));
+    if (E.length) {
+      await prisma.$transaction([
+        ...disparadores.map(([t, d]) => prisma.$executeRawUnsafe(`ALTER TABLE ${t} DISABLE TRIGGER ${d}`)),
+        prisma.$executeRawUnsafe(`DELETE FROM liquidacion_reaperturas WHERE idliquidacion IN (SELECT idliquidacion FROM liquidaciones WHERE idempresa = ANY($1::int[]))`, enE),
+        prisma.$executeRawUnsafe(`DELETE FROM liquidacion_legajos WHERE idempresa = ANY($1::int[])`, enE),
+        prisma.$executeRawUnsafe(`DELETE FROM liquidaciones WHERE idempresa = ANY($1::int[])`, enE),
+        ...disparadores.map(([t, d]) => prisma.$executeRawUnsafe(`ALTER TABLE ${t} ENABLE TRIGGER ${d}`)),
+      ]);
+    }
     for (const t of ["novedades", "importaciones", "importacion_mapeos", "periodos"]) await porEmpresa(t);
     await prisma.$executeRawUnsafe(`DELETE FROM legajo_documentos WHERE idlegajo IN (SELECT idlegajo FROM legajos WHERE idempresa = ANY($1::int[]))`, enE);
     await prisma.$executeRawUnsafe(`DELETE FROM legajo_cuentas_bancarias WHERE idlegajo IN (SELECT idlegajo FROM legajos WHERE idempresa = ANY($1::int[]))`, enE);
@@ -232,6 +246,7 @@ export async function limpiar(entorno?: Entorno) {
       prisma.empresaGrupo.deleteMany({ where: { idgrupo: { in: G } } }),
       prisma.usuario.deleteMany({ where: { idusuario: { in: ids } } }),
     ]);
+    for (const f of limpiezasExtra) await f();
     if (idsConvenios.length) {
       await prisma.convenioCategoria.deleteMany({ where: { idconvenio: { in: idsConvenios } } });
       await prisma.convenio.deleteMany({ where: { idconvenio: { in: idsConvenios } } });
