@@ -126,3 +126,5 @@ Cosas que el frontend esquiva hoy:
 1. `GET /usuarios` no devuelve `telefono`, y `PUT /usuarios/:id` lo borra si no se manda. El formulario de edición lo advierte.
 2. No hay forma de borrar una activación de módulo: una empresa con definición propia no puede volver a "heredar del grupo".
 3. `GET /roles` y `GET /permisos` exigen `roles.ver`: quien tiene `usuarios.crear/editar` sin ese permiso no puede asignar roles.
+4. `GET /usuarios` lista solo a quienes tienen rol en la empresa: quienes entran por su grupo (por ejemplo `admin.estudio`) no aparecen.
+5. Lentitud contra la base en la nube: `/auth/me` tardó entre 10 y 18 s (medido el 8/12/2026, recién restaurada) y los listados entre 3 y 8 s.

@@ -61,7 +61,7 @@ export default function UsuariosPage() {
                 </thead>
                 <tbody>
                   {visibles.length === 0 && (
-                    <FilaVacia colSpan={4} icono={Users} texto={usuarios.length === 0 ? "Todavía no hay usuarios en esta empresa." : "Ningún usuario coincide con la búsqueda."} />
+                    <FilaVacia colSpan={4} icono={Users} texto={usuarios.length === 0 ? "Nadie tiene un rol propio en esta empresa. Quienes entran por el grupo no figuran acá." : "Ningún usuario coincide con la búsqueda."} />
                   )}
                   {visibles.map((u) => {
                     const soyYo = u.idusuario === yo?.idusuario;
