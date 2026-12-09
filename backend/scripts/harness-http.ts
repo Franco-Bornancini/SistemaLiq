@@ -227,6 +227,10 @@ export async function limpiar(entorno?: Entorno) {
       ]);
     }
     for (const t of ["novedades", "importaciones", "importacion_mapeos", "periodos"]) await porEmpresa(t);
+    // Sobrescrituras y conceptos propios de las empresas de prueba (los hijos caen en cascada).
+    await porEmpresa("empresa_conceptos");
+    await prisma.conceptoVersion.deleteMany({ where: { concepto: { idempresa: { in: E } } } });
+    await porEmpresa("conceptos");
     await prisma.$executeRawUnsafe(`DELETE FROM legajo_documentos WHERE idlegajo IN (SELECT idlegajo FROM legajos WHERE idempresa = ANY($1::int[]))`, enE);
     await prisma.$executeRawUnsafe(`DELETE FROM legajo_cuentas_bancarias WHERE idlegajo IN (SELECT idlegajo FROM legajos WHERE idempresa = ANY($1::int[]))`, enE);
     await prisma.$executeRawUnsafe(`DELETE FROM legajo_familiares WHERE idlegajo IN (SELECT idlegajo FROM legajos WHERE idempresa = ANY($1::int[]))`, enE);

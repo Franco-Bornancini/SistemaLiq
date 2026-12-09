@@ -73,6 +73,6 @@ novedades aprobadas  →  cerrar período  →  crear liquidación  →  calcula
 - **Solo la ordinaria mensual.** `COMPLEMENTARIA`, `SAC`, `VACACIONES`, `FINAL` y `RETROACTIVO` están en el modelo pero devuelven 400 con un mensaje claro. **Pregunta abierta para Vetria:** las novedades no registran en qué liquidación se usaron, así que una segunda liquidación del mismo período volvería a incluir las mismas novedades. Hay que decidir cómo se marcan (por ejemplo, novedades asociadas a una liquidación, o conceptos propios de cada tipo) y cómo se calcula el SAC y la liquidación final.
 - **Novedades que apuntan directo a un concepto** (`tipos_novedad.idconcepto`) no se usan todavía: solo las que alimentan una variable del motor (`clave_regla`).
 - **Archivo bancario** para el pago y **LSD / F.931**: fuera de este tramo (dependen del formato que confirme Vetria y de ARCA).
-- **Administración de convenios, escalas y conceptos por API:** hoy se cargan directo en la base.
+- **Administración de convenios, escalas, parámetros y conceptos:** por API, ver `convenios-api.md`.
 - **Frontend** de preliquidación, detalle con trazabilidad y recibos.
 - Los reportes por Excel entregan los importes como número de Excel; el resto del sistema usa decimales exactos.

@@ -44,6 +44,11 @@ async function main() {
     await prisma.concepto.deleteMany({ where: { idconvenio: { in: ids } } });
     await prisma.convenioEscala.deleteMany({ where: { categoria: { idconvenio: { in: ids } } } });
     await prisma.parametroLegal.deleteMany({ where: { clave: { startsWith: "e2e." } } });
+    // Conceptos de sistema de prueba (no cuelgan de un convenio): se reconocen por el nombre.
+    const sistema = { alcance: "SISTEMA" as const, nmconcepto: { startsWith: "__e2e " } };
+    await prisma.convenioConcepto.deleteMany({ where: { concepto: sistema } });
+    await prisma.conceptoVersion.deleteMany({ where: { concepto: sistema } });
+    await prisma.concepto.deleteMany({ where: sistema });
   });
   await limpiar();
 }

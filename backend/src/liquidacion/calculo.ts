@@ -214,7 +214,8 @@ async function cargarDatosReglas(idempresa: number, idsConvenio: number[], idsCa
       where: { deletedAt: null, activo: true, OR: [{ alcance: "SISTEMA" }, { alcance: "CONVENIO", idconvenio: { in: idsConvenio } }, { alcance: "EMPRESA", idempresa }] },
       include: { versiones: { where: { deletedAt: null }, include: { bases: { include: { base: { select: { codigo: true } } } }, dependencias: true } } },
     }),
-    prisma.convenioConcepto.findMany({ where: { deletedAt: null, idconvenio: { in: idsConvenio } }, include: { parametros: true } }),
+    // Un concepto dado de baja o desactivado no está en `conceptos`: su fila en el convenio se saltea.
+    prisma.convenioConcepto.findMany({ where: { deletedAt: null, idconvenio: { in: idsConvenio }, concepto: { deletedAt: null, activo: true } }, include: { parametros: true } }),
     prisma.empresaConcepto.findMany({ where: { deletedAt: null, idempresa }, include: { parametros: true } }),
     prisma.parametroLegal.findMany({ where: { deletedAt: null, valorNumerico: { not: null } } }),
     prisma.convenioEscala.findMany({ where: { deletedAt: null, idcategoria: { in: idsCategoria } }, include: { valores: true } }),

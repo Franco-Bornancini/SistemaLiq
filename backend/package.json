@@ -20,7 +20,9 @@
     "db:legajos": "ts-node scripts/verificar-legajos.ts",
     "db:novedades": "ts-node scripts/verificar-novedades.ts",
     "db:importacion": "ts-node scripts/verificar-importacion.ts",
-    "db:liquidacion": "ts-node scripts/verificar-liquidacion.ts"
+    "db:liquidacion": "ts-node scripts/verificar-liquidacion.ts",
+    "db:convenios": "ts-node scripts/verificar-convenios.ts",
+    "accesos:local": "ts-node scripts/crear-accesos-locales.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
