@@ -93,6 +93,26 @@ El título y la bajada los dibuja el `Layout`: la pantalla no repite el `<h1>`.
 - En celular, esconder columnas secundarias (`max-sm:hidden`) y, si el dato importa, repetirlo bajo el nombre.
 - Colores y tamaños: los tokens de `index.css`, sin hexadecimales sueltos. Textos en español rioplatense (voseo).
 
+## Marca y paleta
+
+Originales en `docs/marca/` (isotipo y logo horizontal "VETRIA HR & PAYROLL"). Los tokens están en `frontend/src/index.css`; usar el token, no el hexadecimal. No hay modo oscuro.
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `brand-navy` | `#0b1d32` | menú lateral, títulos, panel del login, `theme-color` |
+| `brand-primary`, `action` | `#04736d` | botones, enlaces, foco, pestaña activa (5,7:1 con blanco) |
+| `brand-hover`, `action-hover` | `#035a55` | hover del primario |
+| `brand-tint`, `chip-bg` | `#e9f6f4` | fondos suaves |
+| `brand-green` | `#06ad99` | verde del isotipo: decorativo o sobre azul marino, nunca texto sobre blanco |
+| `brand-light` | `#0ab5fd` | azul de acento (franja activa del menú): misma restricción |
+| `brand-blue` | `#057ae3` | azul del isotipo |
+| `info` / `info-bg` | `#045aa8` / `#e5f3fe` | avisos informativos |
+| texto secundario | `#4b5563` | el gris de "HR & PAYROLL" |
+
+Colores de los píxeles del isotipo: verdes `#06AD99` `#049586` `#04736D`; azules `#0AB5FD` `#0495F2` `#057AE3`.
+
+En `frontend/public/`: `isotipo.png` (transparente; componente `<Isotipo>`), `logo-horizontal.png` (transparente, solo sobre fondo claro), `favicon.png` e íconos PWA sobre blanco. Sobre azul marino el nombre va como texto blanco junto al isotipo. Los recibos PDF no usan estos recursos todavía.
+
 ## Llamar a la API
 
 Siempre con `api` de `lib/api.ts`, nunca `fetch` directo. Ya resuelve cookies, CSRF, `X-Empresa-Id`, refresh ante 401 y el aviso de sesión vencida.

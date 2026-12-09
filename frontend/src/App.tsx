@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { PANTALLAS, type Pantalla } from "@/app/pantallas";
 import { useAcceso } from "@/app/useAcceso";
 import { Layout } from "@/components/layout/Layout";
+import { Isotipo } from "@/components/layout/Isotipo";
 import { SinPermiso } from "@/components/layout/SinPermiso";
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { LoginPage } from "@/features/auth/LoginPage";
@@ -21,7 +22,10 @@ function ConSesion({ children }: { children: React.ReactNode }) {
   if (cargando) {
     return (
       <PantallaCompleta>
-        <Loader2 className="size-6 animate-spin text-brand-primary" aria-label="Cargando" />
+        <div className="flex flex-col items-center gap-5">
+          <Isotipo className="size-20" />
+          <Loader2 className="size-6 animate-spin text-brand-primary" aria-label="Cargando" />
+        </div>
       </PantallaCompleta>
     );
   }

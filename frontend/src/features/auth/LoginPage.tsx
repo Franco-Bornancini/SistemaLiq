@@ -38,18 +38,20 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh bg-white">
       <div className="hidden bg-brand-navy lg:flex lg:w-[45%] lg:flex-col lg:items-center lg:justify-center lg:gap-5 lg:px-12 lg:text-center">
-        <Isotipo className="size-24" />
-        <p className="text-titulo font-bold tracking-wide text-white">VETRIA</p>
-        <p className="max-w-sm text-base text-[#e3f0f9]">Legajos, novedades y liquidación de sueldos en un solo lugar.</p>
+        <Isotipo className="size-32" />
+        <div>
+          <p className="text-titulo font-bold tracking-wide text-white">VETRIA</p>
+          <p className="text-sm font-semibold tracking-[0.28em] text-white/70">
+            HR <span className="text-brand-green">&amp;</span> PAYROLL
+          </p>
+        </div>
+        <p className="max-w-sm text-base text-white/85">Legajos, novedades y liquidación de sueldos en un solo lugar.</p>
       </div>
 
       <main className="flex w-full flex-col justify-center px-6 py-12 sm:px-12 lg:w-[55%]">
         <div className="mx-auto flex w-full max-w-[360px] flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 lg:hidden">
-              <Isotipo className="size-12" />
-              <span className="text-xl font-bold tracking-wide text-brand-navy">VETRIA</span>
-            </div>
+            <img src="/logo-horizontal.png" alt="VETRIA HR & Payroll" width={720} height={173} className="h-auto w-full max-w-[260px] lg:hidden" />
             <h1 className="text-xl font-bold text-text-primary">Ingresá a tu cuenta</h1>
           </div>
 

@@ -52,7 +52,12 @@ export function Sidebar({ abiertoMobile = false, onCerrarMobile }: SidebarProps)
         <div className={cn("mb-8 flex items-center justify-between gap-2.5 px-1", colapsado && "md:flex-col md:gap-3")}>
           <div className="flex items-center gap-2.5">
             <Isotipo />
-            <span className={cn("text-base font-bold tracking-wide text-sidebar-fuerte", colapsado && "md:hidden")}>VETRIA</span>
+            <span className={cn("flex flex-col leading-none", colapsado && "md:hidden")}>
+              <span className="text-base leading-none font-bold tracking-wide text-sidebar-fuerte">VETRIA</span>
+              <span className="mt-1 text-[0.625rem] leading-none font-semibold tracking-[0.18em] whitespace-nowrap text-sidebar-label">
+                HR <span className="text-brand-green">&amp;</span> PAYROLL
+              </span>
+            </span>
           </div>
           <button
             type="button"

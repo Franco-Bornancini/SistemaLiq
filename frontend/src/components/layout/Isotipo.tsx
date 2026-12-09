@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
 
 export function Isotipo({ className }: { className?: string }) {
-  return <img src="/icono.svg" alt="" className={cn("size-7 shrink-0", className)} />;
+  return <img src="/isotipo.png" alt="" className={cn("size-8 shrink-0 object-contain", className)} />;
 }

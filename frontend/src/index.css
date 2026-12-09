@@ -3,9 +3,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Sistema visual E1 «Base visual» (paleta A, menú claro). Los nombres viejos
-   de tokens se conservan como alias apuntando a los valores nuevos, así las
-   pantallas existentes toman la marca sin tocar sus clases. La fuente
+/* Paleta de la marca VETRIA (logos en docs/marca): azul marino para menú y
+   títulos, verde como primario, azul como acento. Todo color sale de estos
+   tokens; la tabla está en docs/frontend.md. La fuente
    (Source Sans 3) se autoaloja con @fontsource, importada en main.tsx. */
 @theme {
   /* TIPOGRAFÍA (rediseño 2026-11): Source Sans 3 para todo, sin Mono. Una sola familia, con cero liso y
@@ -51,18 +51,20 @@
   --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 
   /* marca */
-  --color-brand-navy: #033a6c;
-  --color-brand-primary: #0570bf;
-  --color-brand-hover: #06457f;
-  --color-brand-light: #63bbe3; /* solo decorativo: nunca texto ni borde de control sobre blanco */
-  --color-brand-tint: #edf6fb;
-  --color-tint: #edf6fb;
-  --color-brand-slate: #2c444c;
-  --color-brand-mid: #5379ae;
+  --color-brand-navy: #0b1d32;
+  --color-brand-primary: #04736d; /* verde oscuro: 5,7:1 con blanco */
+  --color-brand-hover: #035a55;
+  --color-brand-green: #06ad99; /* verde del isotipo: solo decorativo o sobre azul marino */
+  --color-brand-light: #0ab5fd; /* azul del isotipo: igual, nunca texto ni borde de control sobre blanco */
+  --color-brand-blue: #057ae3;
+  --color-brand-tint: #e9f6f4;
+  --color-tint: #e9f6f4;
+  --color-brand-slate: #4b5563;
+  --color-brand-mid: #0495f2;
 
   /* acción: relleno sólido, una sola vez por pantalla, solo en el botón principal. */
-  --color-action: #0570bf; /* azul de marca por ahora; para otro color de realce se cambia aquí (y el hover) */
-  --color-action-hover: #06457f;
+  --color-action: #04736d; /* mismo verde primario; el verde claro del logo no da contraste con blanco */
+  --color-action-hover: #035a55;
   --color-action-fg: #ffffff;
 
 
@@ -72,15 +74,15 @@
   --color-border-soft: #e2eaf1; /* tarjetas y separadores (no son controles): casi invisible a propósito */
   --color-ctl: #7b8a98; /* borde de campos y controles: 3,5:1 sobre blanco */
   --color-divider: #ebf1f6;
-  --color-chip-bg: #edf6fb;
-  --color-chip-text: #06457f;
+  --color-chip-bg: #e9f6f4;
+  --color-chip-text: #035a55;
   --color-pill-bg: #eaeff4;
-  --color-header-bg: #f1f7fb;
+  --color-header-bg: #f1f7fa;
   --color-input-bg: #ffffff;
 
   /* texto: principal / secundario / apoyo */
-  --color-text-primary: #1a2733;
-  --color-text-secondary: #46545f;
+  --color-text-primary: #16263b;
+  --color-text-secondary: #4b5563;
   --color-text-tenue: #5b6b78;
   --color-text-muted: #5b6b78;
   --color-text-3: #5b6b78; /* datos secundarios: 5,6:1 sobre blanco */
@@ -98,8 +100,8 @@
   --color-warn-bd: #c99a2e;
   --color-bad: #b42318;
   --color-bad-bg: #fdecea;
-  --color-info: #06457f;
-  --color-info-bg: #e3f1fa;
+  --color-info: #045aa8; /* azul de acento oscurecido para texto */
+  --color-info-bg: #e5f3fe;
   --color-neutral: #46545f;
   --color-neutral-bg: #eaeff4;
   /* alias de los nombres anteriores */
@@ -112,8 +114,8 @@
   --color-warning-bg: var(--color-warn-bg);
 
   /* sombras: tarjeta / modal y popover */
-  --shadow-sh-1: 0 1px 2px rgb(3 58 108 / 0.04), 0 2px 8px rgb(3 58 108 / 0.03);
-  --shadow-sh-2: 0 8px 24px rgb(3 58 108 / 0.18);
+  --shadow-sh-1: 0 1px 2px rgb(11 29 50 / 0.04), 0 2px 8px rgb(11 29 50 / 0.03);
+  --shadow-sh-2: 0 8px 24px rgb(11 29 50 / 0.18);
 }
 
 /* Tokens semánticos que usan los componentes shadcn (Radix por debajo).
@@ -200,7 +202,7 @@ body {
   * {
     @apply border-border-soft;
   }
-  /* Foco siempre visible: anillo de 3 px azul de marca. */
+  /* Foco siempre visible: anillo de 3 px del color primario. */
   :focus-visible {
     outline: 3px solid var(--color-brand-primary);
     outline-offset: 2px;
@@ -295,7 +297,7 @@ th.uppercase { text-transform: none; letter-spacing: 0.01em; }
 @media (hover: hover) {
   [data-navegable]:hover .fila-titulo { color: var(--color-brand-primary); }
   [data-navegable]:hover .fila-ir { color: var(--color-brand-primary); translate: 2px 0; }
-  .tarjeta-navegable:hover { border-color: var(--color-sem-borde); box-shadow: 0 2px 10px rgb(3 58 108 / 0.07); }
+  .tarjeta-navegable:hover { border-color: var(--color-sem-borde); box-shadow: 0 2px 10px rgb(11 29 50 / 0.07); }
 }
 [data-navegable]:has(.fila-principal:focus-visible) .fila-ir { color: var(--color-brand-primary); translate: 2px 0; }
 
@@ -362,30 +364,29 @@ th.uppercase { text-transform: none; letter-spacing: 0.01em; }
 }
 
 /* Menú lateral con color de marca. Dos temas; el que se usa lo fija TEMA_MENU en Sidebar.tsx (una línea).
-   Contrastes medidos (texto/fondo): celeste 7,9 · 5,3 etiquetas · activo 11; marino 9,9 · 6,3 etiquetas · activo 7,4.
-   Íconos, franja activa y bordes de foco superan 3:1 en los dos. */
+   El de la marca es «marino». Texto, etiquetas, íconos, franja activa y foco contrastan con su fondo en los dos. */
 [data-menu="celeste"] {
-  --sb-bg: #d6ebf7;
-  --sb-borde: #b3d5e8;
-  --sb-texto: #26485f;
-  --sb-fuerte: #033a6c;
-  --sb-label: #3f6177;
+  --sb-bg: #e5f3fe;
+  --sb-borde: #c3e2fa;
+  --sb-texto: #2b4058;
+  --sb-fuerte: #0b1d32;
+  --sb-label: #4b5563;
   --sb-hover: rgb(255 255 255 / 0.6);
   --sb-activo: #ffffff;
-  --sb-activo-texto: #033a6c;
-  --sb-barra: #0570bf;
-  --sb-foco: #033a6c;
+  --sb-activo-texto: #0b1d32;
+  --sb-barra: #04736d;
+  --sb-foco: #0b1d32;
 }
 [data-menu="marino"] {
-  --sb-bg: #033a6c;
-  --sb-borde: #022d55;
-  --sb-texto: #e3f0f9;
+  --sb-bg: #0b1d32;
+  --sb-borde: #07131f;
+  --sb-texto: #dbe6f2;
   --sb-fuerte: #ffffff;
-  --sb-label: #9cc4e2;
+  --sb-label: #93a9c3;
   --sb-hover: rgb(255 255 255 / 0.1);
-  --sb-activo: rgb(99 187 227 / 0.26);
+  --sb-activo: rgb(10 181 253 / 0.2);
   --sb-activo-texto: #ffffff;
-  --sb-barra: #63bbe3;
+  --sb-barra: #0ab5fd;
   --sb-foco: #ffffff;
 }
 .sidebar-raiz :focus-visible { outline-color: var(--sb-foco); }
