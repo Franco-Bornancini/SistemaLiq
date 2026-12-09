@@ -34,7 +34,7 @@ export function Sidebar({ abiertoMobile = false, onCerrarMobile }: SidebarProps)
     }
   }
 
-  const visibles = PANTALLAS.filter(permitido);
+  const visibles = PANTALLAS.filter((p) => !p.oculta && permitido(p));
 
   return (
     <>

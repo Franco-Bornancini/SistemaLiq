@@ -38,11 +38,17 @@ export interface Pantalla extends Acceso {
   descripcion: string;
   icono: LucideIcon;
   grupo: (typeof GRUPOS_MENU)[number];
+  /** Pantalla de detalle (`/algo/:id`): tiene ruta y título pero no aparece en el menú ni en Inicio. */
+  oculta?: boolean;
   /** Sin esto se muestra como "próximamente". */
   componente?: React.LazyExoticComponent<React.ComponentType>;
 }
 
 const InicioPage = React.lazy(() => import("@/features/inicio/InicioPage"));
+const LegajosPage = React.lazy(() => import("@/features/legajos/LegajosPage"));
+const LegajoDetallePage = React.lazy(() => import("@/features/legajos/LegajoDetallePage"));
+const NovedadesPage = React.lazy(() => import("@/features/novedades/NovedadesPage"));
+const ImportacionPage = React.lazy(() => import("@/features/importacion/ImportacionPage"));
 const UsuariosPage = React.lazy(() => import("@/features/usuarios/UsuariosPage"));
 const RolesPage = React.lazy(() => import("@/features/roles/RolesPage"));
 const AuditoriaPage = React.lazy(() => import("@/features/auditoria/AuditoriaPage"));
@@ -53,9 +59,10 @@ const GruposPage = React.lazy(() => import("@/features/grupos/GruposPage"));
 export const PANTALLAS: Pantalla[] = [
   { ruta: "/", titulo: "Inicio", descripcion: "Lo que podés hacer en esta empresa.", icono: Home, grupo: "General", componente: InicioPage },
 
-  { ruta: "/legajos", titulo: "Legajos", descripcion: "Datos de las personas, condiciones y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver" },
-  { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"] },
-  { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"] },
+  { ruta: "/legajos", titulo: "Legajos", descripcion: "Datos de las personas, condiciones y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajosPage },
+  { ruta: "/legajos/:id", titulo: "Legajo", descripcion: "Datos, historial, familiares y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajoDetallePage, oculta: true },
+  { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"], componente: NovedadesPage },
+  { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"], componente: ImportacionPage },
   { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver" },
   { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"] },
   { ruta: "/reportes", titulo: "Reportes", descripcion: "Resumen de nómina y exportaciones.", icono: ChartNoAxesColumn, grupo: "Sueldos", permiso: "reportes.ver", modulos: ["LIQUIDACION", "REPORTES"] },

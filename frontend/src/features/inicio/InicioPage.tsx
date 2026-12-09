@@ -7,7 +7,7 @@ import { Aviso } from "@/components/ui/aviso";
 export default function InicioPage() {
   const { usuario, empresaActiva } = useAuth();
   const permitido = useAcceso();
-  const accesos = PANTALLAS.filter((p) => p.ruta !== "/" && permitido(p));
+  const accesos = PANTALLAS.filter((p) => p.ruta !== "/" && !p.oculta && permitido(p));
 
   return (
     <>

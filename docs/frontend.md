@@ -29,7 +29,7 @@ frontend/src/
 
 ## Agregar una pantalla
 
-Legajos, Novedades, Importación, Convenios, Liquidaciones y Reportes ya están en el registro como "próximamente": solo falta el componente.
+Ya están hechas Legajos (con detalle), Novedades e Importación. Convenios, Liquidaciones y Reportes siguen en el registro como "próximamente": solo falta el componente.
 
 1. `features/<modulo>/api.ts`: tipos y funciones de la API.
 2. `features/<modulo>/<Modulo>Page.tsx` con **export default**.
@@ -37,7 +37,7 @@ Legajos, Novedades, Importación, Convenios, Liquidaciones y Reportes ya están 
 
 El permiso y los módulos tienen que coincidir con lo que exige la ruta del backend. El menú, la protección de la ruta, las tarjetas de Inicio, el título y los mensajes de "sin permiso" salen solos de esa entrada.
 
-El registro hoy solo resuelve rutas exactas. Para una ruta de detalle (`/legajos/:id`) hay que agregar el `<Route>` en `App.tsx` con el mismo control de acceso y enseñarle al `Layout` a tomar el título (busca por `pathname` exacto).
+Una ruta de detalle (`/legajos/:id`) es otra entrada del registro con `oculta: true`: tiene ruta, título y control de acceso, pero no aparece en el menú ni en Inicio. El `Layout` toma el título con `matchPath`.
 
 ### Esqueleto
 
@@ -82,8 +82,12 @@ El título y la bajada los dibuja el `Layout`: la pantalla no repite el `<h1>`.
 | Estados | `<EstadoBadge tono="ok \| aviso \| mal \| info \| neutro">` |
 | Mensajes | `<Aviso>` |
 | Pestañas | `tabs` |
-| Fechas y CUIT | `lib/format.ts` |
+| Pie de listado paginado | `<Paginacion>` |
+| Fechas, CUIT, importes y cantidades | `lib/format.ts` |
 
+- Importes y cantidades son `string` de punta a punta, nunca `float`: `formatearImporte` / `formatearDecimal` para mostrar y `normalizarDecimal` para lo que se tipea ("1.234,50" → "1234.50").
+- Las fechas `DATE` llegan como medianoche UTC: no pasarlas por `Date` local. Para un `<input type="date">`, `fechaParaInput` y `hoyParaInput`.
+- El CBU completo vive solo en el estado local del modal que lo muestra (cada consulta queda auditada).
 - `FormModal` y `ConfirmarModal` se montan al abrirse (`{abierto && <... />}`), muestran el error del backend y se cierran solos si la acción no falla.
 - `Selector` usa valores `string` y Radix no admite `""`: para "todos" usar `"todos"`.
 - En celular, esconder columnas secundarias (`max-sm:hidden`) y, si el dato importa, repetirlo bajo el nombre.
@@ -128,3 +132,8 @@ Cosas que el frontend esquiva hoy:
 3. `GET /roles` y `GET /permisos` exigen `roles.ver`: quien tiene `usuarios.crear/editar` sin ese permiso no puede asignar roles.
 4. `GET /usuarios` lista solo a quienes tienen rol en la empresa: quienes entran por su grupo (por ejemplo `admin.estudio`) no aparecen.
 5. Lentitud contra la base en la nube: `/auth/me` tardó entre 10 y 18 s (medido el 8/12/2026, recién restaurada) y los listados entre 3 y 8 s.
+6. Los datos de `cargar-demo.ts` no sirven para probar dos cosas: el mapeo "Planilla mensual Norte (DEMO)" tiene un formato que no pasa `mapeoSchema` (la pantalla pide editarlo) y las cuentas bancarias traen un cifrado ficticio, así que "ver CBU" responde 500.
+7. `GET /catalogos/globales` devuelve solo los tipos de novedad de sistema (`idempresa` nulo): los propios de una empresa no aparecen. Además exige `catalogos.ver`, `legajos.ver` o `legajos.crear`: un rol con solo novedades o importaciones no obtiene los tipos.
+8. Quien tiene `legajos.editar` sin `legajos.ver_remuneracion` y crea una condición nueva pierde la remuneración anterior. La pantalla solo lo advierte.
+9. No hay catálogo de nacionalidades ni localidades: el formulario conserva los valores que ya existan.
+10. `GET /importaciones/:id` no devuelve `novedadesAImportar`: el número se ve solo recién subida la planilla.

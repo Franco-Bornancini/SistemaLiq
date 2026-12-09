@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { matchPath, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { EncabezadoPagina, ProveedorAccionPagina } from "@/components/ui/encabezado-pagina";
@@ -12,7 +12,7 @@ export function Layout() {
   const { empresaActiva, empresaActivaId, usuario } = useAuth();
   const [navAbierto, setNavAbierto] = React.useState(false);
   const [slotAccion, setSlotAccion] = React.useState<HTMLDivElement | null>(null);
-  const pantalla = PANTALLAS.find((p) => p.ruta === pathname);
+  const pantalla = PANTALLAS.find((p) => matchPath(p.ruta, pathname));
   const titulo = pantalla?.titulo ?? "Página no encontrada";
 
   React.useEffect(() => {
