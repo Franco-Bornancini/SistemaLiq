@@ -1,0 +1,69 @@
+import * as React from "react";
+import {
+  Boxes,
+  Building2,
+  Calculator,
+  ChartNoAxesColumn,
+  ClipboardList,
+  FileSpreadsheet,
+  History,
+  Home,
+  IdCard,
+  ScrollText,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import type { CodigoModulo } from "@/types/api";
+
+// REGISTRO ÚNICO de pantallas: de acá salen las rutas, el menú, el título de la
+// pantalla y quién puede entrar. Para agregar una pantalla ver docs/frontend.md.
+
+export const GRUPOS_MENU = ["General", "Sueldos", "Administración", "Plataforma"] as const;
+
+export interface Acceso {
+  /** Clave de permiso en la empresa activa. */
+  permiso?: string;
+  /** Módulos que tienen que estar activos (todos). */
+  modulos?: CodigoModulo[];
+  /** Alcanza con uno de estos módulos. */
+  algunModulo?: CodigoModulo[];
+  soloSuperadmin?: boolean;
+}
+
+export interface Pantalla extends Acceso {
+  ruta: string;
+  titulo: string;
+  /** Línea de apoyo bajo el título. */
+  descripcion: string;
+  icono: LucideIcon;
+  grupo: (typeof GRUPOS_MENU)[number];
+  /** Sin esto se muestra como "próximamente". */
+  componente?: React.LazyExoticComponent<React.ComponentType>;
+}
+
+const InicioPage = React.lazy(() => import("@/features/inicio/InicioPage"));
+const UsuariosPage = React.lazy(() => import("@/features/usuarios/UsuariosPage"));
+const RolesPage = React.lazy(() => import("@/features/roles/RolesPage"));
+const AuditoriaPage = React.lazy(() => import("@/features/auditoria/AuditoriaPage"));
+const EmpresasPage = React.lazy(() => import("@/features/empresas/EmpresasPage"));
+const GruposPage = React.lazy(() => import("@/features/grupos/GruposPage"));
+
+// Permiso y módulos tienen que coincidir con lo que exige el backend en la ruta.
+export const PANTALLAS: Pantalla[] = [
+  { ruta: "/", titulo: "Inicio", descripcion: "Lo que podés hacer en esta empresa.", icono: Home, grupo: "General", componente: InicioPage },
+
+  { ruta: "/legajos", titulo: "Legajos", descripcion: "Datos de las personas, condiciones y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver" },
+  { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"] },
+  { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"] },
+  { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver" },
+  { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"] },
+  { ruta: "/reportes", titulo: "Reportes", descripcion: "Resumen de nómina y exportaciones.", icono: ChartNoAxesColumn, grupo: "Sueldos", permiso: "reportes.ver", modulos: ["LIQUIDACION", "REPORTES"] },
+
+  { ruta: "/usuarios", titulo: "Usuarios", descripcion: "Quién entra a esta empresa y con qué rol.", icono: Users, grupo: "Administración", permiso: "usuarios.ver", componente: UsuariosPage },
+  { ruta: "/roles", titulo: "Roles y permisos", descripcion: "Qué puede hacer cada rol en esta empresa.", icono: ShieldCheck, grupo: "Administración", permiso: "roles.ver", componente: RolesPage },
+  { ruta: "/auditoria", titulo: "Auditoría", descripcion: "Quién hizo qué y cuándo en esta empresa.", icono: History, grupo: "Administración", permiso: "auditoria.ver", componente: AuditoriaPage },
+
+  { ruta: "/empresas", titulo: "Empresas", descripcion: "Alta, datos y estado de las empresas.", icono: Building2, grupo: "Plataforma", soloSuperadmin: true, componente: EmpresasPage },
+  { ruta: "/grupos", titulo: "Grupos y módulos", descripcion: "Cuentas contratantes y módulos activos.", icono: Boxes, grupo: "Plataforma", soloSuperadmin: true, componente: GruposPage },
+];

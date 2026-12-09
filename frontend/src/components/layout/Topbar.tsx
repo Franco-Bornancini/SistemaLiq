@@ -1,0 +1,91 @@
+import * as React from "react";
+import { Building2, LogOut, Menu } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ConfirmarModal } from "@/components/ui/confirmar-modal";
+import { Isotipo } from "@/components/layout/Isotipo";
+import { useAuth } from "@/contexts/AuthContext";
+import { iniciales } from "@/lib/format";
+
+export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
+  const { usuario, empresas, empresaActiva, empresaActivaId, setEmpresaActivaId, logout } = useAuth();
+  const [confirmarSalida, setConfirmarSalida] = React.useState(false);
+
+  if (!usuario) return null;
+
+  return (
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-surface-border bg-white px-4 sm:px-6 lg:px-10">
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={onAbrirMenu}
+          title="Abrir menú"
+          aria-label="Abrir menú"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-header-bg md:hidden"
+        >
+          <Menu className="size-5" />
+        </button>
+        <Isotipo className="md:hidden" />
+        {empresas.length > 1 ? (
+          <Select value={empresaActivaId ? String(empresaActivaId) : undefined} onValueChange={(v) => setEmpresaActivaId(Number(v))}>
+            <SelectTrigger aria-label="Empresa activa" className="max-w-[190px] min-w-0 font-semibold sm:max-w-[320px]">
+              <Building2 className="size-4 text-text-secondary" aria-hidden="true" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {empresas.map((e) => (
+                <SelectItem key={e.idempresa} value={String(e.idempresa)} className="min-h-10">
+                  {e.nmempresa}
+                  {!e.activa && " (suspendida)"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <span className="truncate text-sm font-semibold text-text-primary">{empresaActiva?.nmempresa ?? "Sin empresa"}</span>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-3">
+        {empresaActiva && (
+          <span className="hidden rounded-lg bg-chip-bg px-2.5 py-1 text-xs font-bold text-chip-text sm:inline-block">
+            {usuario.esSuperadmin ? "Superadmin" : empresaActiva.nmrol}
+          </span>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title="Cuenta"
+              aria-label="Menú de cuenta"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-semibold text-white transition hover:bg-brand-hover"
+            >
+              {iniciales(usuario.nombreCompleto, usuario.nmusuario)}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>
+              {usuario.nombreCompleto || usuario.nmusuario}
+              <span className="block text-xs font-normal text-text-secondary">{usuario.email}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="min-h-10 text-destructive data-highlighted:bg-destructive/10" onSelect={() => setConfirmarSalida(true)}>
+              <LogOut className="size-4" />
+              Cerrar sesión
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {confirmarSalida && (
+        <ConfirmarModal
+          titulo="¿Cerrar sesión?"
+          descripcion="Vas a tener que volver a ingresar para seguir usando VETRIA."
+          textoConfirmar="Cerrar sesión"
+          onCerrar={() => setConfirmarSalida(false)}
+          onConfirmar={logout}
+        />
+      )}
+    </header>
+  );
+}

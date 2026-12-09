@@ -1,0 +1,391 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Sistema visual E1 «Base visual» (paleta A, menú claro). Los nombres viejos
+   de tokens se conservan como alias apuntando a los valores nuevos, así las
+   pantallas existentes toman la marca sin tocar sus clases. La fuente
+   (Source Sans 3) se autoaloja con @fontsource, importada en main.tsx. */
+@theme {
+  /* TIPOGRAFÍA (rediseño 2026-11): Source Sans 3 para todo, sin Mono. Una sola familia, con cero liso y
+     cifras de ancho fijo (tabular-nums) en tablas, contadores y cronómetros. La jerarquía sale de la escala,
+     el peso y el interlineado, no de mezclar familias.
+     ALTERNATIVAS (cambiar = reemplazar estas dos líneas, el import de main.tsx y `npm i` del paquete):
+       B (elegida) "Source Sans 3"    · paquete @fontsource/source-sans-3   · pesos 400 500 600 700
+       A "IBM Plex Sans"  (continuidad) · @fontsource/ibm-plex-sans          · 400 500 600 700
+          además: --text-sm 0.9375rem → 0.875rem, --text-xs 0.8125rem → 0.75rem (Plex es más ancha y de x-height mayor)
+       C "Source Serif 4" solo para --font-heading + "Source Sans 3" en --font-sans · @fontsource/source-serif-4 600 700
+          además: --text-titulo 2rem */
+  --font-sans: "Source Sans 3", "Source Sans 3 Fallback", system-ui, sans-serif;
+  --font-heading: "Source Sans 3", "Source Sans 3 Fallback", system-ui, sans-serif;
+
+  /* escala fija por rol (tamaño / interlineado / tracking):
+     xs 13/18  etiqueta, nota, encabezado de tabla      · sm 15/22  texto de interfaz y celdas de tabla
+     base 17/26 lectura, línea de apoyo bajo el título  · lg 21/28  encabezado de sección (600)
+     xl 26/32  número destacado                          · titulo 30/38 título de pantalla (700) y número grande
+     El tracking es de cada tamaño: letra chica un poco abierta, títulos un poco cerrados. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--letter-spacing: 0.01em;
+  --text-xs--font-weight: 500; /* a 13 px el trazo de 400 queda fino en gris: 500 */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-sm--letter-spacing: 0.005em;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.625rem;
+  --text-base--letter-spacing: 0;
+  --text-lg: 1.3125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.005em;
+  --text-xl: 1.625rem;
+  --text-xl--line-height: 2rem;
+  --text-xl--letter-spacing: -0.01em;
+  /* título de pantalla y número grande de las tarjetas de resumen (E6) */
+  --text-titulo: 1.875rem;
+  --text-titulo--line-height: 2.375rem;
+  --text-titulo--letter-spacing: -0.012em;
+
+  /* movimiento: 160 ms en todo lo que usa transition-* */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+
+  /* marca */
+  --color-brand-navy: #033a6c;
+  --color-brand-primary: #0570bf;
+  --color-brand-hover: #06457f;
+  --color-brand-light: #63bbe3; /* solo decorativo: nunca texto ni borde de control sobre blanco */
+  --color-brand-tint: #edf6fb;
+  --color-tint: #edf6fb;
+  --color-brand-slate: #2c444c;
+  --color-brand-mid: #5379ae;
+
+  /* acción: relleno sólido, una sola vez por pantalla, solo en el botón principal. */
+  --color-action: #0570bf; /* azul de marca por ahora; para otro color de realce se cambia aquí (y el hover) */
+  --color-action-hover: #06457f;
+  --color-action-fg: #ffffff;
+
+
+  /* fondo y bordes */
+  --color-page-bg: #f5f8fb;
+  --color-surface-border: #e2eaf1;
+  --color-border-soft: #e2eaf1; /* tarjetas y separadores (no son controles): casi invisible a propósito */
+  --color-ctl: #7b8a98; /* borde de campos y controles: 3,5:1 sobre blanco */
+  --color-divider: #ebf1f6;
+  --color-chip-bg: #edf6fb;
+  --color-chip-text: #06457f;
+  --color-pill-bg: #eaeff4;
+  --color-header-bg: #f1f7fb;
+  --color-input-bg: #ffffff;
+
+  /* texto: principal / secundario / apoyo */
+  --color-text-primary: #1a2733;
+  --color-text-secondary: #46545f;
+  --color-text-tenue: #5b6b78;
+  --color-text-muted: #5b6b78;
+  --color-text-3: #5b6b78; /* datos secundarios: 5,6:1 sobre blanco */
+  --color-header-eyebrow: #46545f;
+  --color-placeholder: #5b6b78;
+  --color-nav-inactive: #46545f;
+  --color-nav-label: #5b6b78;
+  --color-checkbox-border: #7b8a98;
+
+  /* estado: siempre tonal (fondo pastel) + ícono + texto, nunca relleno sólido */
+  --color-ok: #0b6b45;
+  --color-ok-bg: #e4f5ec;
+  --color-warn: #7a4a00;
+  --color-warn-bg: #fff3d1;
+  --color-warn-bd: #c99a2e;
+  --color-bad: #b42318;
+  --color-bad-bg: #fdecea;
+  --color-info: #06457f;
+  --color-info-bg: #e3f1fa;
+  --color-neutral: #46545f;
+  --color-neutral-bg: #eaeff4;
+  /* alias de los nombres anteriores */
+  --color-status-active: var(--color-ok);
+  --color-status-active-bg: var(--color-ok-bg);
+  --color-status-inactive: #aeb9c2;
+  --color-status-bad: var(--color-bad);
+  --color-status-bad-bg: var(--color-bad-bg);
+  --color-warning: var(--color-warn);
+  --color-warning-bg: var(--color-warn-bg);
+
+  /* sombras: tarjeta / modal y popover */
+  --shadow-sh-1: 0 1px 2px rgb(3 58 108 / 0.04), 0 2px 8px rgb(3 58 108 / 0.03);
+  --shadow-sh-2: 0 8px 24px rgb(3 58 108 / 0.18);
+}
+
+/* Tokens semánticos que usan los componentes shadcn (Radix por debajo).
+   Remapeados a la paleta de marca de arriba: la piel visual siempre es
+   la de VETRIA, shadcn solo aporta el comportamiento. */
+@theme inline {
+  /* menú lateral: todo el color sale de los --sb-* del final del archivo (dos temas, se elige en Sidebar.tsx con TEMA_MENU) */
+  --color-sidebar-bg: var(--sb-bg);
+  --color-sidebar-borde: var(--sb-borde);
+  --color-sidebar-texto: var(--sb-texto);
+  --color-sidebar-fuerte: var(--sb-fuerte);
+  --color-sidebar-label: var(--sb-label);
+  --color-sidebar-hover: var(--sb-hover);
+  --color-sidebar-activo: var(--sb-activo);
+  --color-sidebar-activo-texto: var(--sb-activo-texto);
+  --color-sidebar-barra: var(--sb-barra);
+
+  --color-background: var(--color-page-bg);
+  --color-foreground: var(--color-text-primary);
+  --color-card: #ffffff;
+  --color-card-foreground: var(--color-text-primary);
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--color-text-primary);
+  --color-primary: var(--color-brand-primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-pill-bg);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-muted: var(--color-pill-bg);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-accent: var(--color-chip-bg);
+  --color-accent-foreground: var(--color-brand-primary);
+  --color-destructive: var(--color-bad);
+  --color-border: var(--color-border-soft);
+  --color-input: var(--color-ctl);
+  --color-ring: var(--color-brand-primary);
+  /* dos radios: 8 px controles y etiquetas, 12 px tarjetas y modales */
+  --radius-xs: 8px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+}
+
+:root {
+  color-scheme: light;
+  --radius: 8px;
+  /* espaciado de referencia (múltiplos de 4) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --r-ctl: 8px;
+  --r-surf: 12px;
+  --t: 160ms;
+}
+
+/* Mientras baja la fuente se muestra una local con las medidas ajustadas (Arial al 92,4 % del ancho de Source Sans 3):
+   evita que el texto «salte» al cargar. */
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 92.4%;
+  ascent-override: 102.4%;
+  descent-override: 40%;
+  line-gap-override: 0%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@layer base {
+  * {
+    @apply border-border-soft;
+  }
+  /* Foco siempre visible: anillo de 3 px azul de marca. */
+  :focus-visible {
+    outline: 3px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+  /* Movimiento reducido: sin transiciones ni animaciones. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Superficie blanca: borde casi invisible, sombra muy suave, radio 12. */
+.card {
+  background: #fff;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--r-surf);
+  box-shadow: var(--shadow-sh-1);
+}
+
+/* Encabezados de tabla de toda la app: 13 px, seminegrita, en minúscula (las mayúsculas sostenidas cansan y se
+   leen más lento) y un gris con buen contraste. Van en la capa base: una clase puntual los pisa.
+   Toda tabla lleva cifras de ancho fijo: los números de una columna quedan uno bajo el otro. */
+@layer base {
+  th {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--color-text-secondary);
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* Los pocos <th> que todavía piden mayúsculas, y la cabecera numérica: alineada a la derecha como sus cifras. */
+th.uppercase { text-transform: none; letter-spacing: 0.01em; }
+.tabla-lista thead th.text-right { text-align: right; }
+
+/* Tabla de listado (E6): filas altas (≈ 60 px), divisores finos, hover tenue.
+   Se aplica en el <table> de los listados principales. */
+.tabla-lista thead tr { background: transparent; border-bottom: 1px solid var(--color-divider); }
+/* Una sola cabecera para todos los listados (fuera de capa: pisa las clases sueltas de cada tabla):
+   13 px, seminegrita, gris medio, sin mayúsculas. Jerarquía clara sin competir con los datos. */
+.tabla-lista thead th {
+  padding: 16px 20px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--color-text-secondary);
+}
+.tabla-lista tbody td { padding: 14px 20px; vertical-align: middle; }
+.tabla-lista tbody tr { border-bottom: 1px solid var(--color-divider); transition: background-color var(--t) ease-out; }
+.tabla-lista tbody tr:last-child { border-bottom: 0; }
+/* El hover de fila solo aparece donde la fila hace algo (FilaNavegable): en una tabla de solo lectura
+   un tinte al pasar el mouse promete un clic que no existe. */
+@media (hover: hover) {
+  .tabla-lista tbody tr[data-navegable]:hover { background: color-mix(in srgb, var(--color-brand-tint) 55%, white); }
+}
+.tabla-lista .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-lista thead th.num { text-align: right; }
+
+/* Filas y tarjetas navegables (components/ui/tabla.tsx). La fila entera abre el registro; el control real
+   (.fila-principal, un link o un botón) recibe el foco y el anillo se dibuja en la fila completa. */
+[data-navegable] { cursor: pointer; }
+.fila-principal { border-radius: var(--r-ctl); }
+.fila-principal:focus-visible { outline: none; }
+.fila-titulo { transition: color var(--t) ease-out; }
+.tabla-lista tbody tr[data-navegable]:has(.fila-principal:focus-visible) {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--color-brand-tint) 55%, white);
+}
+.tarjeta-navegable { transition: border-color var(--t) ease-out, box-shadow var(--t) ease-out; }
+.tarjeta-navegable:has(.fila-principal:focus-visible) { outline: 3px solid var(--color-brand-primary); outline-offset: 2px; }
+.tarjeta-navegable:active { border-color: var(--color-sem-borde); background: color-mix(in srgb, var(--color-brand-tint) 40%, white); }
+
+/* Chevron «lleva a otra pantalla»: tenue en reposo; al pasar el cursor (o con foco) se oscurece y avanza 2 px. */
+.fila-ir { color: var(--color-status-inactive); transition: color var(--t) ease-out, translate var(--t) ease-out; }
+.tarjeta-navegable .fila-ir { color: var(--color-text-muted); }
+@media (hover: hover) {
+  [data-navegable]:hover .fila-titulo { color: var(--color-brand-primary); }
+  [data-navegable]:hover .fila-ir { color: var(--color-brand-primary); translate: 2px 0; }
+  .tarjeta-navegable:hover { border-color: var(--color-sem-borde); box-shadow: 0 2px 10px rgb(3 58 108 / 0.07); }
+}
+[data-navegable]:has(.fila-principal:focus-visible) .fila-ir { color: var(--color-brand-primary); translate: 2px 0; }
+
+/* Celda de acciones: angosta, alineada a la derecha. Botones de ícono discretos y uniformes (32 px),
+   sin fondo en reposo para no competir con los datos; el color aparece al pasar el cursor. */
+.tabla-lista tbody td.celda-acciones { padding-block: 8px; padding-inline: 12px 16px; width: 1%; white-space: nowrap; }
+.accion-fila {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-ctl);
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--t) ease-out, color var(--t) ease-out, scale var(--t) ease-out;
+}
+@media (hover: hover) {
+  .accion-fila:hover { background: var(--color-chip-bg); color: var(--color-brand-primary); }
+  .accion-fila[data-tono="peligro"]:hover { background: var(--color-bad-bg); color: var(--color-bad); }
+}
+.accion-fila:active { scale: 0.94; }
+/* Chevron como botón (filas que abren un modal): mismo tamaño que las acciones, sin fondo. */
+.accion-ir { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 32px; cursor: pointer; }
+.accion-fila:disabled { opacity: 0.4; cursor: not-allowed; }
+/* En pantallas táctiles, objetivo de 44 px (mismo criterio que BotonIcono de Mantenimiento). */
+@media (pointer: coarse) {
+  .accion-fila { width: 44px; height: 44px; }
+  .accion-ir { height: 44px; }
+}
+/* «Más datos» y otras secciones que se abren: aparecen con un deslizado corto
+   (el bloque de prefers-reduced-motion de la capa base lo anula). */
+@keyframes aparece-abajo {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.aparece-abajo { animation: aparece-abajo 180ms ease-out; }
+
+/* Valores numéricos y códigos (fechas, kilometraje, montos, cronómetros, patentes): la misma familia del texto con
+   cifras de ancho fijo y cero liso. El peso lo decide cada lugar (font-semibold, etc.), no esta clase. */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Scroll del menú lateral: un thumb translúcido derivado del texto del menú, así sirve para los dos temas. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--sb-texto) 40%, transparent) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--sb-texto) 40%, transparent);
+  border-radius: 999px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--sb-texto) 65%, transparent);
+}
+
+/* Menú lateral con color de marca. Dos temas; el que se usa lo fija TEMA_MENU en Sidebar.tsx (una línea).
+   Contrastes medidos (texto/fondo): celeste 7,9 · 5,3 etiquetas · activo 11; marino 9,9 · 6,3 etiquetas · activo 7,4.
+   Íconos, franja activa y bordes de foco superan 3:1 en los dos. */
+[data-menu="celeste"] {
+  --sb-bg: #d6ebf7;
+  --sb-borde: #b3d5e8;
+  --sb-texto: #26485f;
+  --sb-fuerte: #033a6c;
+  --sb-label: #3f6177;
+  --sb-hover: rgb(255 255 255 / 0.6);
+  --sb-activo: #ffffff;
+  --sb-activo-texto: #033a6c;
+  --sb-barra: #0570bf;
+  --sb-foco: #033a6c;
+}
+[data-menu="marino"] {
+  --sb-bg: #033a6c;
+  --sb-borde: #022d55;
+  --sb-texto: #e3f0f9;
+  --sb-fuerte: #ffffff;
+  --sb-label: #9cc4e2;
+  --sb-hover: rgb(255 255 255 / 0.1);
+  --sb-activo: rgb(99 187 227 / 0.26);
+  --sb-activo-texto: #ffffff;
+  --sb-barra: #63bbe3;
+  --sb-foco: #ffffff;
+}
+.sidebar-raiz :focus-visible { outline-color: var(--sb-foco); }

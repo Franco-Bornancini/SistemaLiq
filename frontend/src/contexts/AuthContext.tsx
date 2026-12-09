@@ -1,0 +1,204 @@
+import * as React from "react";
+import { api, ApiError, fijarEmpresaActiva, setOnSessionExpired } from "@/lib/api";
+import type { CodigoModulo, EmpresaAcceso, UsuarioSesion } from "@/types/api";
+
+interface AuthContextValue {
+  usuario: UsuarioSesion | null;
+  cargando: boolean;
+  /** No se pudo consultar la sesión (backend caído): no es lo mismo que no tener sesión. */
+  errorSesion: string | null;
+  sesionExpirada: boolean;
+  /** Cerró sesión a mano: el próximo ingreso va al inicio, no a la pantalla anterior. */
+  cerroSesion: boolean;
+  /** Empresas que puede elegir (para un superadmin, todas). */
+  empresas: EmpresaAcceso[];
+  empresaActiva: EmpresaAcceso | null;
+  empresaActivaId: number | null;
+  setEmpresaActivaId: (id: number) => void;
+  /** Permiso en la empresa activa. El superadmin tiene todos. */
+  puede: (clave: string) => boolean;
+  /** Módulo activo en la empresa activa. Vale también para el superadmin. */
+  tieneModulo: (codigo: CodigoModulo) => boolean;
+  login: (identificador: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  /** Vuelve a pedir usuario, permisos y módulos (tras cambiar roles, empresas o módulos). */
+  recargarSesion: () => Promise<void>;
+}
+
+const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+const CLAVE_EMPRESA = "vetria:empresaActivaId";
+
+function leerEmpresaGuardada(): number | null {
+  try {
+    return Number(localStorage.getItem(CLAVE_EMPRESA)) || null;
+  } catch {
+    return null;
+  }
+}
+
+interface EmpresaListada {
+  idempresa: number;
+  nmempresa: string;
+  logoUrl: string | null;
+  activa: boolean;
+  grupo: { nmgrupo: string } | null;
+}
+
+// /auth/me solo trae membresías. Un superadmin opera sobre cualquier empresa:
+// se completan con GET /empresas y sus módulos se piden al elegirlas.
+async function empresasDe(usuario: UsuarioSesion): Promise<EmpresaAcceso[]> {
+  if (!usuario.esSuperadmin) return [...usuario.empresas].sort((a, b) => a.nmempresa.localeCompare(b.nmempresa, "es"));
+  const todas = await api.get<EmpresaListada[]>("/empresas", { empresaId: null });
+  return todas.map(
+    (e) =>
+      usuario.empresas.find((m) => m.idempresa === e.idempresa) ?? {
+        idempresa: e.idempresa,
+        nmempresa: e.nmempresa,
+        nmgrupo: e.grupo?.nmgrupo ?? null,
+        nmrol: "Superadmin",
+        idrol: 0,
+        logoUrl: e.logoUrl,
+        activa: e.activa,
+        permisos: [],
+        modulos: null,
+      }
+  );
+}
+
+interface Sesion {
+  usuario: UsuarioSesion;
+  empresas: EmpresaAcceso[];
+}
+
+async function pedirSesion(): Promise<Sesion> {
+  const { usuario } = await api.get<{ usuario: UsuarioSesion }>("/auth/me", { empresaId: null });
+  return { usuario, empresas: await empresasDe(usuario) };
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [sesion, setSesion] = React.useState<Sesion | null>(null);
+  const [cargando, setCargando] = React.useState(true);
+  const [errorSesion, setErrorSesion] = React.useState<string | null>(null);
+  const [sesionExpirada, setSesionExpirada] = React.useState(false);
+  const [elegida, setElegida] = React.useState(leerEmpresaGuardada);
+  const [modulosPedidos, setModulosPedidos] = React.useState<{ idempresa: number; modulos: string[] } | null>(null);
+  const [cerroSesion, setCerroSesion] = React.useState(false);
+  const habiaSesion = React.useRef(false);
+
+  const empresas = React.useMemo(() => sesion?.empresas ?? [], [sesion]);
+  const base = empresas.find((e) => e.idempresa === elegida) ?? empresas[0] ?? null;
+  const empresaActivaId = base?.idempresa ?? null;
+  // Se fija durante el render (y no en un efecto) para que los efectos de las
+  // pantallas hijas, que corren antes, ya manden la empresa correcta.
+  fijarEmpresaActiva(empresaActivaId);
+
+  const empresaActiva = React.useMemo(() => {
+    if (!base || base.modulos !== null) return base;
+    return { ...base, modulos: modulosPedidos?.idempresa === base.idempresa ? modulosPedidos.modulos : null };
+  }, [base, modulosPedidos]);
+
+  const faltanModulos = empresaActiva !== null && empresaActiva.modulos === null;
+  React.useEffect(() => {
+    if (!faltanModulos || empresaActivaId === null) return;
+    let vigente = true;
+    api
+      .get<string[]>("/modulos/activos", { empresaId: empresaActivaId })
+      .catch(() => [] as string[])
+      .then((modulos) => {
+        if (vigente) setModulosPedidos({ idempresa: empresaActivaId, modulos });
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [faltanModulos, empresaActivaId]);
+
+  const aplicar = React.useCallback((nueva: Sesion | null) => {
+    habiaSesion.current = nueva !== null;
+    setModulosPedidos(null);
+    setSesion(nueva);
+  }, []);
+
+  const recargarSesion = React.useCallback(async () => {
+    try {
+      aplicar(await pedirSesion());
+      setErrorSesion(null);
+    } catch (err) {
+      // 401 = no hay sesión (o venció): lo resuelve el aviso de sesión expirada.
+      if (!(err instanceof ApiError) || err.status !== 401) {
+        setErrorSesion(err instanceof ApiError ? err.message : "No se pudo consultar la sesión");
+      }
+    } finally {
+      setCargando(false);
+    }
+  }, [aplicar]);
+
+  React.useEffect(() => {
+    setOnSessionExpired(() => {
+      // Sin sesión previa es simplemente un visitante: no hay nada que "expiró".
+      if (habiaSesion.current) setSesionExpirada(true);
+      aplicar(null);
+    });
+    recargarSesion();
+  }, [aplicar, recargarSesion]);
+
+  const setEmpresaActivaId = React.useCallback((id: number) => {
+    setElegida(id);
+    try {
+      localStorage.setItem(CLAVE_EMPRESA, String(id));
+    } catch {
+      // Sin localStorage la elección no persiste; no es un error.
+    }
+  }, []);
+
+  const login = React.useCallback(
+    async (identificador: string, password: string) => {
+      // sinRefresh: un 401 acá es "contraseña incorrecta", no una sesión vencida.
+      await api.post("/auth/login", { identificador, password }, { sinRefresh: true, empresaId: null });
+      const nueva = await pedirSesion();
+      setSesionExpirada(false);
+      setCerroSesion(false);
+      setErrorSesion(null);
+      aplicar(nueva);
+    },
+    [aplicar]
+  );
+
+  const logout = React.useCallback(async () => {
+    await api.post("/auth/logout", undefined, { sinRefresh: true, empresaId: null });
+    setSesionExpirada(false);
+    setCerroSesion(true);
+    aplicar(null);
+  }, [aplicar]);
+
+  const puede = React.useCallback(
+    (clave: string) => Boolean(sesion?.usuario.esSuperadmin || empresaActiva?.permisos.includes(clave)),
+    [sesion, empresaActiva]
+  );
+  const tieneModulo = React.useCallback((codigo: CodigoModulo) => Boolean(empresaActiva?.modulos?.includes(codigo)), [empresaActiva]);
+
+  const value: AuthContextValue = {
+    usuario: sesion?.usuario ?? null,
+    cargando,
+    errorSesion,
+    sesionExpirada,
+    cerroSesion,
+    empresas,
+    empresaActiva,
+    empresaActivaId,
+    setEmpresaActivaId,
+    puede,
+    tieneModulo,
+    login,
+    logout,
+    recargarSesion,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = React.useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
+  return ctx;
+}

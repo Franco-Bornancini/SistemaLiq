@@ -1,0 +1,82 @@
+import * as React from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { PANTALLAS, type Pantalla } from "@/app/pantallas";
+import { useAcceso } from "@/app/useAcceso";
+import { Layout } from "@/components/layout/Layout";
+import { SinPermiso } from "@/components/layout/SinPermiso";
+import { EstadoPantalla } from "@/components/ui/estado-pantalla";
+import { LoginPage } from "@/features/auth/LoginPage";
+import { Proximamente } from "@/features/proximamente/Proximamente";
+
+function PantallaCompleta({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-dvh items-center justify-center p-4">{children}</div>;
+}
+
+// Rutas protegidas: sin sesión se va al login (recordando a dónde se quería ir).
+function ConSesion({ children }: { children: React.ReactNode }) {
+  const { usuario, cargando, errorSesion, cerroSesion, recargarSesion } = useAuth();
+  const location = useLocation();
+  if (cargando) {
+    return (
+      <PantallaCompleta>
+        <Loader2 className="size-6 animate-spin text-brand-primary" aria-label="Cargando" />
+      </PantallaCompleta>
+    );
+  }
+  if (!usuario && errorSesion) {
+    return (
+      <PantallaCompleta>
+        <EstadoPantalla estado="error" titulo="No pudimos conectar con VETRIA" descripcion={errorSesion} onReintentar={recargarSesion} />
+      </PantallaCompleta>
+    );
+  }
+  if (!usuario) return <Navigate to="/login" replace state={cerroSesion ? null : { desde: location.pathname }} />;
+  return <>{children}</>;
+}
+
+// Contenido de una pantalla del registro, con su control de acceso.
+function Contenido({ pantalla }: { pantalla: Pantalla }) {
+  const { empresaActiva, usuario } = useAuth();
+  const permitido = useAcceso();
+  const requiereEmpresa = !pantalla.soloSuperadmin && pantalla.ruta !== "/";
+
+  if (requiereEmpresa && !empresaActiva) {
+    return <SinPermiso mensaje={usuario?.esSuperadmin ? "Todavía no hay empresas. Creá una desde Empresas." : "Tu usuario no tiene ninguna empresa asignada."} />;
+  }
+  // Los módulos de la empresa elegida todavía están en camino.
+  if ((pantalla.modulos || pantalla.algunModulo) && empresaActiva?.modulos === null) return <EstadoPantalla estado="cargando" />;
+  if (!permitido(pantalla)) {
+    // Con el permiso pero sin el módulo, el motivo es la contratación y no el rol.
+    const faltaModulo = !pantalla.soloSuperadmin && permitido({ permiso: pantalla.permiso });
+    return <SinPermiso mensaje={faltaModulo ? "Esta empresa no tiene activado el módulo de esta sección." : undefined} />;
+  }
+
+  const Componente = pantalla.componente;
+  return Componente ? <Componente /> : <Proximamente pantalla={pantalla} />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <ConSesion>
+                <Layout />
+              </ConSesion>
+            }
+          >
+            {PANTALLAS.map((p) => (
+              <Route key={p.ruta} path={p.ruta} element={<Contenido pantalla={p} />} />
+            ))}
+            <Route path="*" element={<SinPermiso mensaje="Esa pantalla no existe." />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
