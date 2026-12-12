@@ -29,7 +29,7 @@ frontend/src/
 
 ## Agregar una pantalla
 
-Ya están hechas Legajos (con detalle), Novedades e Importación. Convenios, Liquidaciones y Reportes siguen en el registro como "próximamente": solo falta el componente.
+Ya están hechas Legajos (con detalle), Novedades, Importación, Liquidaciones (con detalle y trazabilidad) y Reportes. Convenios sigue en el registro como "próximamente": solo falta el componente.
 
 1. `features/<modulo>/api.ts`: tipos y funciones de la API.
 2. `features/<modulo>/<Modulo>Page.tsx` con **export default**.
@@ -92,6 +92,16 @@ El título y la bajada los dibuja el `Layout`: la pantalla no repite el `<h1>`.
 - `Selector` usa valores `string` y Radix no admite `""`: para "todos" usar `"todos"`.
 - En celular, esconder columnas secundarias (`max-sm:hidden`) y, si el dato importa, repetirlo bajo el nombre.
 - Colores y tamaños: los tokens de `index.css`, sin hexadecimales sueltos. Textos en español rioplatense (voseo).
+
+## Liquidaciones y reportes
+
+`features/liquidaciones/` (reportes en `reportes/`). Rutas: `/liquidaciones` (listado y alta), `/liquidaciones/:id` (cabecera, totales, pasos, calcular, cerrar, reabrir, anular, legajos y comparación), `/liquidaciones/:id/legajos/:idll` (trazabilidad: por ítem, fórmula, entradas, bases e importe sin redondear, agrupado en remunerativo, no remunerativo, descuentos, contribuciones) y `/reportes?liquidacion=ID`.
+
+- Solo `ORDINARIA` se puede crear; los otros tipos salen deshabilitados con el motivo (`TIPOS_IMPLEMENTADOS` en `api.ts`).
+- Orden que guía la pantalla: novedades aprobadas → calcular → revisar → cerrar el período → cerrar la liquidación. Los 409 del backend se muestran tal cual; el de "los datos cambiaron" ofrece "Volver a calcular".
+- El cierre pide tildar que es irreversible salvo reapertura y, si hay legajos con error, omitirlos. Reabrir y anular exigen motivo (5+ caracteres).
+- Descargas (recibo, lote, Excel): `descargarArchivo` de `api.ts` baja un Blob con las cookies y lo entrega sin guardarlo; el backend manda `no-store` y el service worker no tiene `fetch`. La pantalla avisa que cada lectura queda auditada.
+- Cuenta la comparación con umbral configurable (puntos porcentuales).
 
 ## Marca y paleta
 
@@ -157,3 +167,4 @@ Cosas que el frontend esquiva hoy:
 8. Quien tiene `legajos.editar` sin `legajos.ver_remuneracion` y crea una condición nueva pierde la remuneración anterior. La pantalla solo lo advierte.
 9. No hay catálogo de nacionalidades ni localidades: el formulario conserva los valores que ya existan.
 10. `GET /importaciones/:id` no devuelve `novedadesAImportar`: el número se ve solo recién subida la planilla.
+11. Las liquidaciones no devuelven cuántas novedades quedaron sin aprobar: el frontend lo calcula con `GET /periodos` (necesita permiso de períodos).

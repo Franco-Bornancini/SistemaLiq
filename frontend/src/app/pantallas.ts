@@ -49,6 +49,10 @@ const LegajosPage = React.lazy(() => import("@/features/legajos/LegajosPage"));
 const LegajoDetallePage = React.lazy(() => import("@/features/legajos/LegajoDetallePage"));
 const NovedadesPage = React.lazy(() => import("@/features/novedades/NovedadesPage"));
 const ImportacionPage = React.lazy(() => import("@/features/importacion/ImportacionPage"));
+const LiquidacionesPage = React.lazy(() => import("@/features/liquidaciones/LiquidacionesPage"));
+const LiquidacionDetallePage = React.lazy(() => import("@/features/liquidaciones/LiquidacionDetallePage"));
+const LegajoLiquidadoPage = React.lazy(() => import("@/features/liquidaciones/LegajoLiquidadoPage"));
+const ReportesPage = React.lazy(() => import("@/features/liquidaciones/reportes/ReportesPage"));
 const UsuariosPage = React.lazy(() => import("@/features/usuarios/UsuariosPage"));
 const RolesPage = React.lazy(() => import("@/features/roles/RolesPage"));
 const AuditoriaPage = React.lazy(() => import("@/features/auditoria/AuditoriaPage"));
@@ -64,8 +68,10 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"], componente: NovedadesPage },
   { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"], componente: ImportacionPage },
   { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver" },
-  { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"] },
-  { ruta: "/reportes", titulo: "Reportes", descripcion: "Resumen de nómina y exportaciones.", icono: ChartNoAxesColumn, grupo: "Sueldos", permiso: "reportes.ver", modulos: ["LIQUIDACION", "REPORTES"] },
+  { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionesPage },
+  { ruta: "/liquidaciones/:id", titulo: "Liquidación", descripcion: "Cálculo, revisión, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionDetallePage, oculta: true },
+  { ruta: "/liquidaciones/:id/legajos/:idll", titulo: "Legajo liquidado", descripcion: "Cada importe con su fórmula, entradas y bases.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LegajoLiquidadoPage, oculta: true },
+  { ruta: "/reportes", titulo: "Reportes", descripcion: "Resumen de nómina y exportaciones.", icono: ChartNoAxesColumn, grupo: "Sueldos", permiso: "reportes.ver", modulos: ["LIQUIDACION", "REPORTES"], componente: ReportesPage },
 
   { ruta: "/usuarios", titulo: "Usuarios", descripcion: "Quién entra a esta empresa y con qué rol.", icono: Users, grupo: "Administración", permiso: "usuarios.ver", componente: UsuariosPage },
   { ruta: "/roles", titulo: "Roles y permisos", descripcion: "Qué puede hacer cada rol en esta empresa.", icono: ShieldCheck, grupo: "Administración", permiso: "roles.ver", componente: RolesPage },
