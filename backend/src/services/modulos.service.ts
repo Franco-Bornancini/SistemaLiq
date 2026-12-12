@@ -31,33 +31,36 @@ export function resolverModulo(
   return aplicable ? vigenteHoy(aplicable, hoy) : false;
 }
 
-// Códigos de los módulos activos de una empresa a la fecha.
-export async function modulosActivosDeEmpresa(idempresa: number, hoy = new Date()): Promise<Set<string>> {
-  const empresa = await prisma.empresa.findUnique({ where: { idempresa }, select: { idgrupo: true } });
-  if (!empresa) return new Set();
+// Códigos de los módulos activos a la fecha para VARIAS empresas, en una consulta.
+export async function modulosActivosDeEmpresas(idempresas: number[], hoy = new Date()): Promise<Map<number, Set<string>>> {
+  if (idempresas.length === 0) return new Map();
+  const filas = await prisma.$queryRaw<
+    { idempresa: number; codigo: string; de_empresa: boolean; activo: boolean; desde: Date | null; hasta: Date | null }[]
+  >`
+    SELECT e.idempresa, m.codigo, ma.idempresa IS NOT NULL AS de_empresa, ma.activo, ma.desde, ma.hasta
+    FROM empresas e
+    JOIN modulos_activos ma ON ma.deleted_at IS NULL AND (ma.idempresa = e.idempresa OR ma.idgrupo = e.idgrupo)
+    JOIN modulos m ON m.idmodulo = ma.idmodulo
+    WHERE e.idempresa = ANY(${idempresas}::bigint[])
+  `;
 
-  const filas = await prisma.moduloActivo.findMany({
-    where: {
-      deletedAt: null,
-      OR: [{ idempresa }, { idgrupo: empresa.idgrupo }],
-    },
-    include: { modulo: true },
-  });
-
-  const porModulo = new Map<string, { empresa?: ActivacionModulo; grupo?: ActivacionModulo }>();
+  const porClave = new Map<string, { idempresa: number; codigo: string; empresa?: ActivacionModulo; grupo?: ActivacionModulo }>();
   for (const f of filas) {
-    const entrada = porModulo.get(f.modulo.codigo) ?? {};
-    const act = { activo: f.activo, desde: f.desde, hasta: f.hasta };
-    if (f.idempresa !== null) entrada.empresa = act;
-    else entrada.grupo = act;
-    porModulo.set(f.modulo.codigo, entrada);
+    const clave = `${f.idempresa}:${f.codigo}`;
+    const entrada = porClave.get(clave) ?? { idempresa: f.idempresa, codigo: f.codigo };
+    entrada[f.de_empresa ? "empresa" : "grupo"] = { activo: f.activo, desde: f.desde, hasta: f.hasta };
+    porClave.set(clave, entrada);
   }
 
-  const activos = new Set<string>();
-  for (const [codigo, { empresa: e, grupo: g }] of porModulo) {
-    if (resolverModulo(e, g, hoy)) activos.add(codigo);
+  const activos = new Map<number, Set<string>>(idempresas.map((id) => [id, new Set<string>()]));
+  for (const { idempresa, codigo, empresa, grupo } of porClave.values()) {
+    if (resolverModulo(empresa, grupo, hoy)) activos.get(idempresa)!.add(codigo);
   }
   return activos;
+}
+
+export async function modulosActivosDeEmpresa(idempresa: number, hoy = new Date()): Promise<Set<string>> {
+  return (await modulosActivosDeEmpresas([idempresa], hoy)).get(idempresa)!;
 }
 
 // ---------------------------------------------------------------------------

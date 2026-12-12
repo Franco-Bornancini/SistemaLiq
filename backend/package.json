@@ -11,6 +11,7 @@
     "prisma:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "demo:cargar": "ts-node scripts/cargar-demo.ts",
+    "demo:completar": "ts-node scripts/completar-demo.ts",
     "db:verificar": "ts-node scripts/verificar-esquema.ts",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "start": "node dist/src/index.js",

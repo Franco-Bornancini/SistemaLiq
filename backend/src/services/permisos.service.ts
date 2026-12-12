@@ -17,94 +17,98 @@ export async function resolverAccesoEmpresas(
     return new Map(todas.map((e) => [e.idempresa, 0]));
   }
 
-  const [directas, deGrupo] = await Promise.all([
-    prisma.usuarioEmpresa.findMany({ where: { idusuario, deletedAt: null } }),
-    prisma.usuarioGrupo.findMany({ where: { idusuario, deletedAt: null } }),
-  ]);
-
-  const acceso = new Map<number, number>();
-
-  if (deGrupo.length > 0) {
-    const empresas = await prisma.empresa.findMany({
-      where: { idgrupo: { in: deGrupo.map((m) => m.idgrupo) }, deletedAt: null },
-    });
-    const rolPorGrupo = new Map(deGrupo.map((m) => [m.idgrupo, m.idrol]));
-    for (const e of empresas) acceso.set(e.idempresa, rolPorGrupo.get(e.idgrupo)!);
-  }
-  for (const m of directas) acceso.set(m.idempresa, m.idrol);
-
-  return acceso;
+  // Una sola consulta; las directas vienen al final y pisan a las heredadas.
+  const filas = await prisma.$queryRaw<{ idempresa: number; idrol: number }[]>`
+    SELECT idempresa, idrol FROM (
+      SELECT e.idempresa, ug.idrol, 0 AS directa FROM usuario_grupo ug
+      JOIN empresas e ON e.idgrupo = ug.idgrupo AND e.deleted_at IS NULL
+      WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL
+      UNION ALL
+      SELECT ue.idempresa, ue.idrol, 1 FROM usuario_empresa ue
+      WHERE ue.idusuario = ${idusuario} AND ue.deleted_at IS NULL
+    ) t ORDER BY directa
+  `;
+  return new Map(filas.map((f) => [f.idempresa, f.idrol]));
 }
 
-// Todo lo que resolveEmpresaActiva + requirePermiso necesitan para UNA empresa
-// en una sola consulta (cada consulta es un viaje al pooler). Devuelve null si
-// el usuario no pertenece a la empresa o la empresa está dada de baja.
+export interface AccesoResuelto {
+  idrol: number;
+  activa: boolean | null;
+  permisos: Set<string>;
+}
+
+// Membresía, rol, estado y permisos de un usuario en VARIAS empresas con una sola
+// consulta (cada consulta es un viaje al pooler). Es el único lugar donde se
+// calculan: lo usan el middleware que autoriza y /auth/me. Una empresa a la que el
+// usuario no pertenece, o dada de baja, no aparece en el resultado.
 //
 // Reglas (idénticas a las de FixFlota):
 // - membresía directa activa gana; si no hay, la del grupo de la empresa;
 // - base = permisos del rol, o su snapshot congelado (por grupo o por empresa
 //   según de dónde venga la membresía);
 // - más excepciones ALLOW, menos DENY.
-export async function resolverEmpresaYPermisos(
+export async function resolverPermisosDeEmpresas(
   idusuario: number,
-  idempresa: number,
+  idempresas: number[],
   db: Pick<typeof prisma, "$queryRaw"> = prisma
-): Promise<{ idrol: number; activa: boolean | null; permisos: Set<string> } | null> {
-  const filas = await db.$queryRaw<
-    { enacceso: boolean | null; idrol: number | null; activa: boolean | null; permisos: string[] }[]
-  >`
+): Promise<Map<number, AccesoResuelto>> {
+  if (idempresas.length === 0) return new Map();
+  const filas = await db.$queryRaw<{ idempresa: number; idrol: number; activa: boolean | null; permisos: string[] }[]>`
     WITH
     emp AS (
-      SELECT e.activa, e.idgrupo, e.deleted_at FROM empresas e WHERE e.idempresa = ${idempresa}
+      SELECT e.idempresa, e.activa, e.idgrupo FROM empresas e
+      WHERE e.idempresa = ANY(${idempresas}::bigint[]) AND e.deleted_at IS NULL
     ),
     directa AS (
-      SELECT ue.idrol, ue.congelado FROM usuario_empresa ue
-      WHERE ue.idusuario = ${idusuario} AND ue.idempresa = ${idempresa} AND ue.deleted_at IS NULL
+      SELECT ue.idempresa, ue.idrol, ue.congelado FROM usuario_empresa ue
+      JOIN emp ON emp.idempresa = ue.idempresa
+      WHERE ue.idusuario = ${idusuario} AND ue.deleted_at IS NULL
     ),
     membresia AS (
-      SELECT d.idrol, d.congelado, NULL::int AS idgrupo, (SELECT deleted_at IS NULL FROM emp) AS enacceso FROM directa d
+      SELECT d.idempresa, d.idrol, d.congelado, NULL::int AS idgrupo FROM directa d
       UNION ALL
-      SELECT ug.idrol, ug.congelado, ug.idgrupo, emp.deleted_at IS NULL
+      SELECT emp.idempresa, ug.idrol, ug.congelado, ug.idgrupo
       FROM usuario_grupo ug JOIN emp ON ug.idgrupo = emp.idgrupo
-      WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM directa)
+      WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM directa d WHERE d.idempresa = emp.idempresa)
     ),
     base AS (
-      SELECT p.clave FROM membresia m
+      SELECT m.idempresa, p.clave FROM membresia m
       JOIN rol_permisos rp ON rp.idrol = m.idrol AND rp.deleted_at IS NULL
       JOIN permisos p ON p.idpermiso = rp.idpermiso AND p.deleted_at IS NULL
       WHERE NOT m.congelado
       UNION
-      SELECT p.clave FROM membresia m
+      SELECT m.idempresa, p.clave FROM membresia m
       JOIN usuario_permiso_congelado c ON c.idusuario = ${idusuario}
-        AND (CASE WHEN m.idgrupo IS NOT NULL THEN c.idgrupo = m.idgrupo ELSE c.idempresa = ${idempresa} END)
+        AND (CASE WHEN m.idgrupo IS NOT NULL THEN c.idgrupo = m.idgrupo ELSE c.idempresa = m.idempresa END)
       JOIN permisos p ON p.idpermiso = c.idpermiso AND p.deleted_at IS NULL
       WHERE m.congelado
     ),
     excepciones AS (
-      SELECT p.clave, o.tipo::text AS tipo FROM usuario_empresa_permisos o
+      SELECT o.idempresa, p.clave, o.tipo::text AS tipo FROM usuario_empresa_permisos o
+      JOIN emp ON emp.idempresa = o.idempresa
       JOIN permisos p ON p.idpermiso = o.idpermiso
-      WHERE o.idusuario = ${idusuario} AND o.idempresa = ${idempresa} AND o.deleted_at IS NULL
+      WHERE o.idusuario = ${idusuario} AND o.deleted_at IS NULL
     )
-    SELECT
-      (SELECT enacceso FROM membresia) AS enacceso,
-      (SELECT idrol FROM membresia) AS idrol,
-      (SELECT activa FROM emp) AS activa,
+    SELECT m.idempresa, m.idrol, emp.activa,
       ARRAY(
-        SELECT clave FROM base
-        UNION SELECT clave FROM excepciones WHERE tipo = 'ALLOW'
-        EXCEPT SELECT clave FROM excepciones WHERE tipo = 'DENY'
+        SELECT b.clave FROM base b WHERE b.idempresa = m.idempresa
+        UNION SELECT x.clave FROM excepciones x WHERE x.idempresa = m.idempresa AND x.tipo = 'ALLOW'
+        EXCEPT SELECT x.clave FROM excepciones x WHERE x.idempresa = m.idempresa AND x.tipo = 'DENY'
       ) AS permisos
+    FROM membresia m JOIN emp ON emp.idempresa = m.idempresa
   `;
-  const fila = filas[0];
-  if (!fila?.enacceso || fila.idrol === null) return null;
-  return { idrol: fila.idrol, activa: fila.activa, permisos: new Set(fila.permisos) };
+  return new Map(filas.map((f) => [f.idempresa, { idrol: f.idrol, activa: f.activa, permisos: new Set(f.permisos) }]));
 }
 
-// Permisos de un usuario en una empresa dada (para /auth/me y para
-// empresasConPermiso). Un superadmin no pasa por acá: bypassea todo el chequeo.
-export async function resolvePermisosParaEmpresa(idusuario: number, idempresa: number): Promise<Set<string>> {
-  const r = await resolverEmpresaYPermisos(idusuario, idempresa);
-  return r?.permisos ?? new Set();
+// Lo que resolveEmpresaActiva + requirePermiso necesitan para UNA empresa. Devuelve
+// null si el usuario no pertenece a la empresa o la empresa está dada de baja.
+export async function resolverEmpresaYPermisos(
+  idusuario: number,
+  idempresa: number,
+  db: Pick<typeof prisma, "$queryRaw"> = prisma
+): Promise<AccesoResuelto | null> {
+  return (await resolverPermisosDeEmpresas(idusuario, [idempresa], db)).get(idempresa) ?? null;
 }
 
 // Empresas donde un usuario tiene un permiso puntual: todas si es superadmin, o
@@ -116,8 +120,6 @@ export async function empresasConPermiso(
 ): Promise<number[]> {
   const acceso = await resolverAccesoEmpresas(idusuario, esSuperadmin);
   if (esSuperadmin) return [...acceso.keys()];
-  const resultados = await Promise.all(
-    [...acceso.keys()].map(async (idempresa) => ((await resolvePermisosParaEmpresa(idusuario, idempresa)).has(clave) ? idempresa : null))
-  );
-  return resultados.filter((id): id is number => id !== null);
+  const resueltos = await resolverPermisosDeEmpresas(idusuario, [...acceso.keys()]);
+  return [...acceso.keys()].filter((id) => resueltos.get(id)?.permisos.has(clave));
 }

@@ -43,10 +43,13 @@ router.post("/logout", async (req, res) => {
   res.json({ status: "ok" });
 });
 
-router.get("/me", requireAuth, async (req, res) => {
-  const usuario = await authService.cargarUsuarioConAccesos(req.usuario!.idusuario);
-  if (!usuario) return res.status(401).json({ error: "No autenticado" });
-  res.json({ usuario: await authService.serializeUsuario(usuario) });
+// Cierra la sesión en todos los dispositivos (a diferencia de /logout, que cierra solo la actual).
+router.post("/logout-todos", requireAuth, async (req, res) => {
+  await authService.logout(req.cookies?.[ACCESS_TOKEN_COOKIE], "global");
+  clearSessionCookies(res);
+  res.json({ status: "ok" });
 });
+
+router.get("/me", requireAuth, async (req, res) => res.json({ usuario: await authService.serializeUsuario(req.usuario!) }));
 
 export default router;

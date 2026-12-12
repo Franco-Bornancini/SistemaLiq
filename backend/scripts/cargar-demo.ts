@@ -8,15 +8,17 @@
 // En cada empresa los legajos se numeran desde 1 (mismo número en empresas
 // distintas, a propósito).
 //
-// No es reentrante: si los grupos demo ya existen, no hace nada (la
-// liquidación demo queda CERRADA y por diseño no se puede borrar). Para
-// empezar de cero: npm run db:reset (migraciones + seed) y volver a correr esto.
+// La carga base no es reentrante (la liquidación demo queda CERRADA y por diseño
+// no se puede borrar): si los grupos demo ya existen, solo se completa lo que
+// falte (completar-demo.ts). Para empezar de cero: npm run db:reset (migraciones +
+// seed) y volver a correr esto.
 //
 // Uso: npm run demo:cargar
 
 import "dotenv/config";
 import { Prisma } from "@prisma/client";
 import { crearCliente } from "./cliente-prisma";
+import { completarDemo, cuentaDemo } from "./completar-demo";
 import { createHash } from "node:crypto";
 
 const prisma = crearCliente();
@@ -48,7 +50,8 @@ async function clonarRolesPlantilla(idempresa: number) {
 async function main() {
   const existente = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: { in: [GRUPO_A, GRUPO_B] } } });
   if (existente) {
-    console.log("Los datos demo ya están cargados. Para recargarlos: npm run db:reset y volver a correr este script.");
+    console.log("Los datos demo ya están cargados: solo se completa lo que falte.");
+    await completarDemo(prisma);
     return;
   }
 
@@ -239,7 +242,7 @@ async function main() {
         });
       }
       await prisma.legajoCuentaBancaria.create({
-        data: { idlegajo: legajo.idlegajo, idbanco: bancoDemo.idbanco, cbuCifrado: "demo:sin-datos-reales", cbuUltimos4: `000${i}`, claveId: "demo", vigenteDesde: D("2026-01-01") },
+        data: { idlegajo: legajo.idlegajo, idbanco: bancoDemo.idbanco, ...cuentaDemo(legajo.idlegajo), vigenteDesde: D("2026-01-01") },
       });
     }
     await prisma.legajoFamiliar.create({
@@ -417,6 +420,8 @@ async function main() {
       { idempresa: empNorte.idempresa, idusuarioActor: uAdminVetria.idusuario, actorNombre: uAdminVetria.nombreCompleto, actorEmail: uAdminVetria.email, accion: "CONSULTA_SENSIBLE", modulo: "DatosBancarios", idRegistro: l1, entidadNombre: "Legajo 1", cambios: { que: "ver_cbu" } },
     ],
   });
+
+  await completarDemo(prisma);
 
   console.log("Datos demo cargados:");
   console.log(`  Grupo A (modelo B) #${grupoA.idgrupo}: ${empNorte.nmempresa} #${empNorte.idempresa}, ${empSur.nmempresa} #${empSur.idempresa}`);

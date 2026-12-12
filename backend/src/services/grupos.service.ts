@@ -9,16 +9,14 @@ export async function listarGrupos(usuario: Usuario) {
   if (usuario.esSuperadmin) {
     return prisma.empresaGrupo.findMany({ where: { deletedAt: null }, orderBy: { nmgrupo: "asc" } });
   }
-  const [deGrupo, deEmpresa] = await Promise.all([
-    prisma.usuarioGrupo.findMany({ where: { idusuario: usuario.idusuario, deletedAt: null }, select: { idgrupo: true } }),
-    prisma.usuarioEmpresa.findMany({
-      where: { idusuario: usuario.idusuario, deletedAt: null, empresa: { deletedAt: null } },
-      select: { empresa: { select: { idgrupo: true } } },
-    }),
-  ]);
-  const ids = new Set([...deGrupo.map((g) => g.idgrupo), ...deEmpresa.map((e) => e.empresa.idgrupo)]);
-  if (ids.size === 0) return [];
-  return prisma.empresaGrupo.findMany({ where: { idgrupo: { in: [...ids] }, deletedAt: null }, orderBy: { nmgrupo: "asc" } });
+  const propio = { idusuario: usuario.idusuario, deletedAt: null };
+  return prisma.empresaGrupo.findMany({
+    where: {
+      deletedAt: null,
+      OR: [{ usuarioGrupos: { some: propio } }, { empresas: { some: { deletedAt: null, usuarioEmpresas: { some: propio } } } }],
+    },
+    orderBy: { nmgrupo: "asc" },
+  });
 }
 
 export async function crearGrupo(admin: Usuario, nmgrupo: string) {

@@ -17,6 +17,7 @@ import { prisma } from "../src/services/prisma";
 import { supabaseAdmin } from "../src/services/supabase";
 import { resolverEmpresaYPermisos } from "../src/services/permisos.service";
 import { crearApp } from "../src/app";
+import { ACCESS_TOKEN_COOKIE } from "../src/utils/cookies";
 
 const resultados: Array<{ ok: boolean; nombre: string; detalle?: string }> = [];
 const check = (cond: boolean, nombre: string, detalle?: string) => resultados.push({ ok: cond, nombre, detalle });
@@ -112,6 +113,11 @@ async function main() {
     check(malLogin.status === 401, "Login con contraseña incorrecta da 401", `HTTP ${malLogin.status}`);
     const sesion = await su.req("GET", "/auth/me");
     check(sesion.status === 200 && sesion.json?.usuario?.email === emailSuper, "GET /auth/me con la cookie devuelve al usuario");
+    // Token falsificado con el `sub` de un usuario real: lo rechaza Supabase, aunque la base se lea en paralelo.
+    const parte = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const falso = `${parte({ alg: "HS256", typ: "JWT" })}.${parte({ sub: cuentaSuper!.user!.id, exp: 4102444800 })}.firma-falsa`;
+    const conFalso = await fetch(`${base}/auth/me`, { headers: { cookie: `${ACCESS_TOKEN_COOKIE}=${falso}` } });
+    check(conFalso.status === 401, "Un token falsificado con el id de un usuario real da 401", `HTTP ${conFalso.status}`);
 
     // --- Estructura: grupo A (2 empresas) y grupo B (1 empresa), por HTTP ---------
     const gA = await su.req("POST", "/grupos", { body: { nmgrupo: `__e2e A ${sufijo}` } });
@@ -262,6 +268,16 @@ async function main() {
     // --- Logout ----------------------------------------------------------------------------------------------------------
     check((await ca.req("POST", "/auth/logout")).status === 200 && !ca.tiene("sb-access-token"), "Logout limpia las cookies de sesión");
     check((await ca.req("GET", "/auth/me")).status === 401, "Tras el logout /auth/me da 401");
+    // El logout cierra solo la sesión actual: otra sesión de la misma cuenta sigue viva.
+    const adminEmail = adminB.email;
+    const s1 = await new Cliente(base).iniciar();
+    const s2 = await new Cliente(base).iniciar();
+    await s1.req("POST", "/auth/login", { body: { identificador: adminEmail, password: PASSWORD } });
+    await s2.req("POST", "/auth/login", { body: { identificador: adminEmail, password: PASSWORD } });
+    await s1.req("POST", "/auth/logout");
+    check((await s1.req("GET", "/auth/me")).status === 401 && (await s2.req("GET", "/auth/me")).status === 200, "El logout cierra solo la sesión actual, no las otras de la cuenta");
+    await s2.req("POST", "/auth/logout-todos");
+    check((await s2.req("GET", "/auth/me")).status === 401, "/auth/logout-todos cierra la sesión");
   } finally {
     await new Promise((r) => server.close(r));
     mostrar();

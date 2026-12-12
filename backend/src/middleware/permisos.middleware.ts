@@ -37,13 +37,21 @@ export function requireAlgunPermiso(...claves: string[]) {
   };
 }
 
+// Varios guards de módulo en una misma ruta consultan una sola vez (dura lo que la request).
+const modulosPorRequest = new WeakMap<Request, Promise<Set<string>>>();
+function modulosDe(req: Request): Promise<Set<string>> {
+  let p = modulosPorRequest.get(req);
+  if (!p) modulosPorRequest.set(req, (p = modulosActivosDeEmpresa(req.empresaActiva!.idempresa)));
+  return p;
+}
+
 // El módulo tiene que estar activo para la empresa (regla empresa > grupo >
 // apagado). Ocultar un menú nunca alcanza: el backend lo valida. Un superadmin
 // también está sujeto: un módulo apagado se apaga para todos.
 export function requireModulo(codigo: string) {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.empresaActiva) return res.status(400).json({ error: "Falta X-Empresa-Id: elegí una empresa" });
-    const activos = await modulosActivosDeEmpresa(req.empresaActiva.idempresa);
+    const activos = await modulosDe(req);
     if (!activos.has(codigo)) return res.status(403).json({ error: "El módulo no está habilitado para esta empresa" });
     next();
   };
@@ -63,7 +71,7 @@ export async function tienePermisoEnRequest(req: Request, clave: string): Promis
 export function requireAlgunModulo(...codigos: string[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.empresaActiva) return res.status(400).json({ error: "Falta X-Empresa-Id: elegí una empresa" });
-    const activos = await modulosActivosDeEmpresa(req.empresaActiva.idempresa);
+    const activos = await modulosDe(req);
     if (!codigos.some((c) => activos.has(c))) return res.status(403).json({ error: "El módulo no está habilitado para esta empresa" });
     next();
   };

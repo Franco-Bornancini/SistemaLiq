@@ -64,7 +64,7 @@ async function main() {
   const mNorte = await modulosActivosDeEmpresa(norte.idempresa);
   const mSur = await modulosActivosDeEmpresa(sur.idempresa);
   const mCom = await modulosActivosDeEmpresa(com.idempresa);
-  check(mNorte.has("IMPORTACION") && mNorte.has("LIQUIDACION") && !mNorte.has("LEGAJOS"), "Norte hereda los módulos de su grupo", lista(mNorte));
+  check(mNorte.has("IMPORTACION") && mNorte.has("LIQUIDACION") && !mNorte.has("RRHH"), "Norte hereda los módulos de su grupo", lista(mNorte));
   check(!mSur.has("IMPORTACION") && mSur.has("LIQUIDACION"), "El override de empresa apaga IMPORTACION en Sur aunque el grupo la tenga", lista(mSur));
   check(mCom.has("LEGAJOS") && !mCom.has("IMPORTACION") && !mCom.has("REPORTES"), "Comercio tiene solo lo de su cuenta", lista(mCom));
 
@@ -80,7 +80,7 @@ async function main() {
   const usuariosNorte = await listarUsuariosDeEmpresa(norte.idempresa);
   check(usuariosNorte.some((u) => u.idusuario === liqNorte.idusuario) && !usuariosNorte.some((u) => u.idusuario === adminCom.idusuario), "listarUsuariosDeEmpresa filtra por empresa", lista(usuariosNorte.map((u) => u.nmusuario)));
   const rolesNorte = await listarRolesDeEmpresa(norte.idempresa);
-  const rolesNorteIds = new Set((await prisma.rol.findMany({ where: { idempresa: norte.idempresa } })).map((r) => r.idrol));
+  const rolesNorteIds = new Set((await prisma.rol.findMany({ where: { idempresa: norte.idempresa, deletedAt: null } })).map((r) => r.idrol));
   check(rolesNorte.length === 4 && rolesNorteIds.size === 4, "Norte tiene sus 4 roles propios (copias de las plantillas)");
 
   // --- Auditoría por empresa -------------------------------------------------------

@@ -16,8 +16,10 @@ function rango(anio: number, mes: number) {
 }
 
 export async function listarPeriodos(idempresa: number) {
-  const periodos = await prisma.periodo.findMany({ where: { idempresa }, orderBy: [{ anio: "desc" }, { mes: "desc" }] });
-  const conteos = await prisma.novedad.groupBy({ by: ["idperiodo", "estado"], where: { idempresa, deletedAt: null }, _count: true });
+  const [periodos, conteos] = await Promise.all([
+    prisma.periodo.findMany({ where: { idempresa }, orderBy: [{ anio: "desc" }, { mes: "desc" }] }),
+    prisma.novedad.groupBy({ by: ["idperiodo", "estado"], where: { idempresa, deletedAt: null }, _count: true }),
+  ]);
   return periodos.map((p) => ({
     ...p,
     novedades: Object.fromEntries(conteos.filter((c) => c.idperiodo === p.idperiodo).map((c) => [c.estado, c._count])),

@@ -61,6 +61,19 @@ Errores: `ServiceError`/`AuthError` con `statusCode` se traducen en el manejador
 - **Auditoría:** `registrarActividad` recibe `idempresa`; el diff compara valores normalizados (vacío = null, fechas por valor) para no inventar cambios.
 - **Cliente de Supabase perezoso:** los scripts y tests que no tocan Auth no necesitan las variables.
 
+## Rendimiento
+
+Medir antes de tocar: `npx ts-node scripts/medir-rendimiento.ts` (usa las cuentas demo, no escribe datos de negocio) da por request el tiempo, las sentencias SQL y las llamadas a Supabase Auth. Con `--transaccion` mide como producción.
+
+Desde Argentina contra `us-east-2` cada viaje a la base cuesta ~0,2 s.
+
+- **Pooler:** en modo transacción (6543, `pgbouncer=true`) Prisma gasta 4 viajes por consulta (`BEGIN`, `DEALLOCATE ALL`, consulta, `COMMIT`). Fuera de producción `urlDeBase()` usa el modo sesión (5432) con `connection_limit=5`; `VETRIA_POOLER=transaccion` lo desactiva. El pooler de sesión admite pocas conexiones en total (15 por defecto): con varios procesos a la vez puede dar `MaxClientsInSessionMode`.
+- **Consultas fijas:** `/auth/me` hace la misma cantidad con 1 o 50 empresas (`resolverPermisosDeEmpresas`, `modulosActivosDeEmpresas`). Nada de permisos ni módulos se cachea entre requests.
+- **Sesión:** `getUser` (Supabase) y la lectura del usuario corren en paralelo; se confía solo en `getUser`. Validar el JWT localmente o cachear sesiones ahorraría ~0,2 s por request, pero un logout, una baja o un cambio de contraseña seguirían valiendo hasta que venza el token (1 h). No está hecho: requiere decisión.
+- **Pendiente:** cada `include` de Prisma es una consulta más (legajos, detalle de legajo). Se puede bajar con la preview `relationJoins` o con SQL a mano.
+
+El demo cargado antes de este cambio se completa con `npm run demo:completar` (idempotente).
+
 ## Diferencias con FixFlota
 
 - Sin capa `controllers`: handlers de una línea en `routes/`. Si algún endpoint crece, se extrae.
