@@ -140,15 +140,15 @@ function Contenido({ idLiq, ll }: { idLiq: string; ll: LegajoLiquidadoDetalle })
           {cerrada && ll.recibo && " · cada descarga queda registrada en la auditoría"}
         </p>
         {error && <Aviso tono="mal">{error}</Aviso>}
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
+        <dl className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-x-6 gap-y-3">
           <div>
             <dt className="text-xs text-text-secondary">Neto</dt>
-            <dd className="font-tabular text-xl font-bold text-brand-navy">{formatearImporte(ll.neto)}</dd>
+            <dd className="font-tabular whitespace-nowrap text-xl font-bold text-brand-navy">{formatearImporte(ll.neto)}</dd>
           </div>
           {totales.map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-text-secondary">{k}</dt>
-              <dd className="font-tabular text-base font-semibold">{formatearImporte(v)}</dd>
+              <dd className="font-tabular whitespace-nowrap text-base font-semibold">{formatearImporte(v)}</dd>
             </div>
           ))}
         </dl>

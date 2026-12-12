@@ -47,7 +47,7 @@ function Resumen({ liq }: { liq: LiquidacionResumen }) {
           {puede("reportes.exportar") && <p className="-mt-2 text-xs text-text-secondary">Excel con tres hojas (legajos, conceptos y centros de costo). Los importes salen como números de Excel. La descarga queda registrada en la auditoría.</p>}
           {error && <Aviso tono="mal">{error}</Aviso>}
 
-          <dl className="card grid grid-cols-2 gap-x-6 gap-y-3 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
+          <dl className="card grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-x-6 gap-y-3 p-4 sm:p-5">
             {(
               [
                 ["Costo laboral", r.totales.costoLaboral, true],
@@ -60,7 +60,7 @@ function Resumen({ liq }: { liq: LiquidacionResumen }) {
             ).map(([k, v, d]) => (
               <div key={k}>
                 <dt className="text-xs text-text-secondary">{k}</dt>
-                <dd className={`font-tabular ${d ? "text-xl font-bold text-brand-navy" : "text-base font-semibold"}`}>{formatearImporte(v)}</dd>
+                <dd className={`font-tabular whitespace-nowrap ${d ? "text-xl font-bold text-brand-navy" : "text-base font-semibold"}`}>{formatearImporte(v)}</dd>
               </div>
             ))}
           </dl>

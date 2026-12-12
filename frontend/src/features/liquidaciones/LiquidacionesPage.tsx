@@ -50,9 +50,9 @@ export default function LiquidacionesPage() {
                 <tr>
                   <th>Liquidación</th>
                   <th className="max-sm:hidden">Estado</th>
-                  <th className="max-md:hidden">Calculada</th>
-                  <th className="max-lg:hidden">Cerrada</th>
-                  <th className="max-lg:hidden">Fecha de pago</th>
+                  <th className="max-xl:hidden">Calculada</th>
+                  <th className="max-2xl:hidden">Cerrada</th>
+                  <th className="max-2xl:hidden">Fecha de pago</th>
                   <ThAcciones />
                 </tr>
               </thead>
@@ -78,9 +78,9 @@ export default function LiquidacionesPage() {
                       <td className="max-sm:hidden">
                         <EstadoBadge tono={e.tono}>{e.texto}</EstadoBadge>
                       </td>
-                      <td className="text-sm whitespace-nowrap max-md:hidden">{l.calculadaAt ? formatearFechaHora(l.calculadaAt) : "—"}</td>
-                      <td className="text-sm whitespace-nowrap max-lg:hidden">{l.cerradaAt ? formatearFechaHora(l.cerradaAt) : "—"}</td>
-                      <td className="text-sm whitespace-nowrap max-lg:hidden">{l.fechaPago ? formatearFecha(l.fechaPago) : "—"}</td>
+                      <td className="text-sm whitespace-nowrap max-xl:hidden">{l.calculadaAt ? formatearFechaHora(l.calculadaAt) : "—"}</td>
+                      <td className="text-sm whitespace-nowrap max-2xl:hidden">{l.cerradaAt ? formatearFechaHora(l.cerradaAt) : "—"}</td>
+                      <td className="text-sm whitespace-nowrap max-2xl:hidden">{l.fechaPago ? formatearFecha(l.fechaPago) : "—"}</td>
                       <CeldaAcciones ir />
                     </FilaNavegable>
                   );

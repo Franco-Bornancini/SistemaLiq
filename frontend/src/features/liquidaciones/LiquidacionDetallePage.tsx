@@ -34,7 +34,7 @@ function Cifra({ etiqueta, valor, destacada }: { etiqueta: string; valor: string
   return (
     <div className="min-w-0">
       <dt className="text-xs text-text-secondary">{etiqueta}</dt>
-      <dd className={`font-tabular break-words ${destacada ? "text-xl font-bold text-brand-navy" : "text-base font-semibold"}`}>{formatearImporte(valor)}</dd>
+      <dd className={`font-tabular whitespace-nowrap ${destacada ? "text-xl font-bold text-brand-navy" : "text-base font-semibold"}`}>{formatearImporte(valor)}</dd>
     </div>
   );
 }
@@ -129,7 +129,7 @@ function Contenido({ liq, recargar }: { liq: LiquidacionDetalle; recargar: () =>
           {liq.versionMotor && ` · motor ${liq.versionMotor}`}
           {liq.hashReglas && ` · reglas ${liq.hashReglas.slice(0, 12)}`}
         </p>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-x-6 gap-y-3">
           <Cifra destacada etiqueta="Neto" valor={liq.totales.neto} />
           <Cifra destacada etiqueta="Costo laboral" valor={liq.costoLaboral} />
           <Cifra etiqueta="Remunerativo" valor={liq.totales.remunerativo} />
@@ -170,7 +170,7 @@ function Contenido({ liq, recargar }: { liq: LiquidacionDetalle; recargar: () =>
       )}
 
       {resultado && <Aviso tono={resultado.tono}>{resultado.texto}</Aviso>}
-      {cerrada && (
+      {cerrada && !resultado && (
         <Aviso tono="ok" titulo="Liquidación cerrada">
           Está congelada. Para corregir algo hay que reabrirla indicando un motivo; los recibos conservan su número.
         </Aviso>

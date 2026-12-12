@@ -6,7 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { EstadoCarga } from "@/components/ui/estado-carga";
 import { EstadoBadge } from "@/components/ui/estado-badge";
 import { FilaVacia } from "@/components/ui/estado-pantalla";
-import { AccionFila, CeldaAcciones, CeldaPrincipal, FilaNavegable, ThAcciones } from "@/components/ui/tabla";
+import { AccionFila, CeldaPrincipal, FilaNavegable, IndicadorIr, ThAcciones } from "@/components/ui/tabla";
 import { Paginacion } from "@/components/ui/paginacion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCarga } from "@/lib/useCarga";
@@ -75,12 +75,12 @@ export function LegajosLiquidadosPanel({ id, cerrada, version }: { id: string; c
                 <thead>
                   <tr>
                     <th>Legajo</th>
-                    <th className="num max-md:hidden">Remunerativo</th>
-                    <th className="num max-lg:hidden">Descuentos</th>
+                    <th className="num max-xl:hidden">Remunerativo</th>
+                    <th className="num max-2xl:hidden">Descuentos</th>
                     <th className="num">Neto</th>
-                    <th className="max-sm:hidden">Estado</th>
-                    <th className="max-md:hidden">Recibo</th>
-                    <ThAcciones />
+                    <th className="max-md:hidden">Estado</th>
+                    <th className="max-lg:hidden">Recibo</th>
+                    <ThAcciones className="max-sm:hidden" />
                   </tr>
                 </thead>
                 <tbody>
@@ -98,28 +98,37 @@ export function LegajosLiquidadosPanel({ id, cerrada, version }: { id: string; c
                               <strong className="font-mono">{er.codigo}</strong>: {er.mensaje}
                             </p>
                           ))}
-                          <span className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
+                          <span className="mt-1 flex flex-wrap items-center gap-2 md:hidden">
                             <EstadoBadge tono={e.tono}>{e.texto}</EstadoBadge>
                             {l.recibo && <span className="text-xs text-text-secondary">Recibo {l.recibo.numero}</span>}
+                            {puedeRecibo && l.recibo?.estado === "GENERADO" && (
+                              <button type="button" onClick={() => bajar(l)} disabled={bajando === l.idliquidacionlegajo} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-action sm:hidden">
+                                <Download className="size-4" aria-hidden="true" /> PDF
+                              </button>
+                            )}
                           </span>
                         </td>
-                        <td className="num text-sm whitespace-nowrap max-md:hidden">{formatearImporte(l.totalRemunerativo)}</td>
-                        <td className="num text-sm whitespace-nowrap max-lg:hidden">{formatearImporte(l.totalDescuentos)}</td>
+                        <td className="num text-sm whitespace-nowrap max-xl:hidden">{formatearImporte(l.totalRemunerativo)}</td>
+                        <td className="num text-sm whitespace-nowrap max-2xl:hidden">{formatearImporte(l.totalDescuentos)}</td>
                         <td className="num text-sm font-semibold whitespace-nowrap">{formatearImporte(l.neto)}</td>
-                        <td className="max-sm:hidden">
+                        <td className="max-md:hidden">
                           <EstadoBadge tono={e.tono}>{e.texto}</EstadoBadge>
                         </td>
-                        <td className="text-sm whitespace-nowrap max-md:hidden">
+                        <td className="text-sm whitespace-nowrap max-lg:hidden">
                           {l.recibo ? `Nº ${l.recibo.numero}${l.recibo.estado === "ANULADO" ? " (anulado)" : ""}` : "—"}
                         </td>
-                        <CeldaAcciones ir>
+                        <td className="celda-acciones max-sm:hidden">
+                          <div className="flex items-center justify-end gap-1">
                           {puedeRecibo && l.recibo?.estado === "GENERADO" &&
                             (bajando === l.idliquidacionlegajo ? (
                               <Loader2 className="size-4 animate-spin text-text-secondary" aria-label="Descargando" />
                             ) : (
                               <AccionFila icono={Download} etiqueta={`Descargar el recibo ${l.recibo.numero} de ${l.apellidoNombre}`} onClick={() => bajar(l)} />
                             ))}
-                        </CeldaAcciones>
+                        
+                            <IndicadorIr className="ml-1" />
+                          </div>
+                        </td>
                       </FilaNavegable>
                     );
                   })}
