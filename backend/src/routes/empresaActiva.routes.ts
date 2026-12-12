@@ -16,10 +16,10 @@ const router = Router();
 // La sesión y la empresa activa las resuelve una sola vez el guard común de app.ts.
 
 router.get("/usuarios", requirePermiso("usuarios.ver"), async (req, res) =>
-  res.json(await lectura.listarUsuariosDeEmpresa(req.empresaActiva!.idempresa))
+  res.json(await lectura.listarUsuariosDeEmpresa(req.empresaActiva!.idempresa, { incluirSuperadmins: req.usuario!.esSuperadmin }))
 );
 router.get("/usuarios/:id", requirePermiso("usuarios.ver"), async (req, res) =>
-  res.json(await lectura.obtenerUsuarioDeEmpresa(req.empresaActiva!.idempresa, idParam.parse(req.params.id)))
+  res.json(await lectura.obtenerUsuarioDeEmpresa(req.empresaActiva!.idempresa, idParam.parse(req.params.id), { incluirSuperadmins: req.usuario!.esSuperadmin }))
 );
 const usuarioNuevoSchema = z.object({
   nmusuario: z.string().trim().min(3),

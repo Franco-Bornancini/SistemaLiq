@@ -149,6 +149,35 @@ const ROLES: Array<{ id: number; nombre: string; permisos: string[] }> = [
     nombre: "Consulta",
     permisos: ["legajos.ver", "novedades.ver", "periodos.ver", "liquidaciones.ver", "recibos.ver", "reportes.ver"],
   },
+  // --- Soporte (ver docs/soporte.md) ---
+  // Personal de liquidación de Vetria: responde consultas y explica cómo se usa una función, así que
+  // necesita VER las mismas pantallas que el cliente, pero no tocar nada. Solo `.ver`, más:
+  //  - SIN ver_datos_bancarios (CBU en claro), SIN ver_documentos;
+  //  - SIN ningún `.exportar` (legajos, novedades, liquidaciones, reportes) ni `recibos.ver` (el PDF);
+  //  - SIN auditoria.ver (no es su función) y SIN ninguna escritura (crear, editar, eliminar, importar,
+  //    calcular, cerrar, mapeos, etc.).
+  // Sí `legajos.ver_remuneracion`: liquidaciones.ver ya muestra los importes, esconderla en el legajo no
+  // protegería nada y rompería las pantallas que va a explicar.
+  {
+    id: 5,
+    nombre: "Soporte de liquidación",
+    permisos: [
+      "usuarios.ver", "roles.ver", "empresas.ver", "grupos.ver", "modulos.ver",
+      "convenios.ver", "conceptos.ver", "parametros.ver", "catalogos.ver",
+      "legajos.ver", "legajos.ver_remuneracion",
+      "novedades.ver", "importaciones.ver",
+      "periodos.ver", "liquidaciones.ver", "reportes.ver",
+    ],
+  },
+  // Administrador de una cuenta contratante: todo lo del administrador de empresa más alta y edición de
+  // empresas. Se asigna en usuario_grupo (el equipo de Vetria sobre su propio grupo, o el admin de un grupo
+  // cliente); `empresas.crear` / `empresas.editar` se resuelven siempre por el GRUPO, nunca cruzan cuentas.
+  // NO incluye la baja de empresas, grupos ni la activación de módulos: siguen siendo del superadmin.
+  {
+    id: 6,
+    nombre: "Administrador de cuenta",
+    permisos: [...TODOS_MENOS_PLATAFORMA, "empresas.crear", "empresas.editar"],
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -342,6 +371,21 @@ async function main() {
     await prisma.$executeRawUnsafe(
       `SELECT setval(pg_get_serial_sequence('${tabla}', '${columna}'), COALESCE((SELECT MAX(${columna}) FROM ${tabla}), 1))`
     );
+  }
+
+  // Las empresas existentes no tienen copia de las plantillas nuevas (se clonan al crear la empresa):
+  // se les agrega la que falte, sin tocar los roles que ya personalizaron.
+  const nuevas = ROLES.filter((r) => r.id > 4);
+  if (nuevas.length > 0) {
+    const empresas = await prisma.empresa.findMany({ where: { deletedAt: null }, select: { idempresa: true } });
+    for (const rol of nuevas) {
+      const permisosRol = await prisma.rolPermiso.findMany({ where: { idrol: rol.id, deletedAt: null }, select: { idpermiso: true } });
+      for (const { idempresa } of empresas) {
+        const existe = await prisma.rol.findFirst({ where: { idempresa, nmrol: rol.nombre, deletedAt: null }, select: { idrol: true } });
+        if (existe) continue;
+        await prisma.rol.create({ data: { nmrol: rol.nombre, idempresa, rolPermisos: { create: permisosRol.map((p) => ({ idpermiso: p.idpermiso })) } } });
+      }
+    }
   }
 
   console.log("Seed de arranque completado:");

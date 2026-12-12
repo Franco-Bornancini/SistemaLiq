@@ -23,6 +23,7 @@
     "db:importacion": "ts-node scripts/verificar-importacion.ts",
     "db:liquidacion": "ts-node scripts/verificar-liquidacion.ts",
     "db:convenios": "ts-node scripts/verificar-convenios.ts",
+    "db:soporte": "ts-node scripts/verificar-soporte.ts",
     "accesos:local": "ts-node scripts/crear-accesos-locales.ts"
   },
   "prisma": {

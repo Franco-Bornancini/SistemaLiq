@@ -53,6 +53,10 @@ model Empresa {
   // 11 dígitos sin guiones. Único entre empresas no borradas (índice parcial en SQL).
   cuit                   String    @db.VarChar(11)
   activa                 Boolean   @default(true)
+  // Cómo se opera: TERCERIZADA (el equipo de Vetria liquida con su sistema) o
+  // AUTOGESTION (la empresa lo opera ella y Vetria da soporte). Informativo para la
+  // interfaz y la operación; los permisos siguen saliendo de roles y membresías.
+  modalidad              ModalidadEmpresa @default(AUTOGESTION)
   // Datos registrales (para recibos y, más adelante, LSD/F.931).
   idcondicioniva         Int?
   actividadCodigo        String?   @map("actividad_codigo")
@@ -373,6 +377,12 @@ enum AccionAuditoria {
   CIERRE // cierre de período o de liquidación
   REAPERTURA // reapertura de período o de liquidación
   IMPORTACION // confirmar o deshacer una importación de novedades
+  ACCESO_SOPORTE // personal de sistema (superadmin) entró a una empresa en la que no tiene membresía
+}
+
+enum ModalidadEmpresa {
+  TERCERIZADA
+  AUTOGESTION
 }
 
 enum ModuloAuditoria {

@@ -15,27 +15,50 @@ export async function listarPermisos() {
   return prisma.permiso.findMany({ where: { deletedAt: null }, orderBy: { idpermiso: "asc" }, select: { idpermiso: true, clave: true, nmpermiso: true, modulo: true } });
 }
 
-// Usuarios con membresía directa en la empresa activa. Siempre filtrado por
-// idempresa: nunca se devuelve un usuario de otra empresa.
-export async function listarUsuariosDeEmpresa(idempresa: number) {
-  const filas = await prisma.usuarioEmpresa.findMany({
-    where: { idempresa, deletedAt: null, usuario: { deletedAt: null } },
-    include: { usuario: true, rol: true },
-    orderBy: { usuario: { nombreCompleto: "asc" } },
-  });
-  return filas.map((f) => ({
-    idusuario: f.usuario.idusuario,
-    nmusuario: f.usuario.nmusuario,
-    nombreCompleto: f.usuario.nombreCompleto,
-    email: f.usuario.email,
-    activo: f.usuario.activo,
-    idrol: f.rol.idrol,
-    nmrol: f.rol.nmrol,
-  }));
+// Quienes tienen acceso a la empresa activa, con su `origen`:
+//  - 'empresa': membresía directa (usuario_empresa), con un rol que es copia de la empresa.
+//  - 'grupo': entran por la cuenta (usuario_grupo), p. ej. el equipo de Vetria sobre una empresa
+//    cliente; su rol es una plantilla. Si alguien tiene las dos, vale la directa (como al autorizar).
+// Así el cliente ve al equipo de Vetria que tiene acceso permanente. Los superadmin (personal de
+// sistema) no figuran: su acceso queda como ACCESO_SOPORTE en la auditoría. Siempre filtrado por
+// empresa: nunca se devuelve un usuario de otra empresa.
+export async function listarUsuariosDeEmpresa(idempresa: number, opciones: { incluirSuperadmins?: boolean } = {}) {
+  const sinSuper = opciones.incluirSuperadmins ? {} : { esSuperadmin: false };
+  const empresa = await prisma.empresa.findFirst({ where: { idempresa, deletedAt: null }, select: { idgrupo: true, grupo: { select: { nmgrupo: true } } } });
+  const [directos, porGrupo] = await Promise.all([
+    prisma.usuarioEmpresa.findMany({
+      where: { idempresa, deletedAt: null, usuario: { deletedAt: null, ...sinSuper } },
+      include: { usuario: true, rol: true },
+    }),
+    empresa
+      ? prisma.usuarioGrupo.findMany({
+          where: { idgrupo: empresa.idgrupo, deletedAt: null, usuario: { deletedAt: null, ...sinSuper } },
+          include: { usuario: true, rol: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const idsDirectos = new Set(directos.map((d) => d.idusuario));
+  const filas = [
+    ...directos.map((f) => ({ f, origen: "empresa" as const })),
+    ...porGrupo.filter((g) => !idsDirectos.has(g.idusuario)).map((f) => ({ f, origen: "grupo" as const })),
+  ];
+  return filas
+    .map(({ f, origen }) => ({
+      idusuario: f.usuario.idusuario,
+      nmusuario: f.usuario.nmusuario,
+      nombreCompleto: f.usuario.nombreCompleto,
+      email: f.usuario.email,
+      activo: f.usuario.activo,
+      idrol: f.rol.idrol,
+      nmrol: f.rol.nmrol,
+      origen,
+      nmgrupo: origen === "grupo" ? (empresa?.grupo.nmgrupo ?? null) : null,
+    }))
+    .sort((a, b) => (a.nombreCompleto ?? a.nmusuario).localeCompare(b.nombreCompleto ?? b.nmusuario, "es"));
 }
 
-export async function obtenerUsuarioDeEmpresa(idempresa: number, idusuario: number) {
-  const fila = (await listarUsuariosDeEmpresa(idempresa)).find((u) => u.idusuario === idusuario);
+export async function obtenerUsuarioDeEmpresa(idempresa: number, idusuario: number, opciones: { incluirSuperadmins?: boolean } = {}) {
+  const fila = (await listarUsuariosDeEmpresa(idempresa, opciones)).find((u) => u.idusuario === idusuario);
   if (!fila) throw noEncontrado("Usuario");
   return fila;
 }

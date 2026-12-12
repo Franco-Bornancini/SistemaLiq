@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { resolverAccesoEmpresas, resolverEmpresaYPermisos } from "../services/permisos.service";
 import { prisma } from "../services/prisma";
+import { registrarAccesoSoporteSiCorresponde } from "../services/soporte.service";
 
 // Debe correr después de requireAuth. Resuelve a qué empresa pertenece la request
 // y con qué rol: header X-Empresa-Id si viene, o la primera empresa accesible.
@@ -11,7 +12,10 @@ import { prisma } from "../services/prisma";
 // Los recursos DENTRO de una empresa (un legajo de otra empresa, por id) responden
 // 404 desde los services, para no revelar que existen.
 //
-// Un superadmin puede no tener membresía: bypassea membresía y permisos.
+// Un superadmin puede no tener membresía: bypassea membresía y permisos. Cuando entra a
+// una empresa en la que NO es miembro (es personal de sistema atendiendo un problema), se
+// registra ACCESO_SOPORTE en la auditoría de esa empresa, una vez por hora (ver
+// soporte.service.ts).
 export async function resolveEmpresaActiva(req: Request, res: Response, next: NextFunction) {
   if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
   const usuario = req.usuario;
@@ -40,6 +44,7 @@ export async function resolveEmpresaActiva(req: Request, res: Response, next: Ne
     if (explicita) {
       const existe = await prisma.empresa.findFirst({ where: { idempresa: idExplicito, deletedAt: null }, select: { idempresa: true } });
       if (!existe) return res.status(404).json({ error: "Empresa no encontrada" });
+      await registrarAccesoSoporteSiCorresponde(usuario, idExplicito, req.ip);
       req.empresaActiva = { idempresa: idExplicito, idrol: 0 };
     }
     return next();

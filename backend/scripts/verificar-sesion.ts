@@ -141,7 +141,7 @@ async function main() {
 
     const rolesDe = async (idempresa: number) => (await su.req("GET", "/roles", { empresa: idempresa })).json as Array<{ idrol: number; nmrol: string; permisos: string[] }>;
     const [rolesA1, rolesA2, rolesB1] = [await rolesDe(A1), await rolesDe(A2), await rolesDe(B1)];
-    check(rolesA1.length === 4 && rolesB1.length === 4, "Cada empresa nueva recibió sus 4 roles clonados");
+    check(rolesA1.length === 6 && rolesB1.length === 6, "Cada empresa nueva recibió sus 6 roles clonados (4 base + soporte + administrador de cuenta)");
     const rol = (lista: typeof rolesA1, nm: string) => lista.find((r) => r.nmrol === nm)!;
 
     // --- Alta de usuarios por HTTP ---------------------------------------------------
@@ -180,7 +180,7 @@ async function main() {
     const conSuperadmin = await ca.req("PUT", "/modulos/activaciones", { body: { codigoModulo: "LEGAJOS", idgrupo: gA.json.idgrupo, activo: true } });
     check(conSuperadmin.status === 403, "Admin de empresa no puede activar módulos", `HTTP ${conSuperadmin.status}`);
     const altaEmp = await ca.req("POST", "/empresas", { body: { idgrupo: gA.json.idgrupo, nmempresa: "x", razonSocial: "x", cuit: cuitPrueba(base_n + 9) } });
-    check(altaEmp.status === 403, "Admin de empresa no puede crear empresas", `HTTP ${altaEmp.status}`);
+    check(altaEmp.status === 404, "Admin de empresa no puede crear empresas (no es miembro del grupo: 404)", `HTTP ${altaEmp.status}`);
     const rolAjeno = await ca.req("POST", "/usuarios", { empresa: A1, body: { nmusuario: `e2e.x.${sufijo}`, nombreCompleto: "x", email: `e2e.x.${sufijo}@vetria-test.invalid`, idrol: rol(rolesB1, "Consulta").idrol, password: PASSWORD } });
     check(rolAjeno.status === 400, "No se puede asignar un rol de otra empresa", `HTTP ${rolAjeno.status}`);
     const adoptar = await ca.req("POST", "/usuarios", { empresa: A1, body: { nmusuario: "otro", nombreCompleto: "x", email: adminB.email, idrol: rol(rolesA1, "Consulta").idrol, password: PASSWORD } });

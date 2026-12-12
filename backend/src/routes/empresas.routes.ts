@@ -15,17 +15,19 @@ const empresaSchema = z.object({
   idcondicioniva: z.number().int().positive().nullish(),
   telefono: z.string().trim().nullish(),
   email: z.email().nullish().or(z.literal("")),
+  modalidad: z.enum(["TERCERIZADA", "AUTOGESTION"]).optional(),
 });
 
 // Lectura: visibilidad por membresía (superadmin todas, admin de grupo las de su
-// holding, usuario de empresa la suya). Escritura: solo superadmin (el alta y la
-// baja de empresas es cosa del equipo de desarrollo, como en FixFlota).
+// holding, usuario de empresa la suya). Alta y edición (incluida la modalidad): el
+// superadmin o quien tenga `empresas.crear` / `empresas.editar` en el GRUPO (lo
+// resuelve el service). Suspender y dar de baja: solo superadmin.
 router.get("/", async (req, res) => res.json(await empresas.listarEmpresas(req.usuario!)));
 router.get("/:id", async (req, res) => res.json(await empresas.obtenerEmpresa(req.usuario!, idParam.parse(req.params.id))));
-router.post("/", requireSuperadmin, async (req, res) =>
+router.post("/", async (req, res) =>
   res.status(201).json(await empresas.crearEmpresa(req.usuario!, empresaSchema.parse(req.body)))
 );
-router.put("/:id", requireSuperadmin, async (req, res) =>
+router.put("/:id", async (req, res) =>
   res.json(await empresas.editarEmpresa(req.usuario!, idParam.parse(req.params.id), empresaSchema.parse(req.body)))
 );
 router.patch("/:id/estado", requireSuperadmin, async (req, res) => {

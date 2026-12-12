@@ -3,6 +3,13 @@
 // se guarda en backend/.env.demo (ignorado por git) y nunca se imprime. Reentrante: si el
 // archivo ya existe reutiliza la contraseña; si la cuenta ya existe, se la vuelve a fijar.
 //
+// Además deja una cuenta de ejemplo de cada perfil de soporte (ver docs/soporte.md):
+//   - admin.cuenta@...         Administrador de cuenta de "Estudio Demo" (usuario_grupo, rol plantilla 6)
+//   - soporte.liquidacion@...  Soporte de liquidación de la empresa de "Comercio Directo Demo" (autogestión;
+//                              usuario_empresa con la copia del rol en esa empresa): lee, no escribe
+//   - superadmin.local@...     Soporte de sistema (superadmin): sus entradas quedan como ACCESO_SOPORTE
+// y marca "Estudio Demo" como TERCERIZADA y "Comercio Directo Demo" como AUTOGESTION.
+//
 // También activa para el grupo demo "Estudio" los módulos que falten para recorrer toda la
 // app, y comprueba cada login con el mismo servicio que usa POST /auth/login.
 //
@@ -21,6 +28,12 @@ const ARCHIVO = join(__dirname, "..", ".env.demo");
 const EMAIL_SUPER = "superadmin.local@vetria-demo.invalid";
 const DEMO = ["admin.estudio", "liquidador.norte", "admin.comercio"].map((n) => `${n}@vetria-demo.invalid`);
 const GRUPO_COMPLETO = "Estudio Demo (modelo B)";
+const GRUPO_DIRECTO = "Comercio Directo Demo (modelo A)";
+const ROL_ADMIN_CUENTA = 6; // plantilla "Administrador de cuenta"
+const SOPORTE: Array<{ email: string; nmusuario: string; nombre: string }> = [
+  { email: "admin.cuenta@vetria-demo.invalid", nmusuario: "admin.cuenta", nombre: "Administrador de cuenta (demo)" },
+  { email: "soporte.liquidacion@vetria-demo.invalid", nmusuario: "soporte.liquidacion", nombre: "Soporte de liquidación (demo)" },
+];
 // RRHH todavía no tiene pantallas ni rutas.
 const MODULOS = ["LIQUIDACION", "IMPORTACION", "LEGAJOS", "PRESENTISMO", "REPORTES"];
 
@@ -39,7 +52,7 @@ function guardar(password: string) {
     [
       "# Accesos LOCALES de prueba (npm run accesos:local). No commitear.",
       "# La misma contraseña sirve para todas estas cuentas:",
-      ...[EMAIL_SUPER, ...DEMO].map((e) => `#   ${e}`),
+      ...[EMAIL_SUPER, ...DEMO, ...SOPORTE.map((x) => x.email)].map((e) => `#   ${e}`),
       `DEMO_PASSWORD=${password}`,
       "",
     ].join("\n"),
@@ -87,6 +100,38 @@ async function main() {
     if (u.authId !== authId) await prisma.usuario.update({ where: { idusuario: u.idusuario }, data: { authId } });
   }
 
+  // Cuentas de soporte de ejemplo (solo esta clase de usuarios demo; idempotente).
+  const grupoEstudio = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_COMPLETO, esDemo: true, deletedAt: null } });
+  const grupoDirecto = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_DIRECTO, esDemo: true, deletedAt: null } });
+  if (!grupoEstudio || !grupoDirecto) throw new Error("Faltan los grupos demo: corré antes npm run demo:cargar");
+  await prisma.empresa.updateMany({ where: { idgrupo: grupoEstudio.idgrupo, esDemo: true }, data: { modalidad: "TERCERIZADA" } });
+  await prisma.empresa.updateMany({ where: { idgrupo: grupoDirecto.idgrupo, esDemo: true }, data: { modalidad: "AUTOGESTION" } });
+  const empresaDirecta = await prisma.empresa.findFirst({ where: { idgrupo: grupoDirecto.idgrupo, deletedAt: null }, orderBy: { idempresa: "asc" } });
+  if (!empresaDirecta) throw new Error("El grupo directo demo no tiene empresa");
+  const rolSoporte = await prisma.rol.findFirst({ where: { idempresa: empresaDirecta.idempresa, nmrol: "Soporte de liquidación", deletedAt: null } });
+  if (!rolSoporte) throw new Error('La empresa demo no tiene el rol "Soporte de liquidación": corré antes npx prisma db seed');
+  for (const x of SOPORTE) {
+    const authId = await asegurarCuenta(existentes, x.email, password);
+    const u = await prisma.usuario.upsert({
+      where: { email: x.email },
+      update: { authId, activo: true, deletedAt: null },
+      create: { authId, email: x.email, nmusuario: x.nmusuario, nombreCompleto: x.nombre, esDemo: true },
+    });
+    if (x.nmusuario === "admin.cuenta") {
+      await prisma.usuarioGrupo.upsert({
+        where: { idusuario_idgrupo: { idusuario: u.idusuario, idgrupo: grupoEstudio.idgrupo } },
+        update: { idrol: ROL_ADMIN_CUENTA, congelado: false, deletedAt: null },
+        create: { idusuario: u.idusuario, idgrupo: grupoEstudio.idgrupo, idrol: ROL_ADMIN_CUENTA },
+      });
+    } else {
+      await prisma.usuarioEmpresa.upsert({
+        where: { idusuario_idempresa: { idusuario: u.idusuario, idempresa: empresaDirecta.idempresa } },
+        update: { idrol: rolSoporte.idrol, congelado: false, deletedAt: null },
+        create: { idusuario: u.idusuario, idempresa: empresaDirecta.idempresa, idrol: rolSoporte.idrol },
+      });
+    }
+  }
+
   const grupo = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_COMPLETO, esDemo: true, deletedAt: null } });
   if (!grupo) throw new Error(`No existe el grupo demo "${GRUPO_COMPLETO}"`);
   const modulos = await prisma.modulo.findMany({ where: { codigo: { in: MODULOS } } });
@@ -99,7 +144,7 @@ async function main() {
   }
 
   console.log("\nLogin comprobado:");
-  for (const email of [EMAIL_SUPER, ...DEMO]) {
+  for (const email of [EMAIL_SUPER, ...DEMO, ...SOPORTE.map((x) => x.email)]) {
     await login(email, password);
     console.log(`  OK  ${email}`);
   }

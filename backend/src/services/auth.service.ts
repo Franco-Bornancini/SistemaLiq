@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 import { supabaseAdmin, supabaseAuth } from "./supabase";
 import type { Usuario } from "@prisma/client";
-import { resolverPermisosDeEmpresas } from "./permisos.service";
+import { resolverPermisosDeEmpresas, resolverPermisosDeGrupos } from "./permisos.service";
 import { modulosActivosDeEmpresas } from "./modulos.service";
 
 export class AuthError extends Error {
@@ -59,6 +59,7 @@ interface FilaAcceso {
   nmempresa: string;
   logo_url: string | null;
   activa: boolean;
+  modalidad: "TERCERIZADA" | "AUTOGESTION" | null;
 }
 
 // Membresías del usuario (por grupo y directas) con sus empresas, en una consulta.
@@ -66,14 +67,14 @@ interface FilaAcceso {
 function cargarAccesos(idusuario: number) {
   return prisma.$queryRaw<FilaAcceso[]>`
     SELECT * FROM (
-      SELECT TRUE AS de_grupo, ug.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa
+      SELECT TRUE AS de_grupo, ug.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text AS modalidad
       FROM usuario_grupo ug
       JOIN empresas_grupos g ON g.idgrupo = ug.idgrupo
       JOIN roles r ON r.idrol = ug.idrol
       LEFT JOIN empresas e ON e.idgrupo = ug.idgrupo AND e.deleted_at IS NULL
       WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL
       UNION ALL
-      SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa
+      SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text
       FROM usuario_empresa ue
       JOIN empresas e ON e.idempresa = ue.idempresa AND e.deleted_at IS NULL
       JOIN empresas_grupos g ON g.idgrupo = e.idgrupo
@@ -91,16 +92,20 @@ function cargarAccesos(idusuario: number) {
 export async function serializeUsuario(usuario: Usuario) {
   const filas = await cargarAccesos(usuario.idusuario);
 
-  const empresas = new Map<number, { idempresa: number; nmempresa: string; idrol: number; nmrol: string; nmgrupo: string | null; logoUrl: string | null; activa: boolean }>();
+  const empresas = new Map<number, { idempresa: number; nmempresa: string; idrol: number; nmrol: string; nmgrupo: string | null; logoUrl: string | null; activa: boolean; modalidad: "TERCERIZADA" | "AUTOGESTION" }>();
   const grupos = new Map<number, { idgrupo: number; nmgrupo: string; idrol: number; nmrol: string }>();
   for (const f of filas) {
     if (f.de_grupo) grupos.set(f.idgrupo, { idgrupo: f.idgrupo, nmgrupo: f.nmgrupo, idrol: f.idrol, nmrol: f.nmrol });
     if (f.idempresa === null) continue;
-    empresas.set(f.idempresa, { idempresa: f.idempresa, nmempresa: f.nmempresa, idrol: f.idrol, nmrol: f.nmrol, nmgrupo: f.nmgrupo, logoUrl: f.logo_url, activa: f.activa });
+    empresas.set(f.idempresa, { idempresa: f.idempresa, nmempresa: f.nmempresa, idrol: f.idrol, nmrol: f.nmrol, nmgrupo: f.nmgrupo, logoUrl: f.logo_url, activa: f.activa, modalidad: f.modalidad ?? "AUTOGESTION" });
   }
 
   const ids = [...empresas.keys()];
-  const [resueltos, modulos] = await Promise.all([resolverPermisosDeEmpresas(usuario.idusuario, ids), modulosActivosDeEmpresas(ids)]);
+  const [resueltos, modulos, permisosGrupo] = await Promise.all([
+    resolverPermisosDeEmpresas(usuario.idusuario, ids),
+    modulosActivosDeEmpresas(ids),
+    grupos.size > 0 ? resolverPermisosDeGrupos(usuario.idusuario) : Promise.resolve(new Map<number, Set<string>>()),
+  ]);
 
   return {
     idusuario: usuario.idusuario,
@@ -116,6 +121,8 @@ export async function serializeUsuario(usuario: Usuario) {
       permisos: [...(resueltos.get(e.idempresa)?.permisos ?? [])].sort(),
       modulos: [...modulos.get(e.idempresa)!].sort(),
     })),
-    grupos: [...grupos.values()],
+    // `permisos` del grupo: lo que puede hacer sobre la cuenta (p. ej. `empresas.crear` / `empresas.editar`
+    // para mostrar el alta y la edición de empresas). No son permisos dentro de una empresa.
+    grupos: [...grupos.values()].map((g) => ({ ...g, permisos: [...(permisosGrupo.get(g.idgrupo) ?? [])].sort() })),
   };
 }

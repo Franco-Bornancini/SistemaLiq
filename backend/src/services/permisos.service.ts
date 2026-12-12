@@ -123,3 +123,28 @@ export async function empresasConPermiso(
   const resueltos = await resolverPermisosDeEmpresas(idusuario, [...acceso.keys()]);
   return [...acceso.keys()].filter((id) => resueltos.get(id)?.permisos.has(clave));
 }
+
+// Permisos que un usuario tiene como MIEMBRO DEL GRUPO (usuario_grupo), por grupo.
+// Es lo que gobierna lo que se hace sobre la cuenta y no dentro de una empresa:
+// dar de alta o editar empresas (`empresas.crear` / `empresas.editar`). El rol de
+// usuario_grupo apunta a una plantilla; si el usuario quedó congelado se usa su
+// snapshot (usuario_permiso_congelado por grupo). No hay excepciones ALLOW/DENY por
+// grupo. Un superadmin no pasa por acá: bypassea.
+export async function resolverPermisosDeGrupos(idusuario: number): Promise<Map<number, Set<string>>> {
+  const filas = await prisma.$queryRaw<{ idgrupo: number; permisos: string[] }[]>`
+    SELECT ug.idgrupo,
+      ARRAY(
+        SELECT p.clave FROM rol_permisos rp
+          JOIN permisos p ON p.idpermiso = rp.idpermiso AND p.deleted_at IS NULL
+          WHERE rp.idrol = ug.idrol AND rp.deleted_at IS NULL AND NOT ug.congelado
+        UNION
+        SELECT p.clave FROM usuario_permiso_congelado c
+          JOIN permisos p ON p.idpermiso = c.idpermiso AND p.deleted_at IS NULL
+          WHERE c.idusuario = ug.idusuario AND c.idgrupo = ug.idgrupo AND ug.congelado
+      ) AS permisos
+    FROM usuario_grupo ug
+    JOIN empresas_grupos g ON g.idgrupo = ug.idgrupo AND g.deleted_at IS NULL
+    WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL
+  `;
+  return new Map(filas.map((f) => [f.idgrupo, new Set(f.permisos)]));
+}

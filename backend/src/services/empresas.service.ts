@@ -1,7 +1,7 @@
-import type { Prisma, Usuario } from "@prisma/client";
+import type { ModalidadEmpresa, Prisma, Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { diffCampos, registrarActividad } from "./auditoria.service";
-import { resolverAccesoEmpresas } from "./permisos.service";
+import { resolverAccesoEmpresas, resolverPermisosDeGrupos } from "./permisos.service";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
 export interface EmpresaInput {
@@ -12,9 +12,21 @@ export interface EmpresaInput {
   idcondicioniva?: number | null;
   telefono?: string | null;
   email?: string | null;
+  // Omitida: al crear es AUTOGESTION y al editar no cambia.
+  modalidad?: ModalidadEmpresa;
 }
 
-const CAMPOS_AUDITADOS = ["idgrupo", "nmempresa", "razonSocial", "cuit", "idcondicioniva", "telefono", "email"];
+const CAMPOS_AUDITADOS = ["idgrupo", "nmempresa", "razonSocial", "cuit", "idcondicioniva", "telefono", "email", "modalidad"];
+
+// Alta y edición de empresas: las hace el superadmin o quien tenga `empresas.crear` /
+// `empresas.editar` COMO MIEMBRO DEL GRUPO (usuario_grupo). Un grupo en el que no es
+// miembro responde 404 (no se revela que existe); siendo miembro sin el permiso, 403.
+async function exigirPermisoEnGrupo(actor: Usuario, idgrupo: number, clave: "empresas.crear" | "empresas.editar") {
+  if (actor.esSuperadmin) return;
+  const permisos = (await resolverPermisosDeGrupos(actor.idusuario)).get(idgrupo);
+  if (!permisos) throw noEncontrado("Grupo");
+  if (!permisos.has(clave)) throw new ServiceError("No tenés permiso para esta acción", 403);
+}
 
 // Visibilidad por membresía (no por permiso de rol): el superadmin ve todas, un
 // admin de grupo las de su holding, un usuario de empresa solo las suyas.
@@ -67,6 +79,7 @@ async function validarGrupoYCuit(input: EmpresaInput, idempresaActual?: number) 
 }
 
 export async function crearEmpresa(admin: Usuario, input: EmpresaInput) {
+  await exigirPermisoEnGrupo(admin, input.idgrupo, "empresas.crear");
   await validarGrupoYCuit(input);
   return prisma.$transaction(async (tx) => {
     const empresa = await tx.empresa.create({
@@ -78,21 +91,31 @@ export async function crearEmpresa(admin: Usuario, input: EmpresaInput) {
         idcondicioniva: input.idcondicioniva ?? null,
         telefono: input.telefono ?? null,
         email: input.email ?? null,
+        modalidad: input.modalidad ?? "AUTOGESTION",
       },
     });
     await clonarRolesPlantilla(empresa.idempresa, tx);
     await registrarActividad(tx, admin, "ALTA", "Empresas", empresa.idempresa, {
       idempresa: empresa.idempresa,
       entidadNombre: empresa.nmempresa,
-      cambios: [{ campo: "cuit", anterior: null, nuevo: empresa.cuit }],
+      cambios: [
+        { campo: "cuit", anterior: null, nuevo: empresa.cuit },
+        { campo: "modalidad", anterior: null, nuevo: empresa.modalidad },
+      ],
     });
     return empresa;
   });
 }
 
 export async function editarEmpresa(admin: Usuario, idempresa: number, input: EmpresaInput) {
+  // Quien no es superadmin solo ve (y por lo tanto solo puede editar) lo que le toca: una
+  // empresa ajena es 404 antes de cualquier otro chequeo.
+  if (!admin.esSuperadmin && !(await resolverAccesoEmpresas(admin.idusuario, false)).has(idempresa)) throw noEncontrado("Empresa");
   const existente = await prisma.empresa.findFirst({ where: { idempresa, deletedAt: null } });
   if (!existente) throw noEncontrado("Empresa");
+  await exigirPermisoEnGrupo(admin, existente.idgrupo, "empresas.editar");
+  // Pasarla a otra cuenta exige poder editar empresas también en la de destino.
+  if (input.idgrupo !== existente.idgrupo) await exigirPermisoEnGrupo(admin, input.idgrupo, "empresas.editar");
   await validarGrupoYCuit(input, idempresa);
 
   // Se normaliza el lado "nuevo" igual que antes de escribir (vacío -> null).
@@ -104,6 +127,7 @@ export async function editarEmpresa(admin: Usuario, idempresa: number, input: Em
     idcondicioniva: input.idcondicioniva ?? null,
     telefono: input.telefono || null,
     email: input.email || null,
+    modalidad: input.modalidad ?? existente.modalidad,
   };
   const cambios = diffCampos(existente as unknown as Record<string, unknown>, nuevo, CAMPOS_AUDITADOS);
 
