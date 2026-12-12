@@ -29,7 +29,7 @@ frontend/src/
 
 ## Agregar una pantalla
 
-Ya están hechas Legajos (con detalle), Novedades, Importación, Liquidaciones (con detalle y trazabilidad) y Reportes. Convenios sigue en el registro como "próximamente": solo falta el componente.
+Ya están hechas Legajos (con detalle), Novedades, Importación, Liquidaciones (con detalle y trazabilidad), Reportes, Convenios (con detalle), Parámetros legales y Conceptos (con detalle).
 
 1. `features/<modulo>/api.ts`: tipos y funciones de la API.
 2. `features/<modulo>/<Modulo>Page.tsx` con **export default**.
@@ -113,6 +113,16 @@ Backend en `docs/soporte.md`. Lo que hace el frontend:
 - **Auditoría**: el botón «Accesos de soporte» filtra `?accion=ACCESO_SOPORTE` y muestra quién entró, su email, fecha e IP. Lo ve quien tenga `auditoria.ver` (el administrador de la empresa; el rol «Soporte de liquidación» no).
 - **Soporte de liquidación** (solo lectura): las pantallas ya ocultan lo que exige un permiso que el rol no tiene (escritura, exportar, recibos, CBU en claro). Si se agrega un botón de escritura, atarlo a su permiso con `puede()`.
 
+## Convenios, parámetros y conceptos
+
+API en `docs/convenios-api.md`; lenguaje de fórmulas en `docs/motor.md`. Código en `features/convenios/`, `features/parametros/` y `features/conceptos/`. Rutas: `/convenios`, `/convenios/:id`, `/parametros`, `/conceptos`, `/conceptos/:id`.
+
+- **Quién edita**: lo global (convenios, categorías, escalas, parámetros, conceptos `SISTEMA` y `CONVENIO`) solo con `usuario.esSuperadmin`; el resto lo ve en lectura. Un concepto `EMPRESA` lo edita quien tenga `conceptos.editar` / `.eliminar` / `.crear` (el superadmin, todos). Los botones se ocultan; el backend responde 403 igual.
+- **Vigencias** (`features/convenios/vigencias.ts` y `vigencia.tsx`): los tramos se muestran con su rango y una marca «Rige hoy / Futura / Anterior». Convenios y Parámetros tienen una fecha «¿qué rige al…?». El alta es siempre un tramo nuevo (el anterior se cierra solo el día previo, y el formulario copia los valores del último para cambiar solo lo necesario); «corregir» no cambia el inicio. Los 409 por superposición del backend se muestran tal cual en el modal.
+- **Valores** (`features/convenios/valores.ts`): string de punta a punta. Los porcentajes se escriben y se leen como porcentaje (11) y viajan como fracción (`"0.11"`) con aritmética de texto, sin `float`.
+- **Conceptos**: listado por tipo (pestañas con contador) y alcance; detalle con versiones, convenios y sobrescrituras de la empresa (estas dos, solo lectura). El editor de versión (`VersionModal`) valida solo con `POST /conceptos/validar-formula` (800 ms después de escribir), muestra errores por campo y avisos, y tiene un panel de ayuda (`AyudaFormulas`, desde `GET /conceptos/ayuda-formulas`) que inserta funciones, variables, bases y conceptos donde está el cursor. Las dependencias de la versión no se editan: se conservan al corregir.
+- **Ciclos**: el backend no los detecta al guardar (se guarda `c9901 → c9902 → c9901` sin error). `conceptos/ciclos.ts` lo detecta en el navegador con las fórmulas vigentes de `GET /conceptos` y avisa, sin bloquear. No mira bases (`base.X`) ni versiones futuras.
+
 ## Marca y paleta
 
 Originales en `docs/marca/` (isotipo y logo horizontal "VETRIA HR & PAYROLL"). Los tokens están en `frontend/src/index.css`; usar el token, no el hexadecimal. No hay modo oscuro.
@@ -178,3 +188,5 @@ Cosas que el frontend esquiva hoy:
 9. No hay catálogo de nacionalidades ni localidades: el formulario conserva los valores que ya existan.
 10. `GET /importaciones/:id` no devuelve `novedadesAImportar`: el número se ve solo recién subida la planilla.
 11. Las liquidaciones no devuelven cuántas novedades quedaron sin aprobar: el frontend lo calcula con `GET /periodos` (necesita permiso de períodos).
+12. Los ciclos entre conceptos no se detectan al guardar (ver arriba): el frontend solo avisa.
+13. No hay pantalla para sobrescrituras de la empresa ni para los conceptos de un convenio (alta de `param.*`): se ven en lectura, pero se cargan solo por API.

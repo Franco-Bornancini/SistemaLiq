@@ -9,8 +9,10 @@ import {
   History,
   Home,
   IdCard,
+  Scale,
   ScrollText,
   ShieldCheck,
+  Sigma,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -51,6 +53,11 @@ const LegajosPage = React.lazy(() => import("@/features/legajos/LegajosPage"));
 const LegajoDetallePage = React.lazy(() => import("@/features/legajos/LegajoDetallePage"));
 const NovedadesPage = React.lazy(() => import("@/features/novedades/NovedadesPage"));
 const ImportacionPage = React.lazy(() => import("@/features/importacion/ImportacionPage"));
+const ConveniosPage = React.lazy(() => import("@/features/convenios/ConveniosPage"));
+const ConvenioDetallePage = React.lazy(() => import("@/features/convenios/ConvenioDetallePage"));
+const ParametrosPage = React.lazy(() => import("@/features/parametros/ParametrosPage"));
+const ConceptosPage = React.lazy(() => import("@/features/conceptos/ConceptosPage"));
+const ConceptoDetallePage = React.lazy(() => import("@/features/conceptos/ConceptoDetallePage"));
 const LiquidacionesPage = React.lazy(() => import("@/features/liquidaciones/LiquidacionesPage"));
 const LiquidacionDetallePage = React.lazy(() => import("@/features/liquidaciones/LiquidacionDetallePage"));
 const LegajoLiquidadoPage = React.lazy(() => import("@/features/liquidaciones/LegajoLiquidadoPage"));
@@ -69,7 +76,11 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/legajos/:id", titulo: "Legajo", descripcion: "Datos, historial, familiares y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajoDetallePage, oculta: true },
   { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"], componente: NovedadesPage },
   { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"], componente: ImportacionPage },
-  { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver" },
+  { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas salariales con su historial.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver", componente: ConveniosPage },
+  { ruta: "/convenios/:id", titulo: "Convenio", descripcion: "Categorías, escalas por vigencia y conceptos aplicados.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver", componente: ConvenioDetallePage, oculta: true },
+  { ruta: "/parametros", titulo: "Parámetros legales", descripcion: "Valores que rigen en cada fecha: topes, alícuotas y mínimos.", icono: Scale, grupo: "Sueldos", permiso: "parametros.ver", componente: ParametrosPage },
+  { ruta: "/conceptos", titulo: "Conceptos", descripcion: "Conceptos de liquidación, sus fórmulas y versiones.", icono: Sigma, grupo: "Sueldos", permiso: "conceptos.ver", componente: ConceptosPage },
+  { ruta: "/conceptos/:id", titulo: "Concepto", descripcion: "Versiones, fórmula y dónde se aplica.", icono: Sigma, grupo: "Sueldos", permiso: "conceptos.ver", componente: ConceptoDetallePage, oculta: true },
   { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionesPage },
   { ruta: "/liquidaciones/:id", titulo: "Liquidación", descripcion: "Cálculo, revisión, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionDetallePage, oculta: true },
   { ruta: "/liquidaciones/:id/legajos/:idll", titulo: "Legajo liquidado", descripcion: "Cada importe con su fórmula, entradas y bases.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LegajoLiquidadoPage, oculta: true },
