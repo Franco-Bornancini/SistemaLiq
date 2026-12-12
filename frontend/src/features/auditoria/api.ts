@@ -9,6 +9,7 @@ export interface Registro {
   entidadNombre: string | null;
   actorNombre: string | null;
   actorEmail: string | null;
+  ip?: string | null;
   cambios: unknown;
 }
 
@@ -21,6 +22,7 @@ export const ACCIONES: Record<string, string> = {
   CIERRE: "Cierre",
   REAPERTURA: "Reapertura",
   IMPORTACION: "Importación",
+  ACCESO_SOPORTE: "Acceso de soporte",
 };
 
 export const MODULOS: Record<string, string> = {

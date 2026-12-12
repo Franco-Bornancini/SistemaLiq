@@ -1,5 +1,5 @@
 import * as React from "react";
-import { History, Loader2 } from "lucide-react";
+import { History, LifeBuoy, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Aviso } from "@/components/ui/aviso";
 import { Selector } from "@/components/ui/selector";
@@ -11,7 +11,7 @@ import { formatearFechaHora } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
 import { ACCIONES, MODULOS, listarActividad, type Registro } from "./api";
 
-const TONOS: Record<string, TonoEstado> = { ALTA: "ok", BAJA: "mal", MODIFICACION: "info", CONSULTA_SENSIBLE: "aviso", REAPERTURA: "aviso" };
+const TONOS: Record<string, TonoEstado> = { ALTA: "ok", BAJA: "mal", MODIFICACION: "info", CONSULTA_SENSIBLE: "aviso", REAPERTURA: "aviso", ACCESO_SOPORTE: "info" };
 
 function texto(valor: unknown): string {
   if (valor === null || valor === undefined || valor === "") return "vacío";
@@ -78,12 +78,20 @@ function Lista({ modulo, accion }: { modulo: string; accion: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <EstadoBadge tono={TONOS[r.accion] ?? "neutro"}>{ACCIONES[r.accion] ?? r.accion}</EstadoBadge>
                     <span className="text-sm font-semibold text-text-primary">
-                      {MODULOS[r.modulo] ?? r.modulo}: {r.entidadNombre ?? `#${r.idRegistro}`}
+                      {r.accion === "ACCESO_SOPORTE" ? "Personal de Vetria entró a esta empresa" : `${MODULOS[r.modulo] ?? r.modulo}: ${r.entidadNombre ?? `#${r.idRegistro}`}`}
                     </span>
                   </div>
-                  <p className="text-xs text-text-secondary">
-                    {r.actorNombre ?? r.actorEmail ?? "Sistema"} · <time dateTime={r.createdAt}>{formatearFechaHora(r.createdAt)}</time>
-                  </p>
+                  {r.accion === "ACCESO_SOPORTE" ? (
+                    <p className="text-xs text-text-secondary">
+                      Entró <strong className="font-semibold text-text-primary">{r.actorNombre ?? r.actorEmail ?? "personal de soporte"}</strong>
+                      {r.actorNombre && r.actorEmail && <> ({r.actorEmail})</>} · <time dateTime={r.createdAt}>{formatearFechaHora(r.createdAt)}</time>
+                      {r.ip && <> · IP {r.ip.replace(/^::ffff:/, "")}</>}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-text-secondary">
+                      {r.actorNombre ?? r.actorEmail ?? "Sistema"} · <time dateTime={r.createdAt}>{formatearFechaHora(r.createdAt)}</time>
+                    </p>
+                  )}
                   <Detalle cambios={r.cambios} />
                 </li>
               ))}
@@ -109,8 +117,23 @@ const opciones = (mapa: Record<string, string>, todos: string) => [
 export default function AuditoriaPage() {
   const [modulo, setModulo] = React.useState("todos");
   const [accion, setAccion] = React.useState("todos");
+  const soporte = accion === "ACCESO_SOPORTE";
   return (
     <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant={soporte ? "primary" : "secondary"}
+          aria-pressed={soporte}
+          onClick={() => {
+            setModulo("todos");
+            setAccion(soporte ? "todos" : "ACCESO_SOPORTE");
+          }}
+        >
+          <LifeBuoy className="size-4" aria-hidden="true" /> Accesos de soporte
+        </Button>
+      </div>
+      {soporte && <Aviso tono="info">Cada vez que alguien del equipo de Vetria entra a esta empresa para atender un problema queda un registro acá, con quién, cuándo y desde qué IP. Se anota una vez por hora y por persona.</Aviso>}
       <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
         <Selector aria-label="Filtrar por sección" valor={modulo} onCambiar={setModulo} opciones={opciones(MODULOS, "Todas las secciones")} />
         <Selector aria-label="Filtrar por acción" valor={accion} onCambiar={setAccion} opciones={opciones(ACCIONES, "Todas las acciones")} />

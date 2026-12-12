@@ -8,6 +8,10 @@ export interface Usuario {
   activo: boolean;
   idrol: number;
   nmrol: string;
+  /** 'empresa': membresía directa; 'grupo': entra por su cuenta (rol de plantilla, no se toca desde la empresa). */
+  origen: "empresa" | "grupo";
+  /** Solo si viene por grupo. */
+  nmgrupo?: string | null;
   /** GET /usuarios todavía no lo devuelve (ver docs/frontend.md, pendientes del backend). */
   telefono?: string | null;
 }

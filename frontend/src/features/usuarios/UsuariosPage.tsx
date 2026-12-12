@@ -1,5 +1,5 @@
 import * as React from "react";
-import { KeyRound, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
+import { KeyRound, Lock, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Aviso } from "@/components/ui/aviso";
@@ -34,7 +34,7 @@ export default function UsuariosPage() {
     <EstadoCarga carga={carga}>
       {({ usuarios, roles }) => {
         const texto = buscar.trim().toLowerCase();
-        const visibles = usuarios.filter((u) => `${u.nombreCompleto} ${u.nmusuario} ${u.email} ${u.nmrol}`.toLowerCase().includes(texto));
+        const visibles = usuarios.filter((u) => `${u.nombreCompleto} ${u.nmusuario} ${u.email} ${u.nmrol} ${u.nmgrupo ?? ""}`.toLowerCase().includes(texto));
         return (
           <>
             {puede("usuarios.crear") && verRoles && (
@@ -55,17 +55,19 @@ export default function UsuariosPage() {
                   <tr>
                     <th>Nombre</th>
                     <th className="max-sm:hidden">Rol</th>
-                    <th className="max-sm:hidden">Cuenta</th>
+                    <th className="max-lg:hidden">Origen</th>
+                    <th className="max-sm:hidden">Estado</th>
                     <ThAcciones />
                   </tr>
                 </thead>
                 <tbody>
                   {visibles.length === 0 && (
-                    <FilaVacia colSpan={4} icono={Users} texto={usuarios.length === 0 ? "Nadie tiene un rol propio en esta empresa. Quienes entran por el grupo no figuran acá." : "Ningún usuario coincide con la búsqueda."} />
+                    <FilaVacia colSpan={5} icono={Users} texto={usuarios.length === 0 ? "Nadie tiene un rol en esta empresa." : "Ningún usuario coincide con la búsqueda."} />
                   )}
                   {visibles.map((u) => {
                     const soyYo = u.idusuario === yo?.idusuario;
                     const nombre = u.nombreCompleto || u.nmusuario;
+                    const porGrupo = u.origen === "grupo";
                     return (
                       <tr key={u.idusuario}>
                         <td>
@@ -74,13 +76,30 @@ export default function UsuariosPage() {
                             {soyYo && <span className="ml-2 text-xs font-medium text-text-3">(vos)</span>}
                           </span>
                           <span className="block text-xs break-all text-text-secondary">{u.email}</span>
-                          <span className="mt-1 block text-xs text-text-3 sm:hidden">{u.nmrol}</span>
+                          <span className="mt-1 block text-xs text-text-3 sm:hidden">
+                            {u.nmrol}
+                          </span>
+                          {porGrupo && <span className="mt-1 block text-xs text-text-secondary lg:hidden">Entra por la cuenta{u.nmgrupo ? ` ${u.nmgrupo}` : ""}: se administra desde la cuenta, no desde la empresa.</span>}
                         </td>
                         <td className="text-sm max-sm:hidden">{u.nmrol}</td>
+                        <td className="max-lg:hidden">
+                          <EstadoBadge tono={porGrupo ? "info" : "neutro"} icono={porGrupo ? Lock : undefined}>
+                            {porGrupo ? "Por la cuenta" : "Empresa"}
+                          </EstadoBadge>
+                          {porGrupo && u.nmgrupo && <span className="mt-1 block text-xs text-text-secondary">{u.nmgrupo}</span>}
+                        </td>
                         <td className="max-sm:hidden">
                           <EstadoBadge tono={u.activo ? "ok" : "neutro"}>{u.activo ? "Activa" : "Desactivada"}</EstadoBadge>
                         </td>
                         <CeldaAcciones>
+                          {porGrupo ? (
+                            <AccionFila
+                              icono={Lock}
+                              etiqueta={`${nombre} entra por la cuenta${u.nmgrupo ? ` ${u.nmgrupo}` : ""}: no se edita ni se quita desde la empresa`}
+                              disabled
+                            />
+                          ) : (
+                            <>
                           {puede("usuarios.editar") && verRoles && <AccionFila icono={Pencil} etiqueta={`Editar a ${nombre}`} onClick={() => setAbierto({ que: "editar", usuario: u })} />}
                           {verRoles && <AccionFila icono={KeyRound} etiqueta={`Excepciones de ${nombre}`} onClick={() => setAbierto({ que: "excepciones", usuario: u })} />}
                           {yo?.esSuperadmin && !soyYo && (
@@ -88,6 +107,8 @@ export default function UsuariosPage() {
                           )}
                           {puede("usuarios.eliminar") && !soyYo && (
                             <AccionFila icono={UserMinus} tono="peligro" etiqueta={`Quitar a ${nombre} de la empresa`} onClick={() => setAbierto({ que: "quitar", usuario: u })} />
+                          )}
+                            </>
                           )}
                         </CeldaAcciones>
                       </tr>

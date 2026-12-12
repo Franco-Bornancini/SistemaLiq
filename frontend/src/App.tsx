@@ -44,7 +44,7 @@ function ConSesion({ children }: { children: React.ReactNode }) {
 function Contenido({ pantalla }: { pantalla: Pantalla }) {
   const { empresaActiva, usuario } = useAuth();
   const permitido = useAcceso();
-  const requiereEmpresa = !pantalla.soloSuperadmin && pantalla.ruta !== "/";
+  const requiereEmpresa = !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && pantalla.ruta !== "/";
 
   if (requiereEmpresa && !empresaActiva) {
     return <SinPermiso mensaje={usuario?.esSuperadmin ? "Todavía no hay empresas. Creá una desde Empresas." : "Tu usuario no tiene ninguna empresa asignada."} />;
@@ -53,7 +53,7 @@ function Contenido({ pantalla }: { pantalla: Pantalla }) {
   if ((pantalla.modulos || pantalla.algunModulo) && empresaActiva?.modulos === null) return <EstadoPantalla estado="cargando" />;
   if (!permitido(pantalla)) {
     // Con el permiso pero sin el módulo, el motivo es la contratación y no el rol.
-    const faltaModulo = !pantalla.soloSuperadmin && permitido({ permiso: pantalla.permiso });
+    const faltaModulo = Boolean(pantalla.modulos || pantalla.algunModulo) && permitido({ permiso: pantalla.permiso, soloSuperadmin: pantalla.soloSuperadmin, algunPermisoGrupo: pantalla.algunPermisoGrupo });
     return <SinPermiso mensaje={faltaModulo ? "Esta empresa no tiene activado el módulo de esta sección." : undefined} />;
   }
 

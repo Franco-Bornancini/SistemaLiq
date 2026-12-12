@@ -3,8 +3,10 @@ import { Building2, LogOut, Menu } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ConfirmarModal } from "@/components/ui/confirmar-modal";
+import { ModalidadBadge } from "@/components/ui/modalidad-badge";
 import { Isotipo } from "@/components/layout/Isotipo";
 import { useAuth } from "@/contexts/AuthContext";
+import { MODALIDADES } from "@/types/api";
 import { iniciales } from "@/lib/format";
 
 export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
@@ -25,16 +27,21 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
         >
           <Menu className="size-5" />
         </button>
-        <Isotipo className="md:hidden" />
+        <Isotipo className="max-sm:hidden md:hidden" />
         {empresas.length > 1 ? (
           <Select value={empresaActivaId ? String(empresaActivaId) : undefined} onValueChange={(v) => setEmpresaActivaId(Number(v))}>
-            <SelectTrigger aria-label="Empresa activa" className="max-w-[190px] min-w-0 font-semibold sm:max-w-[320px]">
-              <Building2 className="size-4 text-text-secondary" aria-hidden="true" />
+            <SelectTrigger aria-label="Empresa activa" className="max-w-[230px] min-w-0 font-semibold sm:max-w-[320px]">
+              <Building2 className="size-4 text-text-secondary max-sm:hidden" aria-hidden="true" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">
               {empresas.map((e) => (
-                <SelectItem key={e.idempresa} value={String(e.idempresa)} className="min-h-10">
+                <SelectItem
+                  key={e.idempresa}
+                  value={String(e.idempresa)}
+                  className="min-h-10"
+                  detalle={<span className="ml-1 text-xs font-normal text-text-secondary">· {MODALIDADES[e.modalidad]?.texto}</span>}
+                >
                   {e.nmempresa}
                   {!e.activa && " (suspendida)"}
                 </SelectItem>
@@ -44,6 +51,7 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
         ) : (
           <span className="truncate text-sm font-semibold text-text-primary">{empresaActiva?.nmempresa ?? "Sin empresa"}</span>
         )}
+        <ModalidadBadge modalidad={empresaActiva?.modalidad} compacta className="shrink-0" />
       </div>
 
       <div className="flex shrink-0 items-center gap-3">

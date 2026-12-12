@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Selector } from "@/components/ui/selector";
 import { ApiError } from "@/lib/api";
 import type { Grupo } from "@/features/grupos/api";
-import { CONDICIONES_IVA, crearEmpresa, editarEmpresa, type Empresa } from "./api";
+import { MODALIDADES, type Modalidad } from "@/types/api";
+import { CONDICIONES_IVA, crearEmpresa, editarEmpresa, explicarErrorEmpresa, type Empresa } from "./api";
 
 interface Props {
   empresa: Empresa | null;
@@ -23,6 +24,7 @@ export function EmpresaModal({ empresa, grupos, onCerrar, onGuardado }: Props) {
     idcondicioniva: empresa?.idcondicioniva ? String(empresa.idcondicioniva) : "ninguna",
     telefono: empresa?.telefono ?? "",
     email: empresa?.email ?? "",
+    modalidad: (empresa?.modalidad ?? "AUTOGESTION") as Modalidad,
   });
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
 
@@ -36,9 +38,14 @@ export function EmpresaModal({ empresa, grupos, onCerrar, onGuardado }: Props) {
       idcondicioniva: f.idcondicioniva === "ninguna" ? null : Number(f.idcondicioniva),
       telefono: f.telefono.trim() || null,
       email: f.email.trim() || null,
+      modalidad: f.modalidad,
     };
-    if (empresa) await editarEmpresa(empresa.idempresa, datos);
-    else await crearEmpresa(datos);
+    try {
+      if (empresa) await editarEmpresa(empresa.idempresa, datos);
+      else await crearEmpresa(datos);
+    } catch (err) {
+      throw explicarErrorEmpresa(err, empresa ? "editar" : "crear");
+    }
     onGuardado();
   }
 
@@ -52,6 +59,16 @@ export function EmpresaModal({ empresa, grupos, onCerrar, onGuardado }: Props) {
     >
       <Campo label="Grupo" requerido>
         {(p) => <Selector {...p} valor={f.idgrupo} onCambiar={(idgrupo) => setF({ ...f, idgrupo })} opciones={grupos.map((g) => ({ valor: String(g.idgrupo), texto: g.nmgrupo }))} />}
+      </Campo>
+      <Campo label="Modalidad" requerido ayuda={MODALIDADES[f.modalidad].ayuda}>
+        {(p) => (
+          <Selector
+            {...p}
+            valor={f.modalidad}
+            onCambiar={(modalidad) => setF({ ...f, modalidad: modalidad as Modalidad })}
+            opciones={(Object.keys(MODALIDADES) as Modalidad[]).map((m) => ({ valor: m, texto: MODALIDADES[m].texto }))}
+          />
+        )}
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo label="Nombre corto" requerido>

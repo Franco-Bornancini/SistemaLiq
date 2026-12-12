@@ -29,6 +29,8 @@ export interface Acceso {
   /** Alcanza con uno de estos módulos. */
   algunModulo?: CodigoModulo[];
   soloSuperadmin?: boolean;
+  /** Alcanza con tener uno de estos permisos en alguna cuenta (grupo); el superadmin entra siempre. */
+  algunPermisoGrupo?: string[];
 }
 
 export interface Pantalla extends Acceso {
@@ -77,6 +79,6 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/roles", titulo: "Roles y permisos", descripcion: "Qué puede hacer cada rol en esta empresa.", icono: ShieldCheck, grupo: "Administración", permiso: "roles.ver", componente: RolesPage },
   { ruta: "/auditoria", titulo: "Auditoría", descripcion: "Quién hizo qué y cuándo en esta empresa.", icono: History, grupo: "Administración", permiso: "auditoria.ver", componente: AuditoriaPage },
 
-  { ruta: "/empresas", titulo: "Empresas", descripcion: "Alta, datos y estado de las empresas.", icono: Building2, grupo: "Plataforma", soloSuperadmin: true, componente: EmpresasPage },
+  { ruta: "/empresas", titulo: "Empresas", descripcion: "Alta, datos, modalidad y estado de las empresas.", icono: Building2, grupo: "Plataforma", algunPermisoGrupo: ["empresas.crear", "empresas.editar"], componente: EmpresasPage },
   { ruta: "/grupos", titulo: "Grupos y módulos", descripcion: "Cuentas contratantes y módulos activos.", icono: Boxes, grupo: "Plataforma", soloSuperadmin: true, componente: GruposPage },
 ];

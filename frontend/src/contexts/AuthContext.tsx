@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, ApiError, fijarEmpresaActiva, setOnSessionExpired } from "@/lib/api";
-import type { CodigoModulo, EmpresaAcceso, UsuarioSesion } from "@/types/api";
+import type { CodigoModulo, EmpresaAcceso, Modalidad, UsuarioSesion } from "@/types/api";
 
 interface AuthContextValue {
   usuario: UsuarioSesion | null;
@@ -19,6 +19,10 @@ interface AuthContextValue {
   puede: (clave: string) => boolean;
   /** Módulo activo en la empresa activa. Vale también para el superadmin. */
   tieneModulo: (codigo: CodigoModulo) => boolean;
+  /** Permiso sobre una cuenta (grupo), p. ej. "empresas.editar". El superadmin lo tiene en todas. */
+  puedeEnGrupo: (clave: string, idgrupo: number) => boolean;
+  /** Ids de las cuentas donde tiene el permiso; null = todas (superadmin). */
+  gruposCon: (clave: string) => number[] | null;
   login: (identificador: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Vuelve a pedir usuario, permisos y módulos (tras cambiar roles, empresas o módulos). */
@@ -42,6 +46,7 @@ interface EmpresaListada {
   nmempresa: string;
   logoUrl: string | null;
   activa: boolean;
+  modalidad?: Modalidad;
   grupo: { nmgrupo: string } | null;
 }
 
@@ -60,6 +65,7 @@ async function empresasDe(usuario: UsuarioSesion): Promise<EmpresaAcceso[]> {
         idrol: 0,
         logoUrl: e.logoUrl,
         activa: e.activa,
+        modalidad: e.modalidad ?? "AUTOGESTION",
         permisos: [],
         modulos: null,
       }
@@ -177,6 +183,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
   const tieneModulo = React.useCallback((codigo: CodigoModulo) => Boolean(empresaActiva?.modulos?.includes(codigo)), [empresaActiva]);
 
+  const puedeEnGrupo = React.useCallback(
+    (clave: string, idgrupo: number) =>
+      Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.grupos.some((g) => g.idgrupo === idgrupo && g.permisos.includes(clave))),
+    [sesion]
+  );
+  const gruposCon = React.useCallback(
+    (clave: string) => (sesion?.usuario.esSuperadmin ? null : (sesion?.usuario.grupos ?? []).filter((g) => g.permisos.includes(clave)).map((g) => g.idgrupo)),
+    [sesion]
+  );
+
   const value: AuthContextValue = {
     usuario: sesion?.usuario ?? null,
     cargando,
@@ -189,6 +205,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setEmpresaActivaId,
     puede,
     tieneModulo,
+    puedeEnGrupo,
+    gruposCon,
     login,
     logout,
     recargarSesion,

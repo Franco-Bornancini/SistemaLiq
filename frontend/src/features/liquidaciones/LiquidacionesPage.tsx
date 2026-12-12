@@ -61,7 +61,7 @@ export default function LiquidacionesPage() {
                   <FilaVacia
                     colSpan={6}
                     icono={Calculator}
-                    texto={periodos.datos?.length ? "Todavía no hay liquidaciones. Creá la primera con «Nueva liquidación»." : "Antes de liquidar hace falta abrir un período en Novedades."}
+                    texto={periodos.datos?.length ? (puede("liquidaciones.calcular") ? "Todavía no hay liquidaciones. Creá la primera con «Nueva liquidación»." : "Todavía no hay liquidaciones en esta empresa.") : "Antes de liquidar hace falta abrir un período en Novedades."}
                   />
                 )}
                 {lista.map((l) => {

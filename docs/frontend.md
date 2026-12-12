@@ -103,6 +103,16 @@ El título y la bajada los dibuja el `Layout`: la pantalla no repite el `<h1>`.
 - Descargas (recibo, lote, Excel): `descargarArchivo` de `api.ts` baja un Blob con las cookies y lo entrega sin guardarlo; el backend manda `no-store` y el service worker no tiene `fetch`. La pantalla avisa que cada lectura queda auditada.
 - Cuenta la comparación con umbral configurable (puntos porcentuales).
 
+## Soporte y modalidades de venta
+
+Backend en `docs/soporte.md`. Lo que hace el frontend:
+
+- **Modalidad** (`TERCERIZADA` / `AUTOGESTION`): `<ModalidadBadge>` junto a la empresa activa en la barra superior, en el selector de empresa y en el listado de Empresas. Es informativa: ningún permiso sale de ella. Textos y ayudas en `MODALIDADES` (`types/api.ts`).
+- **Empresas** (`/empresas`): la pantalla la ven el superadmin y quien tenga `empresas.crear` o `empresas.editar` **en alguna cuenta (grupo)**. Esos permisos salen de `usuario.grupos[].permisos` de `/auth/me` (`puedeEnGrupo(clave, idgrupo)` y `gruposCon(clave)` de `useAuth`), nunca de los permisos de la empresa activa. En el registro eso es `algunPermisoGrupo`. «Nueva empresa» y «Editar» dependen de eso; módulos, suspender y dar de baja son solo del superadmin. Quien no es superadmin elige solo entre sus cuentas (`/grupos` es del superadmin). El 403 y el 404 de alta y edición se explican con `explicarErrorEmpresa`.
+- **Usuarios**: cada fila trae `origen` (`empresa` | `grupo`) y `nmgrupo`. Los de origen `grupo` se muestran como «Por la cuenta» y sin acciones (el backend responde 404 si se intenta editarlos o quitarlos desde la empresa).
+- **Auditoría**: el botón «Accesos de soporte» filtra `?accion=ACCESO_SOPORTE` y muestra quién entró, su email, fecha e IP. Lo ve quien tenga `auditoria.ver` (el administrador de la empresa; el rol «Soporte de liquidación» no).
+- **Soporte de liquidación** (solo lectura): las pantallas ya ocultan lo que exige un permiso que el rol no tiene (escritura, exportar, recibos, CBU en claro). Si se agrega un botón de escritura, atarlo a su permiso con `puede()`.
+
 ## Marca y paleta
 
 Originales en `docs/marca/` (isotipo y logo horizontal "VETRIA HR & PAYROLL"). Los tokens están en `frontend/src/index.css`; usar el token, no el hexadecimal. No hay modo oscuro.

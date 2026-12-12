@@ -1,4 +1,5 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import type { Modalidad } from "@/types/api";
 
 export interface Empresa {
   idempresa: number;
@@ -7,13 +8,14 @@ export interface Empresa {
   razonSocial: string;
   cuit: string;
   activa: boolean;
+  modalidad: Modalidad;
   idcondicioniva: number | null;
   telefono: string | null;
   email: string | null;
   grupo: { idgrupo: number; nmgrupo: string };
 }
 
-export type EmpresaDatos = Pick<Empresa, "idgrupo" | "nmempresa" | "razonSocial" | "cuit" | "idcondicioniva" | "telefono" | "email">;
+export type EmpresaDatos = Pick<Empresa, "idgrupo" | "nmempresa" | "razonSocial" | "cuit" | "idcondicioniva" | "telefono" | "email" | "modalidad">;
 
 // Catálogo del seed del backend: los ids son estables (prisma/seed.ts).
 export const CONDICIONES_IVA = ["Responsable Inscripto", "Monotributo", "Exento", "No Responsable", "Consumidor Final"].map((texto, i) => ({
@@ -26,3 +28,11 @@ export const crearEmpresa = (datos: EmpresaDatos) => api.post<Empresa>("/empresa
 export const editarEmpresa = (id: number, datos: EmpresaDatos) => api.put<Empresa>(`/empresas/${id}`, datos);
 export const cambiarEstadoEmpresa = (id: number, activa: boolean) => api.patch<Empresa>(`/empresas/${id}/estado`, { activa });
 export const eliminarEmpresa = (id: number) => api.delete(`/empresas/${id}`);
+
+/** 403 y 404 de alta/edición con un texto que explique qué pasó (el 404 es una cuenta o empresa ajena). */
+export function explicarErrorEmpresa(err: unknown, accion: "crear" | "editar"): unknown {
+  if (!(err instanceof ApiError)) return err;
+  if (err.status === 403) return new ApiError(`No tenés permiso para ${accion} empresas en esa cuenta. Pedile a un administrador que te dé el permiso «empresas.${accion === "crear" ? "crear" : "editar"}» en la cuenta.`, 403);
+  if (err.status === 404) return new ApiError(accion === "crear" ? "No encontramos esa cuenta: puede que no sea una de las tuyas." : "No encontramos la empresa o la cuenta de destino: puede que no sea una de las tuyas o que ya no exista.", 404);
+  return err;
+}

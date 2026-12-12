@@ -104,8 +104,9 @@ function SelectLabel({
 function SelectItem({
   className,
   children,
+  detalle,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: React.ComponentProps<typeof SelectPrimitive.Item> & { detalle?: React.ReactNode }) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -121,6 +122,8 @@ function SelectItem({
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {/* Fuera de ItemText: se ve en la lista, no en el botón cerrado. */}
+      {detalle}
     </SelectPrimitive.Item>
   )
 }
