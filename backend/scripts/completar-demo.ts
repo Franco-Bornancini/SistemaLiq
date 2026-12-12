@@ -102,10 +102,83 @@ export async function completarConceptosComercio(prisma: PrismaClient): Promise<
   return creados;
 }
 
+const dia = (d: Date) => d.toISOString().slice(0, 10);
+
+// Lo que imprime el recibo, con la misma forma que arma src/liquidacion/calculo.ts (empresa, periodo,
+// fechaPago, legajo, condicion, cuenta). El CBU en claro nunca va: solo banco y últimos 4.
+export async function snapshotReciboDemo(prisma: PrismaClient, idlegajo: bigint, idperiodo: bigint, fechaPago: Date | null, fechaReglas: Date) {
+  const periodo = await prisma.periodo.findUniqueOrThrow({ where: { idperiodo }, include: { empresa: true } });
+  const l = await prisma.legajo.findUniqueOrThrow({
+    where: { idlegajo },
+    include: { persona: true, cuentasBancarias: { where: { deletedAt: null }, orderBy: { vigenteDesde: "desc" }, take: 1, include: { banco: { select: { nmbanco: true } } } } },
+  });
+  const cond = await prisma.legajoCondicion.findFirst({
+    where: { idlegajo, deletedAt: null, vigenteDesde: { lte: fechaReglas }, OR: [{ vigenteHasta: null }, { vigenteHasta: { gte: fechaReglas } }] },
+    include: { convenio: true, categoria: true, puesto: true, centroCosto: true, establecimiento: true },
+  });
+  const e = periodo.empresa;
+  return JSON.parse(
+    JSON.stringify({
+      empresa: { razonSocial: e.razonSocial, cuit: e.cuit, domicilio: [e.domCalle, e.domNumero].filter(Boolean).join(" ") || null },
+      periodo: { anio: periodo.anio, mes: periodo.mes, desde: dia(periodo.fechaDesde), hasta: dia(periodo.fechaHasta) },
+      fechaPago: fechaPago ? dia(fechaPago) : null,
+      legajo: { nrolegajo: l.nrolegajo, apellido: l.persona.apellido, nombre: l.persona.nombre, cuil: l.persona.cuil, tipoDocumento: l.persona.tipoDocumento, nroDocumento: l.persona.nroDocumento, fechaIngreso: dia(l.fechaIngreso), fechaAntiguedad: l.fechaAntiguedad ? dia(l.fechaAntiguedad) : null },
+      condicion: cond
+        ? {
+            convenio: cond.convenio?.codigo ?? null,
+            nmconvenio: cond.convenio?.nmconvenio ?? null,
+            categoria: cond.categoria?.nmcategoria ?? null,
+            puesto: cond.puesto?.nmpuesto ?? null,
+            centroCosto: cond.centroCosto ? `${cond.centroCosto.codigo} ${cond.centroCosto.nmcentrocosto}` : null,
+            establecimiento: cond.establecimiento?.nmestablecimiento ?? null,
+            jornada: cond.jornada,
+          }
+        : null,
+      cuenta: l.cuentasBancarias[0] ? { banco: l.cuentasBancarias[0].banco?.nmbanco ?? "Banco DEMO", ultimos4: l.cuentasBancarias[0].cbuUltimos4 } : null,
+    })
+  );
+}
+
+// Repara las liquidaciones CERRADAS de empresas demo cargadas con una versión vieja de cargar-demo:
+//   - datosReciboSnapshot sin periodo / legajo / condicion: el PDF del recibo daba 500;
+//   - liquidación cerrada con el período todavía abierto (el cierre real exige período cerrado).
+// Una liquidación cerrada es inmutable por trigger: se lo desactiva SOLO dentro de una transacción que
+// toca únicamente estas filas demo (el DDL es transaccional; si algo falla, el trigger queda activo).
+export async function repararLiquidacionDemo(prisma: PrismaClient): Promise<{ snapshots: number; periodos: number }> {
+  const liqs = await prisma.liquidacion.findMany({
+    where: { estado: "CERRADA", empresa: { esDemo: true } },
+    include: { periodo: true, legajos: { select: { idliquidacionlegajo: true, idlegajo: true, datosReciboSnapshot: true } } },
+  });
+  let snapshots = 0;
+  let periodos = 0;
+  for (const liq of liqs) {
+    const malos = liq.legajos.filter((f) => {
+      const s = f.datosReciboSnapshot as Record<string, unknown> | null;
+      return !s || !s.periodo || !s.legajo || !("condicion" in s);
+    });
+    const nuevos = new Map<bigint, unknown>();
+    for (const f of malos) nuevos.set(f.idliquidacionlegajo, await snapshotReciboDemo(prisma, f.idlegajo, liq.idperiodo, liq.fechaPago, liq.fechaReglas));
+    if (nuevos.size > 0) {
+      await prisma.$transaction([
+        prisma.$executeRawUnsafe(`ALTER TABLE liquidacion_legajos DISABLE TRIGGER liquidacion_legajos_inmutable_trg`),
+        ...[...nuevos].map(([id, snap]) => prisma.liquidacionLegajo.update({ where: { idliquidacionlegajo: id }, data: { datosReciboSnapshot: snap as Prisma.InputJsonValue } })),
+        prisma.$executeRawUnsafe(`ALTER TABLE liquidacion_legajos ENABLE TRIGGER liquidacion_legajos_inmutable_trg`),
+      ]);
+      snapshots += nuevos.size;
+    }
+    if (liq.periodo.estado !== "CERRADO") {
+      await prisma.periodo.update({ where: { idperiodo: liq.idperiodo }, data: { estado: "CERRADO", cerradoAt: liq.cerradaAt ?? new Date(), idusuarioCierra: liq.idusuarioCierra } });
+      periodos++;
+    }
+  }
+  return { snapshots, periodos };
+}
+
 export async function completarDemo(prisma: PrismaClient) {
   const conceptos = await completarConceptosComercio(prisma);
   const cuentas = await cifrarCuentasDemo(prisma);
-  console.log(`Demo completado: ${conceptos} altas de reglas en DEMO-COM, ${cuentas} cuentas con CBU cifrado.`);
+  const rep = await repararLiquidacionDemo(prisma);
+  console.log(`Demo completado: ${conceptos} altas de reglas en DEMO-COM, ${cuentas} cuentas con CBU cifrado, ${rep.snapshots} recibos con snapshot reparado, ${rep.periodos} períodos cerrados.`);
 }
 
 if (require.main === module) {

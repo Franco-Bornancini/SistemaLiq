@@ -155,6 +155,9 @@ async function main() {
     }
     const ver = JSON.stringify((await cSl.req("GET", `/legajos/${idl}`, { empresa: B1 })).json);
     check(!ver.includes(cbu), "El legajo que ve el soporte no trae el CBU en claro");
+    check(ver.includes(cbu.slice(-4)) && !ver.includes(cbu.slice(0, 10)), "...solo el enmascarado (últimos 4)");
+    const lista = JSON.stringify((await cSl.req("GET", "/legajos", { empresa: B1 })).json);
+    check(!lista.includes(cbu), "El listado de legajos tampoco trae el CBU");
     check((await cSl.req("GET", `/legajos/${idl}/cuentas/${cta.json.idlegajocuenta}/cbu`, { empresa: B1 })).status === 403, "Pedir el CBU en claro: 403");
     // Sin escritura.
     const intentos: Array<[string, string, unknown]> = [

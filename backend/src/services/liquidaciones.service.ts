@@ -25,7 +25,21 @@ async function liquidacionDeEmpresa(idempresa: number, id: bigint) {
   return l;
 }
 
+// Novedades del período que todavía no están aprobadas (pendientes, cargadas u observadas): la liquidación
+// solo toma las aprobadas, y calcular se rechaza mientras haya alguna. Por período, en una sola consulta.
+async function novedadesPendientesPorPeriodo(idempresa: number, idperiodos: bigint[]): Promise<Map<string, number>> {
+  if (idperiodos.length === 0) return new Map();
+  const filas = await prisma.novedad.groupBy({ by: ["idperiodo"], where: { idempresa, idperiodo: { in: idperiodos }, deletedAt: null, estado: { not: "APROBADA" } }, _count: true });
+  return new Map(filas.map((f) => [String(f.idperiodo), f._count]));
+}
+
 export async function listarLiquidaciones(idempresa: number, idperiodo?: bigint) {
+  const filas = await listarLiquidacionesSinPendientes(idempresa, idperiodo);
+  const pendientes = await novedadesPendientesPorPeriodo(idempresa, [...new Set(filas.map((f) => f.idperiodo))]);
+  return filas.map((f) => ({ ...f, novedadesPendientes: pendientes.get(String(f.idperiodo)) ?? 0 }));
+}
+
+function listarLiquidacionesSinPendientes(idempresa: number, idperiodo?: bigint) {
   return prisma.liquidacion.findMany({
     where: { idempresa, ...(idperiodo ? { idperiodo } : {}) },
     orderBy: [{ idperiodo: "desc" }, { tipo: "asc" }, { nro: "desc" }],
@@ -57,8 +71,10 @@ export async function obtenerLiquidacion(idempresa: number, id: bigint) {
     };
   }
   const { reglasSnapshot, periodo, ...cabecera } = l;
+  const novedadesPendientes = (await novedadesPendientesPorPeriodo(idempresa, [l.idperiodo])).get(String(l.idperiodo)) ?? 0;
   return {
     ...cabecera,
+    novedadesPendientes,
     periodo: { idperiodo: periodo.idperiodo, anio: periodo.anio, mes: periodo.mes, estado: periodo.estado, fechaDesde: periodo.fechaDesde, fechaHasta: periodo.fechaHasta },
     // El snapshot de reglas es grande: se pide aparte. Acá solo si existe y su hash.
     tieneSnapshot: reglasSnapshot !== null,

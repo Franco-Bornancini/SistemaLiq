@@ -110,8 +110,12 @@ async function main() {
 
     // --- Calcular ------------------------------------------------------------------------------------------------------------------------
     check((await cl.req("POST", `/liquidaciones/${LQ}/calcular`, { empresa: A1 })).status === 409, "No se calcula con novedades sin aprobar (409)");
+    const pend = (await cl.req("GET", `/liquidaciones/${LQ}`, { empresa: A1 })).json.novedadesPendientes;
+    const pendLista = (await cl.req("GET", "/liquidaciones", { empresa: A1 })).json.find((x: any) => x.idliquidacion === LQ)?.novedadesPendientes;
+    check(typeof pend === "number" && pend > 0 && pend === pendLista, "El detalle y el listado informan las novedades sin aprobar", `${pend}/${pendLista}`);
     const ids = (await ca.req("GET", `/novedades?idperiodo=${per}&limite=100`, { empresa: A1 })).json.items.map((x: any) => x.idnovedad);
     check((await cl.req("POST", "/novedades/estado", { empresa: A1, body: { ids, estado: "APROBADA" } })).status === 200, "El liquidador aprueba las novedades");
+    check((await cl.req("GET", `/liquidaciones/${LQ}`, { empresa: A1 })).json.novedadesPendientes === 0, "Aprobadas todas, novedadesPendientes es 0");
     check((await co.req("POST", `/liquidaciones/${LQ}/calcular`, { empresa: A1 })).status === 403, "El operador no calcula");
     const calc = await cl.req("POST", `/liquidaciones/${LQ}/calcular`, { empresa: A1 });
     check(calc.status === 200 && calc.json.legajos.CALCULADO === 3 && calc.json.legajos.CON_ERROR === 1, "Calcula 3 legajos y marca 1 con error", JSON.stringify(calc.json));

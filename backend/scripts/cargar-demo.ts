@@ -18,7 +18,7 @@
 import "dotenv/config";
 import { Prisma } from "@prisma/client";
 import { crearCliente } from "./cliente-prisma";
-import { completarDemo, cuentaDemo } from "./completar-demo";
+import { completarDemo, cuentaDemo, snapshotReciboDemo } from "./completar-demo";
 import { createHash } from "node:crypto";
 
 const prisma = crearCliente();
@@ -369,7 +369,7 @@ async function main() {
         nrolegajo: legajo.nrolegajo, apellidoNombre: `${legajo.persona.apellido}, ${legajo.persona.nombre}`, cuil: legajo.persona.cuil,
         idlegajocondicion: condicion.idlegajocondicion,
         condicionesSnapshot: JSON.parse(JSON.stringify(condicion, (_k, v) => (typeof v === "bigint" ? v.toString() : v))),
-        datosReciboSnapshot: { empresa: { razonSocial: empNorte.razonSocial, cuit: empNorte.cuit }, fechaIngreso: legajo.fechaIngreso.toISOString().slice(0, 10), categoria: condicion.categoria?.nmcategoria, convenio: condicion.convenio?.codigo, centroCosto: condicion.centroCosto?.codigo, banco: "Banco DEMO ****" },
+        datosReciboSnapshot: await snapshotReciboDemo(prisma, idlegajo, pNorte, liq.fechaPago, fechaReglas),
         entradas: { anios_antiguedad: anios, dias_trabajados: dias.toString(), ausencias_injustificadas: faltas.toString(), adelantos: adelantos.toFixed(2) },
         totalRemunerativo: totalRem, totalNoRemunerativo: totalNoRem, totalDescuentos: totalDesc, neto, totalContribuciones: c9010,
         items: {
@@ -402,7 +402,12 @@ async function main() {
     }
   }
 
-  // Cierre: estado + versión de reglas ya congelada. Luego recibos (permitidos tras el cierre).
+  // Cierre: como en el flujo real, primero se cierra el período (las novedades ya están todas aprobadas)
+  // y recién después la liquidación, con la versión de reglas ya congelada. Luego recibos.
+  await prisma.periodo.update({ where: { idperiodo: pNorte }, data: { estado: "CERRADO", cerradoAt: new Date(), idusuarioCierra: uLiqNorte.idusuario } });
+  await prisma.registroActividad.create({
+    data: { idempresa: empNorte.idempresa, idusuarioActor: uLiqNorte.idusuario, actorNombre: uLiqNorte.nombreCompleto, actorEmail: uLiqNorte.email, accion: "CIERRE", modulo: "Periodos", idRegistro: pNorte, entidadNombre: "Octubre 2026" },
+  });
   await prisma.liquidacion.update({
     where: { idliquidacion: liq.idliquidacion },
     data: { estado: "CERRADA", cerradaAt: new Date(), idusuarioCierra: uLiqNorte.idusuario },

@@ -24,7 +24,7 @@ novedades aprobadas  →  cerrar período  →  crear liquidación  →  calcula
 |------|---------|----------|
 | `POST /liquidaciones` | `liquidaciones.calcular` | Crea la liquidación de un período. **Solo `ORDINARIA`** (ver "Alcance"). La fecha de reglas es el fin del período salvo que se indique otra dentro del período |
 | `POST /liquidaciones/:id/calcular` | `liquidaciones.calcular` | Preliquidación. Exige que **todas las novedades del período estén aprobadas**. Repetible mientras esté PRELIQUIDADA o REABIERTA |
-| `GET /liquidaciones`, `/:id` | `liquidaciones.ver` | Cabecera con totales (neto, costo laboral) y legajos por estado |
+| `GET /liquidaciones`, `/:id` | `liquidaciones.ver` | Cabecera con totales (neto, costo laboral) y legajos por estado. **`novedadesPendientes`** (número, también en el listado): novedades del período sin aprobar (pendientes, cargadas u observadas). Mientras sea mayor que 0 no se puede calcular ni cerrar el período; la liquidación solo toma las aprobadas |
 | `GET /liquidaciones/:id/legajos` | `liquidaciones.ver` | Legajos liquidados: totales, errores y número de recibo |
 | `GET /liquidaciones/:id/legajos/:idll` | `liquidaciones.ver` | **Trazabilidad**: cada ítem con su fórmula, los valores de entrada que leyó, las bases que integra y el importe sin redondear |
 | `GET /liquidaciones/:id/snapshot` | `liquidaciones.ver` | Las reglas exactas con las que se calculó (conceptos, fórmulas, parámetros, escalas) y su hash |
@@ -76,3 +76,7 @@ novedades aprobadas  →  cerrar período  →  crear liquidación  →  calcula
 - **Administración de convenios, escalas, parámetros y conceptos:** por API, ver `convenios-api.md`.
 - **Frontend** de preliquidación, detalle con trazabilidad y recibos.
 - Los reportes por Excel entregan los importes como número de Excel; el resto del sistema usa decimales exactos.
+
+## Demo
+
+La liquidación demo de octubre (Transporte Norte) sale cerrada **con el período cerrado** y con el snapshot del recibo completo (empresa, período, legajo, condición y cuenta), como las que calcula el sistema; `GET /liquidaciones/:id/recibos.pdf` responde 200. Un demo cargado con la versión anterior se repara con `npm run demo:completar` (idempotente): rellena los snapshots incompletos y cierra el período.
