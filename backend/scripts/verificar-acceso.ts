@@ -103,7 +103,7 @@ async function main() {
   check(usuariosNorte.some((u) => u.idusuario === liqNorte.idusuario) && !usuariosNorte.some((u) => u.idusuario === adminCom.idusuario), "listarUsuariosDeEmpresa filtra por empresa", lista(usuariosNorte.map((u) => u.nmusuario)));
   const rolesNorte = await listarRolesDeEmpresa(norte.idempresa);
   const rolesNorteIds = new Set((await prisma.rol.findMany({ where: { idempresa: norte.idempresa, deletedAt: null } })).map((r) => r.idrol));
-  check(rolesNorte.length === 5 && rolesNorteIds.size === 5 && rolesNorte.some((r) => r.nmrol === "Colaborador") && !rolesNorte.some((r) => r.nmrol === "Equipo de Vetria"), "Norte tiene sus 5 roles propios (copias de las plantillas de empresa, con Colaborador y sin el del equipo)");
+  check(rolesNorte.length === 6 && rolesNorteIds.size === 6 && rolesNorte.some((r) => r.nmrol === "Colaborador") && !rolesNorte.some((r) => r.nmrol === "Equipo de Vetria"), "Norte tiene sus 6 roles propios (copias de las plantillas de empresa, con Colaborador y sin el del equipo)");
 
   // --- Auditoría por empresa -------------------------------------------------------
   const audNorte = await listarActividad({ idempresas: [norte.idempresa] });

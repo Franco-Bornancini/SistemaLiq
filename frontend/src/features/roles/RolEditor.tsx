@@ -9,7 +9,20 @@ import { Aviso } from "@/components/ui/aviso";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensajeDeError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { agruparPorModulo, crearRol, editarRol, modulosDePermiso, nombreDeModulos, ROL_COLABORADOR, type Permiso, type Rol } from "./api";
+import {
+  agruparPorModulo,
+  ayudaDePermiso,
+  crearRol,
+  descripcionDeRol,
+  editarRol,
+  explicacionDeGrupo,
+  modulosDePermiso,
+  modulosFaltantes,
+  nombreDeModulos,
+  ROL_COLABORADOR,
+  type Permiso,
+  type Rol,
+} from "./api";
 
 interface Props {
   /** null = rol nuevo. */
@@ -44,6 +57,7 @@ export function RolEditor({ rol, permisos, usuarios, onCambioPendiente, onGuarda
   }, [tieneModulo]);
   const motivoApagado = (clave: string) => `Esta empresa no tiene habilitado el módulo ${nombreDeModulos(modulosDePermiso(clave) ?? [])}. Lo habilita Vetria.`;
   const deApagados = [...marcados].filter(apagado);
+  const sinModulo = modulosFaltantes(permisos.map((p) => p.clave), tieneModulo);
   const esPropio = !usuario?.esSuperadmin && rol !== null && rol.idrol === empresaActiva?.idrol;
 
   React.useEffect(() => {
@@ -95,16 +109,24 @@ export function RolEditor({ rol, permisos, usuarios, onCambioPendiente, onGuarda
         )}
       </Campo>
 
+      {rol && <p className="-mt-2 text-sm text-text-secondary">{descripcionDeRol(rol.nmrol, rol.permisos)}</p>}
+
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-brand-navy">Permisos</h2>
+        <h2 className="text-lg font-semibold text-brand-navy">¿Qué puede hacer este rol?</h2>
         <p className="text-xs text-text-3">
-          {marcados.size} de {permisos.length} marcados. Los permisos de módulos que la empresa no tiene habilitados aparecen apagados: los módulos los habilita Vetria.
+          Marcá lo que la persona va a poder hacer. {marcados.size} de {permisos.length} marcados.
         </p>
+        {sinModulo.length > 0 && (
+          <Aviso tono="info">
+            Esta empresa no tiene habilitado: {sinModulo.join(", ")}. Lo que depende de esos módulos aparece apagado y no se puede dar. Si lo necesitan, pedile a Vetria que lo habilite.
+          </Aviso>
+        )}
         {agruparPorModulo(permisos).map(([modulo, lista]) => {
           const claves = lista.map((p) => p.clave);
           const cuantos = claves.filter((c) => marcados.has(c)).length;
           const otorgables = claves.filter((c) => puede(c) && !apagado(c));
           const apagados = claves.filter(apagado);
+          const explicacion = explicacionDeGrupo(modulo);
           return (
             <fieldset key={modulo} className="rounded-xl border border-border-soft">
               <legend className="sr-only">{modulo}</legend>
@@ -115,8 +137,11 @@ export function RolEditor({ rol, permisos, usuarios, onCambioPendiente, onGuarda
                   onCheckedChange={() => (cuantos === claves.length ? marcar(claves, false) : marcar(otorgables, true))}
                   aria-label={`Todos los permisos de ${modulo}`}
                 />
-                {modulo}
-                {apagados.length > 0 && <span className="text-xs font-normal text-text-secondary">· módulo no habilitado en esta empresa</span>}
+                <span className="flex flex-col">
+                  {modulo}
+                  {explicacion && <span className="text-xs font-normal text-text-secondary">{explicacion}</span>}
+                </span>
+                {apagados.length > 0 && <span className="rounded-md bg-header-bg px-2 py-0.5 text-xs font-normal text-text-secondary ring-1 ring-border-soft">No habilitado en esta empresa</span>}
                 <span className="ml-auto text-xs text-text-3">
                   {cuantos}/{claves.length}
                 </span>
@@ -132,7 +157,8 @@ export function RolEditor({ rol, permisos, usuarios, onCambioPendiente, onGuarda
                     />
                     <span className="flex flex-col">
                       {p.nmpermiso}
-                      {apagado(p.clave) && <span className="text-xs font-normal">Módulo {nombreDeModulos(modulosDePermiso(p.clave) ?? [])} no habilitado</span>}
+                      {ayudaDePermiso(p.clave) && <span className="text-xs font-normal text-text-secondary">{ayudaDePermiso(p.clave)}</span>}
+                      {apagado(p.clave) && <span className="text-xs font-normal">Necesita el módulo {nombreDeModulos(modulosDePermiso(p.clave) ?? [])}, que esta empresa no tiene</span>}
                     </span>
                   </label>
                 ))}
@@ -161,9 +187,9 @@ export function RolEditor({ rol, permisos, usuarios, onCambioPendiente, onGuarda
         <Aviso tono="aviso">Este rol incluye {ajenos.length} permisos que vos no tenés. Para guardarlo tenés que quitarlos o pedirle el cambio a otra persona.</Aviso>
       )}
       {editable && deApagados.length > 0 && (
-        <Aviso tono="aviso">Este rol incluye {deApagados.length} permisos de módulos que la empresa no tiene habilitados. Quitalos para guardar: si Vetria habilita el módulo, después los podés volver a dar.</Aviso>
+        <Aviso tono="aviso">Este rol incluye {deApagados.length} permisos de módulos que la empresa no tiene habilitados, y no se pueden guardar así. Quitalos: si Vetria habilita el módulo, después los podés volver a dar.</Aviso>
       )}
-      {rol?.nmrol === ROL_COLABORADOR && <Aviso tono="info">Rol reservado para el portal del colaborador: todavía no tiene pantallas.</Aviso>}
+      {rol?.nmrol === ROL_COLABORADOR && <Aviso tono="info">Este rol está reservado para el portal del colaborador, que todavía no tiene pantallas. Podés asignarlo, pero no cambia lo que la persona ve.</Aviso>}
       {editable && esPropio && !marcados.has("roles.editar") && <Aviso tono="aviso">Es tu propio rol: no podés quitarle «Editar roles».</Aviso>}
       {error && <Aviso tono="mal">{error}</Aviso>}
       {guardado && !pendiente && <Aviso tono="ok">Cambios guardados.</Aviso>}

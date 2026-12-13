@@ -2,11 +2,11 @@ import * as React from "react";
 import { FormModal } from "@/components/ui/form-modal";
 import { Campo } from "@/components/ui/campo";
 import { Input } from "@/components/ui/input";
-import { Selector } from "@/components/ui/selector";
 import { Aviso } from "@/components/ui/aviso";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api";
-import { ROL_COLABORADOR, type Rol } from "@/features/roles/api";
+import { type Rol } from "@/features/roles/api";
+import { ElegirRol } from "./ElegirRol";
 import { crearUsuario, editarUsuario, type Usuario } from "./api";
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
-  const { usuario: yo, puede, empresaActiva } = useAuth();
+  const { usuario: yo, empresaActiva } = useAuth();
   const [f, setF] = React.useState({
     nombreCompleto: usuario?.nombreCompleto ?? "",
     nmusuario: "",
@@ -32,13 +32,6 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
 
   const esPropio = usuario?.idusuario === yo?.idusuario;
   const bloqueaRol = esPropio && !yo?.esSuperadmin;
-  // Nadie puede asignar un rol con permisos que no tiene.
-  const opciones = roles.map((r) => {
-    const asignable = r.idrol === usuario?.idrol || r.permisos.every(puede);
-    const texto = r.nmrol === ROL_COLABORADOR ? `${r.nmrol} (portal, todavía sin pantallas)` : r.nmrol;
-    return { valor: String(r.idrol), texto: asignable ? texto : `${r.nmrol} (tiene permisos que vos no)`, deshabilitada: !asignable };
-  });
-
   async function guardar() {
     if (!f.idrol) throw new ApiError("Elegí un rol", 400);
     const comunes = { nombreCompleto: f.nombreCompleto.trim(), telefono: f.telefono.trim() || null, idrol: Number(f.idrol) };
@@ -73,14 +66,20 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
           </Campo>
         </>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo label="Teléfono" ayuda={usuario && usuario.telefono === undefined ? "El sistema todavía no muestra el guardado: escribilo de nuevo o se borra." : undefined}>
-          {(p) => <Input {...p} type="tel" autoComplete="off" {...campo("telefono")} />}
-        </Campo>
-        <Campo label="Rol en esta empresa" requerido ayuda={bloqueaRol ? "No podés cambiarte el rol a vos mismo." : undefined}>
-          {(p) => <Selector {...p} valor={f.idrol} onCambiar={(idrol) => setF({ ...f, idrol })} opciones={opciones} disabled={bloqueaRol} />}
-        </Campo>
+      <Campo label="Teléfono" ayuda={usuario && usuario.telefono === undefined ? "El sistema todavía no muestra el guardado: escribilo de nuevo o se borra." : undefined}>
+        {(p) => <Input {...p} type="tel" autoComplete="off" {...campo("telefono")} />}
+      </Campo>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-semibold text-text-primary">
+          ¿Qué va a poder hacer en {empresaActiva?.nmempresa}? <span className="text-destructive">*</span>
+        </span>
+        <p className="-mt-1 text-xs text-text-secondary">El rol define lo que la persona ve y puede cambiar. Lo podés modificar más adelante.</p>
+        {bloqueaRol && <p className="text-xs text-text-secondary">No podés cambiarte el rol a vos mismo.</p>}
+        <ElegirRol etiqueta="Rol en esta empresa" roles={roles} valor={f.idrol} onCambiar={(idrol) => setF({ ...f, idrol })} actual={usuario?.idrol} disabled={bloqueaRol} />
       </div>
+      {empresaActiva?.modalidad === "TERCERIZADA" && !usuario && (
+        <Aviso>Vetria liquida por esta empresa. Normalmente alcanza con cuentas para quien carga novedades o para consultar.</Aviso>
+      )}
       {!usuario && (
         <>
           <Campo label="Contraseña inicial" requerido ayuda="10 caracteres o más. Pasásela por un canal seguro.">

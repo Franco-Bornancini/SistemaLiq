@@ -1,5 +1,5 @@
 import * as React from "react";
-import { KeyRound, Lock, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
+import { Building2, KeyRound, Lock, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Aviso } from "@/components/ui/aviso";
@@ -15,6 +15,13 @@ import { listarRoles } from "@/features/roles/api";
 import { cambiarEstadoCuenta, listarUsuarios, quitarUsuario, type Usuario } from "./api";
 import { UsuarioModal } from "./UsuarioModal";
 import { ExcepcionesModal } from "./ExcepcionesModal";
+
+// Cómo se muestra cada origen: las cuentas de la empresa se administran acá; las otras dos solo se miran.
+const ORIGENES = {
+  empresa: { etiqueta: "Cuenta de la empresa", tono: "neutro" as const },
+  grupo: { etiqueta: "Cuenta del grupo", tono: "aviso" as const },
+  equipo: { etiqueta: "Equipo de Vetria", tono: "info" as const },
+};
 
 type Abierto = { que: "editar"; usuario: Usuario | null } | { que: "excepciones" | "quitar" | "estado"; usuario: Usuario } | null;
 
@@ -47,6 +54,19 @@ export default function UsuariosPage() {
             {!verRoles && (puede("usuarios.crear") || puede("usuarios.editar")) && (
               <Aviso>Para dar de alta o editar usuarios también necesitás el permiso «Ver roles».</Aviso>
             )}
+            <Aviso tono="info" titulo="Quiénes entran a esta empresa">
+              <span className="flex flex-col gap-1">
+                <span>
+                  <strong>Cuenta de la empresa:</strong> personas de {empresaActiva?.nmempresa}. Las creás y editás desde acá.
+                </span>
+                <span>
+                  <strong>Cuenta del grupo:</strong> administran todas las empresas del grupo. Se manejan desde el grupo, no desde esta empresa.
+                </span>
+                <span>
+                  <strong>Equipo de Vetria:</strong> personal de Vetria que acompaña a la empresa (en una tercerizada liquida; en autogestión solo mira). Cada ingreso queda en la auditoría.
+                </span>
+              </span>
+            </Aviso>
             <Input type="search" className="max-w-sm" placeholder="Buscar por nombre, email o rol" aria-label="Buscar usuarios" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
 
             <div className="card overflow-x-auto">
@@ -55,7 +75,7 @@ export default function UsuariosPage() {
                   <tr>
                     <th>Nombre</th>
                     <th className="max-sm:hidden">Rol</th>
-                    <th className="max-lg:hidden">Origen</th>
+                    <th className="max-md:hidden">Origen</th>
                     <th className="max-sm:hidden">Estado</th>
                     <ThAcciones />
                   </tr>
@@ -67,9 +87,11 @@ export default function UsuariosPage() {
                   {visibles.map((u) => {
                     const soyYo = u.idusuario === yo?.idusuario;
                     const nombre = u.nombreCompleto || u.nmusuario;
-                    const porGrupo = u.origen === "grupo";
+                    const ajena = u.origen !== "empresa";
+                    const origen = ORIGENES[u.origen];
+                    const textoOrigen = u.origen === "grupo" ? `Cuenta del grupo${u.nmgrupo ? ` ${u.nmgrupo}` : ""}` : origen.etiqueta;
                     return (
-                      <tr key={u.idusuario}>
+                      <tr key={u.idusuario} className={ajena ? "bg-header-bg/60" : undefined}>
                         <td>
                           <span className="block text-sm font-semibold text-text-primary">
                             {nombre}
@@ -79,23 +101,35 @@ export default function UsuariosPage() {
                           <span className="mt-1 block text-xs text-text-3 sm:hidden">
                             {u.nmrol}
                           </span>
-                          {porGrupo && <span className="mt-1 block text-xs text-text-secondary lg:hidden">Entra por la cuenta{u.nmgrupo ? ` ${u.nmgrupo}` : ""}: se administra desde la cuenta, no desde la empresa.</span>}
+                          <span className="mt-1 block md:hidden">
+                            <EstadoBadge tono={origen.tono} icono={ajena ? Lock : Building2}>
+                              {textoOrigen}
+                            </EstadoBadge>
+                          </span>
                         </td>
                         <td className="text-sm max-sm:hidden">{u.nmrol}</td>
-                        <td className="max-lg:hidden">
-                          <EstadoBadge tono={porGrupo ? "info" : "neutro"} icono={porGrupo ? Lock : undefined}>
-                            {porGrupo ? "Por la cuenta" : "Empresa"}
+                        <td className="max-md:hidden">
+                          <EstadoBadge tono={origen.tono} icono={ajena ? Lock : Building2}>
+                            {textoOrigen}
                           </EstadoBadge>
-                          {porGrupo && u.nmgrupo && <span className="mt-1 block text-xs text-text-secondary">{u.nmgrupo}</span>}
+                          {ajena && (
+                            <span className="mt-1 block text-xs text-text-secondary">
+                              {u.origen === "grupo" ? "Administra todo el grupo" : "Acompaña a la empresa"}
+                            </span>
+                          )}
                         </td>
                         <td className="max-sm:hidden">
                           <EstadoBadge tono={u.activo ? "ok" : "neutro"}>{u.activo ? "Activa" : "Desactivada"}</EstadoBadge>
                         </td>
                         <CeldaAcciones>
-                          {porGrupo ? (
+                          {ajena ? (
                             <AccionFila
                               icono={Lock}
-                              etiqueta={`${nombre} entra por la cuenta${u.nmgrupo ? ` ${u.nmgrupo}` : ""}: no se edita ni se quita desde la empresa`}
+                              etiqueta={
+                                u.origen === "grupo"
+                                  ? `${nombre} entra por la cuenta del grupo: no se edita ni se quita desde la empresa`
+                                  : `${nombre} es del equipo de Vetria: lo administra el superadmin de Vetria, no la empresa`
+                              }
                               disabled
                             />
                           ) : (

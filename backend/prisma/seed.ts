@@ -173,6 +173,19 @@ const ROLES: Array<{ id: number; nombre: string; ambito: "EMPRESA" | "EQUIPO"; p
   },
   // Colaborador: reservado para el portal del colaborador (ver su recibo y su información; a futuro muro y beneficios).
   { id: 8, nombre: "Colaborador", ambito: "EMPRESA", permisos: ["portal.ver_recibo", "portal.ver_perfil"] },
+  // Contador: mira liquidaciones, recibos y reportes (y puede bajarlos); no carga ni cambia nada.
+  {
+    id: 9,
+    nombre: "Contador",
+    ambito: "EMPRESA",
+    permisos: [
+      "legajos.ver", "legajos.ver_remuneracion",
+      "novedades.ver", "periodos.ver",
+      "liquidaciones.ver", "liquidaciones.exportar",
+      "recibos.ver", "recibos.exportar",
+      "reportes.ver", "reportes.exportar",
+    ],
+  },
 ];
 
 // Roles que ya no existen (baja lógica de la plantilla y de todas sus copias). La migración

@@ -9,8 +9,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCarga } from "@/lib/useCarga";
 import { cn } from "@/lib/utils";
 import { listarUsuarios } from "@/features/usuarios/api";
-import { eliminarRol, listarPermisos, listarRoles, ROL_COLABORADOR, type Rol } from "./api";
+import { Aviso } from "@/components/ui/aviso";
+import { descripcionDeRol, eliminarRol, listarPermisos, listarRoles, ROL_COLABORADOR, type Rol } from "./api";
 import { RolEditor } from "./RolEditor";
+
+// Primera oración de la descripción: en la lista alcanza para distinguir un rol de otro.
+const descripcionCorta = (r: Rol) => descripcionDeRol(r.nmrol, r.permisos).split(". ")[0]!.replace(/\.$/, "") + ".";
 
 type Seleccion = number | "nuevo" | null;
 
@@ -54,6 +58,9 @@ export default function RolesPage() {
                 </Button>
               </AccionPagina>
             )}
+            <Aviso tono="info">
+              Un rol es un conjunto de permisos: define qué puede hacer cada persona. Elegí uno de la lista para ver qué incluye. Si cambiás un rol, podés elegir si el cambio le llega también a quienes ya lo tienen.
+            </Aviso>
             <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
               <nav aria-label="Roles" className="card flex flex-col gap-1 p-2">
                 {roles.map((r) => (
@@ -65,6 +72,7 @@ export default function RolesPage() {
                     className={cn("flex min-h-11 flex-col items-start justify-center rounded-lg px-3 py-2 text-left", activo === r.idrol ? "bg-chip-bg" : "hover:bg-header-bg")}
                   >
                     <span className="text-sm font-semibold text-text-primary">{r.nmrol}</span>
+                    <span className="text-xs text-text-secondary">{descripcionCorta(r)}</span>
                     <span className="text-xs text-text-3">
                       {r.permisos.length === 1 ? "1 permiso" : `${r.permisos.length} permisos`}
                       {r.nmrol === ROL_COLABORADOR && " · para el portal (próximamente)"}

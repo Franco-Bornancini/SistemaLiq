@@ -1,0 +1,214 @@
+# VETRIA: cuentas y roles, explicado simple
+
+Esta guía es para cualquiera de Vetria, sin conocimientos técnicos. Cuenta quién puede entrar al sistema, qué ve y qué puede hacer cada uno, y cómo se crea cada cuenta. Todo lo que dice acá está verificado contra el sistema.
+
+Para el detalle técnico (tablas, rutas) está `modelo-dos-ramas.md`.
+
+---
+
+## 1. La idea en dos minutos
+
+Hay **dos grupos de personas** que usan VETRIA:
+
+1. **El equipo de Vetria**: nosotros. Liquidamos y acompañamos a los clientes.
+2. **Las empresas cliente**: la gente de cada empresa que usa el sistema.
+
+Y cada empresa cliente tiene una **modalidad**, que cambia mucho lo que hacemos nosotros:
+
+| Modalidad | Quién liquida | Qué hace el equipo de Vetria |
+|---|---|---|
+| **Tercerizada** | Vetria | **Opera y liquida** por la empresa |
+| **Autogestión** | La propia empresa | **Solo mira y acompaña** (enseña, explica, ve datos si hubo un problema) |
+
+Otras dos ideas que se repiten en todo el documento:
+
+- **Rol**: un conjunto de permisos con un nombre (por ejemplo «Liquidador»). A cada persona se le da un rol y listo.
+- **Módulo**: una parte del sistema que se contrata o se habilita (Liquidación, Importación, Presentismo, Reportes…). **Los habilita Vetria** al dar de alta la empresa. Si una empresa no tiene un módulo, nadie de esa empresa puede usar lo que depende de él, ni siquiera el administrador.
+
+---
+
+## 2. Las cuentas del equipo de Vetria
+
+### 2.1 Superadmin
+
+Es el dueño de Vetria (hay uno o dos). **Ve todo y puede todo**, sin límites de cartera ni de módulos.
+
+Solo el superadmin puede:
+
+- Armar el equipo: crear las cuentas de los miembros y asignarles empresas y módulos (ver 2.2).
+- Dar de baja o suspender una empresa.
+- Activar o desactivar módulos de una empresa que ya existe.
+- Activar o desactivar la cuenta de cualquier persona (afecta a todas sus empresas).
+- Sumar a una empresa una cuenta que ya existe en otra.
+
+No hace falta sumarlo al equipo: el sistema no lo permite porque ya ve todo.
+
+### 2.2 Miembro del equipo
+
+Es la persona de Vetria que liquida o acompaña clientes. **No ve todas las empresas**: solo las que el superadmin le asigna. Eso se llama su **cartera**.
+
+El superadmin le define tres cosas desde la pantalla **Equipo**:
+
+1. **Su cartera**: qué grupos y qué empresas atiende.
+   - Si marca un **grupo**, el miembro atiende todas las empresas de ese grupo, **también las que se creen después**.
+   - Si marca **una empresa suelta**, atiende solo esa.
+2. **Sus módulos**: qué partes del sistema ve. En cada empresa ve solo lo que cruza entre lo que tiene él y lo que tiene habilitado esa empresa.
+3. **Qué puede dar de alta**: si puede crear y editar empresas (dentro de los grupos que atiende) y/o crear y editar grupos (el grupo que cree queda en su cartera). Suspender, dar de baja y activar módulos nunca: eso es del superadmin.
+
+**Ejemplo.** Lucía es del equipo. Su cartera es el grupo «Estudio Norte» (todas sus empresas) y la empresa suelta «Comercio Sur». Sus módulos son Liquidación y Reportes. En «Comercio Sur», aunque la empresa tenga Importación, Lucía no la ve porque no se la dieron. Si el superadmin crea una empresa nueva dentro de «Estudio Norte», Lucía la ve sola, sin que nadie se lo asigne.
+
+#### Qué puede hacer según la modalidad de la empresa
+
+| | Empresa **tercerizada** | Empresa en **autogestión** |
+|---|---|---|
+| Qué hace | **Opera y liquida**: carga legajos y novedades, importa, abre y cierra períodos, calcula y cierra liquidaciones, genera recibos y reportes | **Solo mira**: ve legajos, novedades, períodos, liquidaciones, reportes y las cuentas de la empresa |
+| Crear cuentas de la empresa | Sí, pero solo con roles que no den más de lo que él mismo tiene (Liquidador, Operador de novedades, Consulta, Contador). El administrador de la empresa lo crea el superadmin | No |
+| Reabrir períodos y liquidaciones, anular liquidaciones | Sí | No |
+| Ver recibos (PDF) | Sí | **No** |
+| Ver la auditoría de la empresa | Sí | **No** |
+| Ver CBU, documentos del legajo o exportar | Datos bancarios y documentos sí, exportar sí | **No** (nada de CBU, documentos ni exportaciones) |
+| Ver cuánto cobra cada persona | Sí | Sí |
+
+Lo que el miembro nunca puede (en ninguna modalidad): crear o editar roles, quitar usuarios de una empresa, ni tocar convenios, conceptos, fórmulas o parámetros legales (esos son del administrador de la empresa).
+
+#### Sus ingresos quedan registrados
+
+Cada vez que alguien del equipo (o el superadmin) entra a una empresa que no es suya, el sistema lo anota en la **auditoría de esa empresa** como «Acceso del equipo de Vetria»: quién, cuándo, desde qué conexión, la modalidad y si entró como superadmin o por su cartera. Se registra **una vez por hora** por persona y empresa, para no llenar el registro. Quien tenga permiso de ver la auditoría en la empresa lo puede consultar con el botón «Accesos del equipo de Vetria».
+
+Además, en la pantalla **Usuarios** de la empresa se ve quién del equipo de Vetria tiene a esa empresa en su cartera.
+
+---
+
+## 3. Las cuentas de una empresa cliente
+
+Las crea la propia empresa (su administrador), siempre dentro de lo que Vetria habilitó. Cada empresa tiene **su propia copia** de los roles: puede cambiarlos o crear otros sin afectar a las demás empresas.
+
+### 3.1 Los roles que trae cada empresa
+
+| Rol | Para quién es | Qué puede hacer | Qué no puede |
+|---|---|---|---|
+| **Administrador de empresa** | Quien manda en el sistema dentro de la empresa | Todo lo de la empresa: crear cuentas y roles, armar convenios, conceptos y fórmulas, parámetros legales y catálogos, cargar novedades, liquidar, ver auditoría | Dar de alta o baja empresas y grupos, y habilitar módulos (eso es de Vetria) |
+| **Liquidador** | Quien hace la liquidación | Cargar y editar legajos (incluidos CBU y remuneración), cargar, aprobar y eliminar novedades, importar desde Excel, abrir y cerrar períodos, calcular y cerrar liquidaciones, generar recibos y reportes, exportar | Armar fórmulas o convenios (solo los ve), manejar cuentas y roles, reabrir períodos y liquidaciones, anular liquidaciones, ver la auditoría |
+| **Contador** | El contador o el estudio contable externo | **Solo mirar** liquidaciones, recibos y reportes (y descargarlos), ver cuánto cobra cada persona, ver legajos, novedades y períodos | Cargar o cambiar cualquier dato. Tampoco ve CBU ni documentos |
+| **Operador de novedades** | Quien carga lo del mes | Cargar, editar y borrar novedades (faltas, horas extra, licencias), importarlas desde Excel; ve legajos y períodos | Aprobar novedades, liquidar, ver sueldos |
+| **Consulta** | Quien solo necesita mirar | Ver legajos, novedades, períodos, liquidaciones, recibos y reportes | Cambiar nada |
+| **Colaborador** | Cada persona que trabaja en la empresa | Ver su propio recibo y su propia información | **Todavía no tiene pantallas**: está reservado para el futuro portal del colaborador. Se puede asignar, pero hoy no cambia lo que la persona ve |
+
+Dos aclaraciones útiles:
+
+- **Quién arma las fórmulas.** Crear o editar conceptos y fórmulas es del **Administrador de empresa**. Si una empresa quiere que otra persona (por ejemplo su liquidador) también lo haga, el administrador crea un rol propio con ese permiso. No hay que programar nada: se tildan los permisos en la pantalla **Roles y permisos**.
+- **Los módulos mandan.** Los permisos de liquidaciones y recibos necesitan el módulo Liquidación; los de importaciones, el módulo Importación; los de reportes, Reportes; los de novedades, Presentismo o Importación; los de períodos, alguno de Presentismo, Importación o Liquidación. Si la empresa no tiene el módulo, ese permiso aparece apagado y no se puede dar.
+
+### 3.2 Quién puede crear qué cuentas
+
+- Crear cuentas y asignar roles lo hace quien tenga los permisos de **usuarios** y de **ver roles**. Por defecto, el **Administrador de empresa** (y el superadmin; el equipo de Vetria solo en empresas tercerizadas).
+- **Nadie puede dar más de lo que tiene.** Si el rol que querés asignar incluye un permiso que vos no tenés, el sistema no te deja. Por eso un Liquidador no podría crear administradores aunque tuviera permiso de crear cuentas.
+- **Nadie puede quitarse a sí mismo de la empresa**, y quien no es superadmin tampoco puede cambiarse el rol a sí mismo.
+- Las **excepciones** (permitir o negar un permiso puntual a una persona, por encima de su rol) las maneja quien puede editar usuarios. «Negar» siempre gana sobre el rol, y «permitir» solo se puede dar si uno mismo lo tiene.
+- Al **quitar** a alguien de la empresa, solo se le saca el acceso a esa empresa: su cuenta y sus otras empresas siguen igual.
+- **Activar o desactivar la cuenta** completa de una persona (todas sus empresas) es solo del superadmin.
+- Cuando se cambia un rol, el administrador elige si el cambio llega también a quienes ya lo tienen, o solo a quien lo reciba de ahora en más.
+
+---
+
+## 4. Qué cuentas tiene cada tipo de empresa
+
+### 4.1 Empresa tercerizada (Vetria liquida)
+
+Casi no necesita cuentas operativas, porque liquidamos nosotros. Lo normal es:
+
+- **Una cuenta de administrador de empresa** (la crea el superadmin), para que alguien del cliente pueda ver y, si hace falta, gestionar sus accesos.
+- A lo sumo, **quien carga novedades** (rol Operador de novedades) si el cliente prefiere mandarlas él mismo, y/o **quien consulta** (rol Consulta) para mirar liquidaciones y recibos.
+
+El sistema no impide crear más cuentas (la modalidad solo limita al equipo de Vetria, no a la empresa), pero si el cliente necesitara liquidador propio, lo natural es pasarlo a autogestión.
+
+### 4.2 Empresa en autogestión (la empresa usa el sistema)
+
+La empresa **arma su propio equipo**. Un ejemplo típico:
+
+| Persona | Rol |
+|---|---|
+| Gerente de administración | Administrador de empresa (arma convenios, conceptos y fórmulas, crea las demás cuentas) |
+| Analista de sueldos | Liquidador |
+| Contador externo | Contador |
+| Asistente de RRHH que carga licencias y horas extra | Operador de novedades |
+| Dueño o gerente que solo quiere mirar | Consulta |
+
+Vetria acompaña con cuentas del equipo, que **solo miran** (ver 2.2).
+
+---
+
+## 5. Tabla: quién puede hacer qué
+
+✔ = puede · — = no puede. Los cuatro de la derecha son las cuentas de una empresa.
+
+| Acción | Superadmin | Equipo (tercerizada) | Equipo (autogestión) | Administrador | Liquidador | Contador | Operador de novedades | Consulta |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Ver todas las empresas | ✔ | solo su cartera | solo su cartera | su empresa | su empresa | su empresa | su empresa | su empresa |
+| Armar el equipo de Vetria | ✔ | — | — | — | — | — | — | — |
+| Dar de alta empresas | ✔ | si se lo permitieron | si se lo permitieron | — | — | — | — | — |
+| Habilitar módulos de una empresa | ✔ | — | — | — | — | — | — | — |
+| Crear cuentas de la empresa | ✔ | ✔ (roles que no den de más) | — | ✔ | — | — | — | — |
+| Crear y editar roles | ✔ | — | — | ✔ | — | — | — | — |
+| Ver la auditoría | ✔ | ✔ | — | ✔ | — | — | — | — |
+| Armar convenios, conceptos y fórmulas | ✔ | — | — | ✔ | — | — | — | — |
+| Cargar y editar legajos | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
+| Ver CBU y datos bancarios | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
+| Cargar novedades | ✔ | ✔ | — | ✔ | ✔ | — | ✔ | — |
+| Aprobar novedades | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
+| Importar desde Excel | ✔ | ✔ | — | ✔ | ✔ | — | ✔ | — |
+| Abrir y cerrar períodos | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
+| Calcular y cerrar liquidaciones | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
+| Reabrir períodos y liquidaciones, anular | ✔ | ✔ | — | ✔ | — | — | — | — |
+| Ver liquidaciones | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ |
+| Ver recibos (PDF) | ✔ | ✔ | — | ✔ | ✔ | ✔ | — | ✔ |
+| Ver reportes | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ |
+| Descargar (exportar) liquidaciones, recibos y reportes | ✔ | ✔ | — | ✔ | ✔ | ✔ | — | — |
+| Ver el sueldo de cada persona en su legajo | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | — |
+
+Las columnas del equipo valen siempre dentro de sus módulos y su cartera. El Colaborador no figura porque todavía no tiene pantallas.
+
+Los permisos del Administrador y del Equipo en tercerizada dependen además de los módulos que tenga la empresa.
+
+---
+
+## 6. Cómo se crea una cuenta, paso a paso
+
+### 6.1 Cuenta del equipo de Vetria (solo el superadmin)
+
+1. Entrá con la cuenta de superadmin y abrí **Equipo** en el menú.
+2. Tocá **Nuevo miembro**.
+3. Completá nombre, usuario, email (el DNI y el teléfono son opcionales) y una **contraseña inicial** de 10 caracteres o más.
+4. Marcá **qué módulos puede ver**.
+5. Marcá **qué empresas atiende**: un grupo entero, o empresas sueltas.
+6. Si corresponde, prendé **qué puede dar de alta** (empresas y/o grupos).
+7. Tocá **Crear miembro**. Pasale la contraseña inicial por un canal seguro.
+
+Para cambiar algo después, **Editar** en la fila del miembro: lo que marques reemplaza lo anterior. **Sacar del equipo** le quita la cartera y los módulos, pero no borra su cuenta.
+
+Si el email ya tiene cuenta en el sistema, no se crea una nueva: esa persona se suma al equipo y conserva su contraseña.
+
+### 6.2 Cuenta de una empresa cliente
+
+La persona que crea la cuenta tiene que estar **dentro de esa empresa** (empresa activa en la barra superior).
+
+1. Abrí **Usuarios** en el menú.
+2. Tocá **Nuevo usuario**.
+3. Completá nombre, usuario, email (DNI y teléfono opcionales) y una contraseña inicial de 10 caracteres o más.
+4. **Elegí el rol** de la lista. Cada uno muestra en palabras simples qué puede hacer. Los que incluyen permisos que vos no tenés aparecen apagados, y si un rol lleva cosas de un módulo que la empresa no tiene, te lo avisa.
+5. Tocá **Crear usuario**. Pasale la contraseña por un canal seguro.
+
+Después podés cambiarle el rol con el lápiz, ajustar permisos puntuales con la llave (excepciones) o quitarlo de la empresa.
+
+Si necesitás un rol que no existe (por ejemplo, un Liquidador que además arme fórmulas), primero creálo en **Roles y permisos** con **Nuevo rol**, tildando lo que corresponda, y después asignalo.
+
+---
+
+## 7. Qué se puede probar y con qué cuenta
+
+| Quiero ver… | Entrá con |
+|---|---|
+| El armado del equipo y las carteras | `superadmin.local` (pantalla Equipo) |
+| Lo que ve un miembro del equipo en tercerizada y en autogestión | `equipo.vetria` |
+| Una administración de empresa: usuarios, roles, módulos apagados | `admin.estudio` y `admin.comercio` |
+| Un liquidador | `liquidador.norte` |

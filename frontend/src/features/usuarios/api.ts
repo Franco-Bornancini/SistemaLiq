@@ -8,8 +8,11 @@ export interface Usuario {
   activo: boolean;
   idrol: number;
   nmrol: string;
-  /** 'empresa': membresía directa; 'grupo': entra por su cuenta (rol de plantilla, no se toca desde la empresa). */
-  origen: "empresa" | "grupo";
+  /**
+   * 'empresa': cuenta de la empresa (se administra acá); 'grupo': administra todas las empresas del grupo;
+   * 'equipo': personal de Vetria con esta empresa en su cartera. Los dos últimos no se tocan desde la empresa.
+   */
+  origen: "empresa" | "grupo" | "equipo";
   /** Solo si viene por grupo. */
   nmgrupo?: string | null;
   /** GET /usuarios todavía no lo devuelve (ver docs/frontend.md, pendientes del backend). */

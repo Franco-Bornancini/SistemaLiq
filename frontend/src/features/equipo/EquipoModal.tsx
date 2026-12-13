@@ -58,7 +58,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
   return (
     <FormModal
       titulo={miembro ? "Editar miembro del equipo" : "Nuevo miembro del equipo"}
-      descripcion={miembro ? (miembro.nombreCompleto ?? miembro.nmusuario) + " · " + miembro.email : "Se crea su cuenta y ve solo lo que le asignes acá."}
+      descripcion={miembro ? (miembro.nombreCompleto ?? miembro.nmusuario) + " · " + miembro.email : "Se crea su cuenta. Va a ver solo las empresas y los módulos que le asignes acá."}
       textoGuardar={miembro ? "Guardar" : "Crear miembro"}
       onGuardar={guardar}
       onCerrar={onCerrar}
@@ -84,15 +84,15 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
           <Campo label="Contraseña inicial" requerido ayuda="10 caracteres o más. Pasásela por un canal seguro.">
             {(p) => <Input {...p} type="password" required minLength={10} autoComplete="new-password" {...campo("password")} />}
           </Campo>
-          <Aviso>Si el email ya es de un usuario que no es del equipo, esa cuenta se suma al equipo y conserva su contraseña.</Aviso>
+          <Aviso>Si ese email ya tiene cuenta, no se crea otra: esa persona se suma al equipo y conserva su contraseña.</Aviso>
         </>
       )}
 
-      <Seccion titulo="Módulos" ayuda="Lo que ve en cada empresa de su cartera: nunca más que lo que la empresa tenga habilitado.">
+      <Seccion titulo="Qué módulos puede ver" ayuda="Es lo que ve en cada empresa que atiende, y nunca más que lo que esa empresa tenga habilitado. En una empresa tercerizada también opera; en una de autogestión solo mira.">
         <SelectorModulos modulos={modulos} valor={codigos} onCambiar={setCodigos} />
       </Seccion>
 
-      <Seccion titulo="Cartera" ayuda="Un grupo cubre todas sus empresas, también las que se creen después. Las empresas sueltas son para dar acceso a una sola.">
+      <Seccion titulo="Empresas que atiende (su cartera)" ayuda="Marcá un grupo para darle todas sus empresas, también las que se creen después. Si solo le toca una, dejá el grupo sin marcar y elegí esa empresa.">
         <div className="flex flex-col rounded-xl border border-border-soft px-3 py-1">
           {grupos.length === 0 && <p className="py-3 text-sm text-text-secondary">Todavía no hay grupos.</p>}
           {grupos.map((g) => {
@@ -116,17 +116,17 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
             );
           })}
         </div>
-        {sinCartera && <Aviso tono="aviso">Sin cartera no ve ninguna empresa.</Aviso>}
+        {sinCartera && <Aviso tono="aviso">Si no marcás nada, no va a ver ninguna empresa.</Aviso>}
       </Seccion>
 
-      <Seccion titulo="Altas" ayuda="Solo dentro de su cartera y con los módulos que tiene. Suspender, dar de baja y activar módulos siguen siendo del superadmin.">
+      <Seccion titulo="Qué puede dar de alta" ayuda="Solo dentro de las empresas que atiende y con los módulos que tiene. Suspender, dar de baja y activar módulos de una empresa los hace solo el superadmin.">
         <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
           <Switch size="lg" checked={gestionaEmpresas} onCheckedChange={setGestionaEmpresas} />
-          Puede crear y editar empresas (dentro de los grupos de su cartera)
+          Puede crear y editar empresas (dentro de los grupos que atiende)
         </label>
         <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
           <Switch size="lg" checked={gestionaGrupos} onCheckedChange={setGestionaGrupos} />
-          Puede crear y editar grupos (el que cree entra en su cartera)
+          Puede crear y editar grupos (el grupo que cree queda en sus empresas)
         </label>
       </Seccion>
     </FormModal>
