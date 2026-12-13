@@ -14,7 +14,10 @@ import { useCarga } from "@/lib/useCarga";
 import { valorLegible } from "@/features/convenios/valores";
 import { VigenciaBadge } from "@/features/convenios/vigencia";
 import { textoRango } from "@/features/convenios/vigencias";
-import { MODOS_REDONDEO, TIPOS_CONCEPTO, eliminarConcepto, eliminarVersion, obtenerConcepto, type ConceptoDetalle, type VersionConcepto } from "./api";
+import { MODOS_REDONDEO, TIPOS_CONCEPTO, eliminarConcepto, eliminarSobrescritura, eliminarVersion, listarConceptos, obtenerConcepto, type ConceptoDetalle, type Sobrescritura, type VersionConcepto } from "./api";
+import { SobrescrituraModal } from "./SobrescrituraModal";
+import { explicarFormula } from "./lenguaje";
+import { estadoVigencia } from "@/features/convenios/vigencias";
 import { BadgeAlcance } from "./BadgeAlcance";
 import { ConceptoModal } from "./ConceptoModal";
 import { VersionModal } from "./VersionModal";
@@ -31,17 +34,18 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-function Formula({ etiqueta, texto }: { etiqueta: string; texto: string | null }) {
+function Formula({ etiqueta, texto, lectura }: { etiqueta: string; texto: string | null; lectura?: string | null }) {
   if (!texto) return null;
   return (
     <div className="flex flex-col gap-1">
       <p className="text-xs font-semibold text-text-secondary">{etiqueta}</p>
       <pre className="overflow-x-auto rounded-lg bg-header-bg px-3 py-2.5 font-mono text-sm break-words whitespace-pre-wrap text-text-primary">{texto}</pre>
+      {lectura && <p className="text-sm text-text-secondary">Se lee: {lectura}</p>}
     </div>
   );
 }
 
-function TarjetaVersion({ v, puedeEditar, puedeEliminar, onEditar, onBaja }: { v: VersionConcepto; puedeEditar: boolean; puedeEliminar: boolean; onEditar: () => void; onBaja: () => void }) {
+function TarjetaVersion({ v, lectura, puedeEditar, puedeEliminar, onEditar, onBaja }: { v: VersionConcepto; lectura: (f: string | null) => string | null; puedeEditar: boolean; puedeEliminar: boolean; onEditar: () => void; onBaja: () => void }) {
   return (
     <article className="card flex flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -58,9 +62,9 @@ function TarjetaVersion({ v, puedeEditar, puedeEliminar, onEditar, onBaja }: { v
           </span>
         </div>
       </div>
-      <Formula etiqueta="Fórmula" texto={v.formula} />
-      <Formula etiqueta="Condición" texto={v.condicion} />
-      <Formula etiqueta="Cantidad" texto={v.formulaCantidad} />
+      <Formula etiqueta="Fórmula" texto={v.formula} lectura={lectura(v.formula)} />
+      <Formula etiqueta="Condición (solo se liquida si…)" texto={v.condicion} lectura={lectura(v.condicion)} />
+      <Formula etiqueta="Cantidad" texto={v.formulaCantidad} lectura={lectura(v.formulaCantidad)} />
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato etiqueta="Bases en las que suma">
           {v.bases.length ? v.bases.map((b) => `${b.signo === -1 ? "− " : ""}${b.base}`).join(", ") : null}
@@ -87,11 +91,18 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
   const puedeEditar = propio && puede("conceptos.editar");
   const puedeEliminar = propio && puede("conceptos.eliminar");
   const [pestania, setPestania] = React.useState<Pestania>("versiones");
-  const [modal, setModal] = React.useState<"editar" | "eliminar" | { version: VersionConcepto | null } | { baja: VersionConcepto } | null>(null);
+  const [modal, setModal] = React.useState<"editar" | "eliminar" | { version: VersionConcepto | null } | { baja: VersionConcepto } | { sobre: Sobrescritura | null } | { bajaSobre: Sobrescritura } | null>(null);
   const [avisos, setAvisos] = React.useState<string[]>([]);
   const cerrar = () => setModal(null);
   const nuevaDesde = c.versiones[0] ?? null;
   const nombres = useNombresConvenio();
+  const conceptos = useCarga(listarConceptos);
+  const nombresConcepto = React.useMemo(() => new Map((conceptos.datos ?? []).map((x) => [x.codigo, x.nmconcepto])), [conceptos.datos]);
+  const lectura = (f: string | null) => (f ? explicarFormula(f, nombresConcepto) : null);
+  const versionVigente = c.versiones.find((v) => estadoVigencia(v.vigenteDesde, v.vigenteHasta) === "vigente") ?? c.versiones[0] ?? null;
+  const ultimaSobre = [...c.sobrescrituras].sort((a, b) => b.vigenteDesde.localeCompare(a.vigenteDesde))[0] ?? null;
+  // La empresa personaliza cualquier concepto que ve; en solo lectura o sin permiso, no.
+  const puedePersonalizar = puede("conceptos.editar");
   const nombreConvenio = c.idconvenio ? nombres.get(c.idconvenio) : undefined;
 
   return (
@@ -162,7 +173,7 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
           </div>
           {c.versiones.length === 0 && <Aviso tono="aviso">Este concepto todavía no tiene versiones: no se liquida hasta cargar la primera con su fórmula.</Aviso>}
           {c.versiones.map((v) => (
-            <TarjetaVersion key={v.idconceptoversion} v={v} puedeEditar={puedeEditar} puedeEliminar={puedeEliminar} onEditar={() => setModal({ version: v })} onBaja={() => setModal({ baja: v })} />
+            <TarjetaVersion key={v.idconceptoversion} v={v} lectura={lectura} puedeEditar={puedeEditar} puedeEliminar={puedeEliminar} onEditar={() => setModal({ version: v })} onBaja={() => setModal({ baja: v })} />
           ))}
         </div>
       )}
@@ -200,7 +211,18 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
 
       {pestania === "sobrescrituras" && (
         <div role="tabpanel" aria-labelledby="tab-sobrescrituras" className="flex flex-col gap-3">
-          <p className="max-w-2xl text-sm text-text-secondary">Cambios que tu empresa le hace a este concepto: desactivarlo, otra fórmula u otro texto, o parámetros propios (pisan los del convenio).</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-2xl text-sm text-text-secondary">
+              Cambios que tu empresa le hace a este concepto sin tocar el original: dejar de liquidarlo, usar otra fórmula u otro texto en el recibo, o cargar los parámetros que la fórmula necesita (param.&lt;nombre&gt;).
+            </p>
+            {puedePersonalizar ? (
+              <Button type="button" onClick={() => setModal({ sobre: null })}>
+                <Plus className="size-4" aria-hidden="true" /> Nueva personalización
+              </Button>
+            ) : (
+              <p className="text-xs text-text-3">Tu usuario no puede personalizar conceptos.</p>
+            )}
+          </div>
           {c.sobrescrituras.length === 0 ? (
             <Aviso tono="info">Tu empresa no personalizó este concepto.</Aviso>
           ) : (
@@ -211,10 +233,16 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
                   <div className="flex items-center gap-2">
                     {!s.activo && <EstadoBadge tono="mal">Desactivado</EstadoBadge>}
                     <VigenciaBadge desde={s.vigenteDesde} hasta={s.vigenteHasta} />
+                    {puedePersonalizar && (
+                      <span className="flex">
+                        <AccionFila icono={Pencil} etiqueta={`Corregir el tramo desde ${formatearFecha(s.vigenteDesde)}`} onClick={() => setModal({ sobre: s })} />
+                        <AccionFila icono={Trash2} tono="peligro" etiqueta={`Dar de baja el tramo desde ${formatearFecha(s.vigenteDesde)}`} onClick={() => setModal({ bajaSobre: s })} />
+                      </span>
+                    )}
                   </div>
                 </div>
                 {s.descripcion && <p className="text-sm">Texto en el recibo: {s.descripcion}</p>}
-                <Formula etiqueta="Fórmula propia" texto={s.formula} />
+                <Formula etiqueta="Fórmula propia" texto={s.formula} lectura={lectura(s.formula)} />
                 {s.parametros.length > 0 && (
                   <ul className="text-sm">
                     {s.parametros.map((p) => (
@@ -253,6 +281,32 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
             setAvisos(adv);
             recargar();
           }}
+        />
+      )}
+      {modal && typeof modal === "object" && "sobre" in modal && (
+        <SobrescrituraModal
+          concepto={c}
+          sobrescritura={modal.sobre}
+          base={ultimaSobre}
+          versionVigente={versionVigente}
+          nombres={nombresConcepto}
+          onCerrar={cerrar}
+          onGuardado={(adv) => {
+            setAvisos(adv);
+            recargar();
+          }}
+        />
+      )}
+      {modal && typeof modal === "object" && "bajaSobre" in modal && (
+        <ConfirmarModal
+          titulo="Dar de baja la personalización"
+          descripcion={`Se da de baja el tramo ${textoRango(modal.bajaSobre.vigenteDesde, modal.bajaSobre.vigenteHasta)}. En esas fechas vuelve a regir el concepto original.`}
+          textoConfirmar="Dar de baja"
+          onConfirmar={async () => {
+            await eliminarSobrescritura(c.idconcepto, modal.bajaSobre.idempresaconcepto);
+            recargar();
+          }}
+          onCerrar={cerrar}
         />
       )}
       {modal && typeof modal === "object" && "baja" in modal && (

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { BookOpen, CheckCircle2, Loader2 } from "lucide-react";
+import { BookOpen, CheckCircle2 } from "lucide-react";
 import { Aviso } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -29,6 +29,8 @@ import {
 } from "./api";
 import { AyudaFormulas } from "./AyudaFormulas";
 import { detectarCiclo } from "./ciclos";
+import { PanelValidacion } from "./PanelValidacion";
+import { explicarError, explicarFormula, type Ejemplo } from "./lenguaje";
 
 type CampoFormula = "formula" | "condicion" | "formulaCantidad";
 const ETIQUETA_CAMPO: Record<string, string> = { formula: "Fórmula", condicion: "Condición", formulaCantidad: "Cantidad" };
@@ -128,6 +130,13 @@ export function VersionModal({
     });
   }
 
+  function usarEjemplo(e: Ejemplo) {
+    setF((x) => ({ ...x, tipo: e.tipo, formula: e.formula, condicion: e.condicion ?? "", formulaCantidad: e.formulaCantidad ?? "", imprime: imprimeTocado ? x.imprime : e.tipo !== "CONTRIBUCION" }));
+  }
+
+  const nombres = React.useMemo(() => new Map((existentes.datos ?? []).map((c) => [c.codigo, c.nmconcepto])), [existentes.datos]);
+  const lectura = f.formula.trim() ? explicarFormula(f.formula, nombres) : "";
+
   const ciclo = React.useMemo(
     () => (existentes.datos ? detectarCiclo(concepto, [f.formula, f.condicion, f.formulaCantidad], existentes.datos) : null),
     [existentes.datos, concepto, f.formula, f.condicion, f.formulaCantidad]
@@ -138,7 +147,7 @@ export function VersionModal({
   function campoFormula(campo: CampoFormula, label: string, ayudaTexto: string, requerido = false, filas = 3) {
     const errores = erroresDe(campo);
     return (
-      <Campo label={label} requerido={requerido} ayuda={ayudaTexto} error={errores.length ? errores.map((e) => e.mensaje).join(" · ") : undefined}>
+      <Campo label={label} requerido={requerido} ayuda={ayudaTexto} error={errores.length ? errores.map((e) => explicarError(e.mensaje)).join(" · ") : undefined}>
         {(p) => (
           <textarea
             {...p}
@@ -224,51 +233,26 @@ export function VersionModal({
             <BookOpen className="size-4" aria-hidden="true" /> {ayudaAbierta ? "Ocultar ayuda" : "Ayuda: variables y funciones"}
           </Button>
         </div>
-        {ayudaAbierta && <AyudaFormulas onInsertar={insertar} />}
+        {ayudaAbierta && <AyudaFormulas onInsertar={insertar} onEjemplo={usarEjemplo} />}
         {ayudaAbierta && <p className="-mt-2 text-xs text-text-3">Tocá un elemento para insertarlo en «{ETIQUETA_CAMPO[activo]}».</p>}
         {campoFormula("formula", "Fórmula", "Importe del concepto. Por ejemplo: c0010 * param.porcentaje_antiguedad * anios_antiguedad", true, 3)}
         {campoFormula("condicion", "Condición (opcional)", "Si no da verdadero, el concepto no se liquida. Por ejemplo: ausencias_injustificadas == 0", false, 2)}
         {campoFormula("formulaCantidad", "Cantidad (opcional)", "Si el concepto muestra cantidad (horas, días), se calcula acá y la fórmula la usa como «cantidad».", false, 2)}
 
+        {lectura && (
+          <p className="rounded-lg bg-tint px-3 py-2 text-sm text-text-secondary">
+            <span className="font-semibold text-text-primary">Se lee: </span>
+            {f.condicion.trim() && <>si {explicarFormula(f.condicion, nombres)}, </>}
+            {lectura}
+          </p>
+        )}
         <div aria-live="polite" className="flex flex-col gap-2">
-          {validando && (
-            <p className="flex items-center gap-2 text-sm text-text-secondary">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Validando…
-            </p>
-          )}
-          {!validando && falloValidar && <Aviso tono="aviso">{falloValidar}</Aviso>}
-          {!validando && resultado?.valida && (
-            <Aviso tono="ok" titulo="Las fórmulas son válidas">
-              {resultado.variables.length > 0 ? (
-                <>
-                  Usan: <code className="text-xs break-words">{resultado.variables.join(", ")}</code>
-                </>
-              ) : (
-                "No usan variables."
-              )}
-            </Aviso>
-          )}
-          {!validando && resultado && !resultado.valida && (
-            <Aviso tono="mal" titulo="Hay errores en las fórmulas">
-              <ul className="list-disc pl-4">
-                {resultado.errores.map((e, i) => (
-                  <li key={i}>
-                    <strong>{ETIQUETA_CAMPO[e.campo] ?? e.campo}:</strong> {e.mensaje}
-                  </li>
-                ))}
-              </ul>
-            </Aviso>
-          )}
+          <PanelValidacion validando={validando} resultado={resultado} fallo={falloValidar} />
           {ciclo && (
             <Aviso tono="aviso" titulo="Ciclo entre conceptos">
               Con esta fórmula, {ciclo.map((c) => `c${c}`).join(" → ")}: cada concepto necesita al otro y no se puede calcular. El sistema todavía lo guarda sin avisar, pero la liquidación de los legajos que lo usen va a dar error «Ciclo de dependencias».
             </Aviso>
           )}
-          {!validando && resultado?.advertencias.map((a, i) => (
-            <Aviso key={i} tono="aviso">
-              {a}
-            </Aviso>
-          ))}
           <div>
             <Button type="button" variant="secondary" size="sm" onClick={validar} disabled={validando || (!f.formula.trim() && !f.condicion.trim() && !f.formulaCantidad.trim())}>
               <CheckCircle2 className="size-4" aria-hidden="true" /> Validar ahora

@@ -3,12 +3,14 @@ import { Aviso } from "@/components/ui/aviso";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useCarga } from "@/lib/useCarga";
+import { Button } from "@/components/ui/button";
 import { ayudaFormulas, type AyudaFormulas as Ayuda } from "./api";
+import { EJEMPLOS, explicarFormula, type Ejemplo } from "./lenguaje";
 
 // Ayuda del editor de fórmulas: lo que se puede escribir (docs/motor.md). Cada elemento es un botón
 // que lo inserta en el campo donde está el cursor.
 
-type Seccion = "funciones" | "variables" | "bases" | "conceptos" | "operadores";
+type Seccion = "ejemplos" | "funciones" | "variables" | "bases" | "conceptos" | "operadores";
 
 const DESCRIPCION_FUNCION: Record<string, { firma: string; texto: string }> = {
   redondear: { firma: "redondear(x, n)", texto: "Redondea x a n decimales (n entero de 0 a 10)." },
@@ -61,9 +63,9 @@ function Item({ texto, detalle, onInsertar, insertar }: { texto: string; detalle
   );
 }
 
-export function AyudaFormulas({ onInsertar }: { onInsertar: (texto: string) => void }) {
+export function AyudaFormulas({ onInsertar, onEjemplo }: { onInsertar: (texto: string) => void; onEjemplo?: (e: Ejemplo) => void }) {
   const carga = useCarga(ayudaFormulas);
-  const [seccion, setSeccion] = React.useState<Seccion>("funciones");
+  const [seccion, setSeccion] = React.useState<Seccion>(onEjemplo ? "ejemplos" : "funciones");
   const [q, setQ] = React.useState("");
   const t = q.trim().toLowerCase();
   const coincide = (...campos: (string | null | undefined)[]) => !t || campos.some((c) => c?.toLowerCase().includes(t));
@@ -78,6 +80,7 @@ export function AyudaFormulas({ onInsertar }: { onInsertar: (texto: string) => v
         activa={seccion}
         onCambiar={setSeccion}
         pestanias={[
+          ...(onEjemplo ? [{ id: "ejemplos" as const, label: "Ejemplos" }] : []),
           { id: "funciones", label: "Funciones" },
           { id: "variables", label: "Variables" },
           { id: "bases", label: "Bases" },
@@ -92,6 +95,24 @@ export function AyudaFormulas({ onInsertar }: { onInsertar: (texto: string) => v
         <p className="text-sm text-text-secondary">Cargando la ayuda…</p>
       ) : (
         <ul className="max-h-60 overflow-y-auto" role="tabpanel" aria-labelledby={`tab-${seccion}`}>
+          {seccion === "ejemplos" &&
+            onEjemplo &&
+            EJEMPLOS.map((e) => (
+              <li key={e.titulo} className="flex flex-col gap-1 border-b border-border-soft px-2 py-2 last:border-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-text-primary">{e.titulo}</p>
+                    <p className="text-xs text-text-secondary">{e.texto}</p>
+                  </div>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => onEjemplo(e)}>
+                    Usar
+                  </Button>
+                </div>
+                <code className="text-xs break-all text-brand-navy">{e.formula}</code>
+                <p className="text-xs text-text-3">Se lee: {explicarFormula(e.formula, new Map())}</p>
+                {e.nota && <p className="text-xs text-warn">{e.nota}</p>}
+              </li>
+            ))}
           {seccion === "funciones" &&
             a.funciones.map((f) => {
               const d = DESCRIPCION_FUNCION[f.nombre];

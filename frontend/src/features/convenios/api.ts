@@ -107,3 +107,15 @@ export const editarEscala = (idconvenio: number, idcategoria: number, id: string
 export const eliminarEscala = (idconvenio: number, idcategoria: number, id: string) => api.delete(`${rutaEscalas(idconvenio, idcategoria)}/${id}`);
 
 export const listarConceptosDeConvenio = (idconvenio: number) => api.get<ConceptoDeConvenio[]>(`/convenios/${idconvenio}/conceptos`);
+
+// Conceptos que aplica un convenio (solo los escribe el superadmin).
+export interface ParametroEnvio {
+  clave: string;
+  tipoValor: ParametroConcepto["tipoValor"];
+  valorNumerico: string;
+}
+export const agregarConceptoAConvenio = (idconvenio: number | string, d: { idconcepto: string; vigenteDesde: string; vigenteHasta?: string | null; parametros?: ParametroEnvio[] }) =>
+  api.post<ConceptoDeConvenio>(`/convenios/${idconvenio}/conceptos`, d);
+export const editarConceptoDeConvenio = (idconvenio: number | string, id: string, d: { vigenteHasta?: string | null; parametros: ParametroEnvio[] }) =>
+  api.put<ConceptoDeConvenio>(`/convenios/${idconvenio}/conceptos/${id}`, d);
+export const quitarConceptoDeConvenio = (idconvenio: number | string, id: string) => api.delete(`/convenios/${idconvenio}/conceptos/${id}`);

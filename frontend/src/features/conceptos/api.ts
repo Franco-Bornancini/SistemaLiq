@@ -131,3 +131,17 @@ export interface AyudaFormulas {
   conceptos: { idconcepto: string; codigo: string; nmconcepto: string; alcance: Alcance; idconvenio: number | null }[];
 }
 export const ayudaFormulas = () => api.get<AyudaFormulas>("/conceptos/ayuda-formulas");
+
+// Sobrescrituras de la empresa sobre un concepto. Cada tramo es completo: lo que no se manda queda vacío
+// y `parametros` reemplaza la lista. Valida la fórmula y devuelve `advertencias`.
+export interface DatosSobrescritura {
+  vigenteHasta: string | null;
+  activo: boolean;
+  formula: string | null;
+  descripcion: string | null;
+  parametros: { clave: string; tipoValor: ParametroConcepto["tipoValor"]; valorNumerico: string }[];
+}
+export type RespuestaSobrescritura = Sobrescritura & { advertencias?: string[] };
+export const crearSobrescritura = (id: string, d: DatosSobrescritura & { vigenteDesde: string }) => api.post<RespuestaSobrescritura>(`/conceptos/${id}/sobrescrituras`, d);
+export const editarSobrescritura = (id: string, ids: string, d: DatosSobrescritura) => api.put<RespuestaSobrescritura>(`/conceptos/${id}/sobrescrituras/${ids}`, d);
+export const eliminarSobrescritura = (id: string, ids: string) => api.delete(`/conceptos/${id}/sobrescrituras/${ids}`);

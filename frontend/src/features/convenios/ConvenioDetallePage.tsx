@@ -13,12 +13,12 @@ import { AccionFila, CeldaAcciones, CeldaPrincipal, FilaNavegable, ThAcciones } 
 import { useAuth } from "@/contexts/AuthContext";
 import { formatearFecha, hoyParaInput } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
-import { eliminarCategoria, eliminarConvenio, listarConceptosDeConvenio, obtenerConvenio, type Categoria, type ConvenioDetalle, type ConceptoDeConvenio } from "./api";
+import { eliminarCategoria, eliminarConvenio, obtenerConvenio, type Categoria, type ConvenioDetalle } from "./api";
+import { ConceptosAplicados } from "./ConceptosAplicados";
 import { ConvenioModal } from "./ConvenioModal";
 import { EscalasHistorial } from "./EscalasHistorial";
 import { CategoriaModal } from "./ModalesConvenio";
 import { valorLegible } from "./valores";
-import { VigenciaBadge } from "./vigencia";
 import { textoRango } from "./vigencias";
 
 type Pestania = "categorias" | "conceptos";
@@ -33,75 +33,6 @@ function Datos({ items }: { items: [string, React.ReactNode][] }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function ConceptosAplicados({ idconvenio }: { idconvenio: number }) {
-  const { puede } = useAuth();
-  const carga = useCarga(() => listarConceptosDeConvenio(idconvenio), [idconvenio]);
-  const verConcepto = puede("conceptos.ver");
-  return (
-    <EstadoCarga carga={carga}>
-      {(lista: ConceptoDeConvenio[]) => (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-text-secondary">
-            Conceptos del sistema que este convenio aplica, con los parámetros que les fija (param.&lt;clave&gt; en las fórmulas). Los conceptos y sus fórmulas están en Conceptos.
-          </p>
-          <div className="card overflow-x-auto">
-            <table className="tabla-lista w-full">
-              <thead>
-                <tr>
-                  <th>Concepto</th>
-                  <th className="max-md:hidden">Vigencia</th>
-                  <th>Parámetros</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lista.length === 0 && <FilaVacia colSpan={3} texto="Este convenio no aplica conceptos del sistema. Sus propios conceptos aparecen en Conceptos." />}
-                {lista.map((c) => (
-                  <tr key={c.idconvenioconcepto}>
-                    <td>
-                      {verConcepto ? (
-                        <CeldaPrincipal href={`/conceptos/${c.idconcepto}`} titulo={c.concepto.nmconcepto} subtitulo={c.concepto.codigo} />
-                      ) : (
-                        <>
-                          <span className="block text-sm font-semibold">{c.concepto.nmconcepto}</span>
-                          <span className="text-xs text-text-secondary">{c.concepto.codigo}</span>
-                        </>
-                      )}
-                      <div className="mt-1.5 md:hidden">
-                        <VigenciaBadge desde={c.vigenteDesde} hasta={c.vigenteHasta} />
-                      </div>
-                    </td>
-                    <td className="max-md:hidden">
-                      <div className="flex flex-col gap-1.5">
-                        <span className="text-sm">{textoRango(c.vigenteDesde, c.vigenteHasta)}</span>
-                        <span>
-                          <VigenciaBadge desde={c.vigenteDesde} hasta={c.vigenteHasta} />
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      {c.parametros.length === 0 ? (
-                        "—"
-                      ) : (
-                        <ul className="flex flex-col gap-0.5 text-sm">
-                          {c.parametros.map((p) => (
-                            <li key={p.clave}>
-                              <code className="text-xs">param.{p.clave}</code>: <span className="font-tabular">{valorLegible(p)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </EstadoCarga>
   );
 }
 
