@@ -23,7 +23,8 @@ export default function EmpresasPage() {
   const esSuperadmin = Boolean(usuario?.esSuperadmin);
   // La baja, la suspensión, los grupos y los módulos son solo del superadmin.
   // El resto trabaja con las cuentas donde tiene empresas.crear / empresas.editar
-  // (permisos por grupo de /auth/me, no los de la empresa activa).
+  // (permisos por grupo de /auth/me, no los de la empresa activa) y, si es del equipo
+  // de Vetria con `puedeGestionarEmpresas`, con los grupos que tiene en su cartera.
   const carga = useCarga(async () => {
     const [empresas, grupos] = await Promise.all([listarEmpresas(), esSuperadmin ? listarGrupos() : Promise.resolve<Grupo[]>([])]);
     return { empresas, grupos };
@@ -31,7 +32,8 @@ export default function EmpresasPage() {
   const gruposDe = (clave: string, grupos: Grupo[]): Grupo[] => {
     if (esSuperadmin) return grupos;
     const ids = gruposCon(clave) ?? [];
-    return (usuario?.grupos ?? []).filter((g) => ids.includes(g.idgrupo)).map((g) => ({ idgrupo: g.idgrupo, nmgrupo: g.nmgrupo, activo: true }));
+    const conocidos = [...(usuario?.grupos ?? []), ...(usuario?.equipo?.cartera.grupos ?? [])];
+    return [...new Map(conocidos.filter((g) => ids.includes(g.idgrupo)).map((g) => [g.idgrupo, { idgrupo: g.idgrupo, nmgrupo: g.nmgrupo, activo: true }])).values()];
   };
   // Al editar, la cuenta actual y las demás donde también puede editar (mover exige el permiso en el destino).
   const mover = (e: Empresa, grupos: Grupo[]) => {

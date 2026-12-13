@@ -15,6 +15,10 @@ interface AuthContextValue {
   empresaActiva: EmpresaAcceso | null;
   empresaActivaId: number | null;
   setEmpresaActivaId: (id: number) => void;
+  /** La empresa activa se mira pero no se toca (equipo de Vetria en una empresa en autogestión). */
+  soloLectura: boolean;
+  /** Es del equipo de Vetria (superadmin o miembro con cartera): tiene el panel de cartera. */
+  esEquipo: boolean;
   /** Permiso en la empresa activa. El superadmin tiene todos. */
   puede: (clave: string) => boolean;
   /** Módulo activo en la empresa activa. Vale también para el superadmin. */
@@ -30,6 +34,11 @@ interface AuthContextValue {
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+/** Permisos que no escriben: las claves `.ver` y la remuneración. */
+function esClaveDeLectura(clave: string) {
+  return clave.endsWith(".ver") || clave === "legajos.ver_remuneracion";
+}
 
 const CLAVE_EMPRESA = "vetria:empresaActivaId";
 
@@ -66,6 +75,8 @@ async function empresasDe(usuario: UsuarioSesion): Promise<EmpresaAcceso[]> {
         logoUrl: e.logoUrl,
         activa: e.activa,
         modalidad: e.modalidad ?? "AUTOGESTION",
+        acceso: "equipo",
+        soloLectura: false,
         permisos: [],
         modulos: null,
       }
@@ -177,21 +188,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     aplicar(null);
   }, [aplicar]);
 
+  const soloLectura = Boolean(empresaActiva?.soloLectura) && !sesion?.usuario.esSuperadmin;
+  const esEquipo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo);
+  // Defensa extra: en solo lectura el backend ya recorta los permisos a los de lectura; acá además
+  // se descarta cualquier clave que no sea de lectura, por si llegara alguna.
   const puede = React.useCallback(
-    (clave: string) => Boolean(sesion?.usuario.esSuperadmin || empresaActiva?.permisos.includes(clave)),
+    (clave: string) => {
+      if (sesion?.usuario.esSuperadmin) return true;
+      if (!empresaActiva?.permisos.includes(clave)) return false;
+      return !empresaActiva.soloLectura || esClaveDeLectura(clave);
+    },
     [sesion, empresaActiva]
   );
   const tieneModulo = React.useCallback((codigo: CodigoModulo) => Boolean(empresaActiva?.modulos?.includes(codigo)), [empresaActiva]);
 
-  const puedeEnGrupo = React.useCallback(
-    (clave: string, idgrupo: number) =>
-      Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.grupos.some((g) => g.idgrupo === idgrupo && g.permisos.includes(clave))),
-    [sesion]
-  );
   const gruposCon = React.useCallback(
-    (clave: string) => (sesion?.usuario.esSuperadmin ? null : (sesion?.usuario.grupos ?? []).filter((g) => g.permisos.includes(clave)).map((g) => g.idgrupo)),
+    (clave: string) => {
+      const u = sesion?.usuario;
+      if (u?.esSuperadmin) return null;
+      const propios = (u?.grupos ?? []).filter((g) => g.permisos.includes(clave)).map((g) => g.idgrupo);
+      // El equipo con permiso de altas gestiona empresas solo en los grupos que tiene en cartera.
+      const porEquipo = u?.equipo?.puedeGestionarEmpresas && (clave === "empresas.crear" || clave === "empresas.editar") ? u.equipo.cartera.grupos.map((g) => g.idgrupo) : [];
+      return [...new Set([...propios, ...porEquipo])];
+    },
     [sesion]
   );
+  const puedeEnGrupo = React.useCallback((clave: string, idgrupo: number) => gruposCon(clave)?.includes(idgrupo) ?? true, [gruposCon]);
 
   const value: AuthContextValue = {
     usuario: sesion?.usuario ?? null,
@@ -203,6 +225,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     empresaActiva,
     empresaActivaId,
     setEmpresaActivaId,
+    soloLectura,
+    esEquipo,
     puede,
     tieneModulo,
     puedeEnGrupo,

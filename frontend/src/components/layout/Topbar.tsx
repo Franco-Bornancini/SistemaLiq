@@ -6,8 +6,14 @@ import { ConfirmarModal } from "@/components/ui/confirmar-modal";
 import { ModalidadBadge } from "@/components/ui/modalidad-badge";
 import { Isotipo } from "@/components/layout/Isotipo";
 import { useAuth } from "@/contexts/AuthContext";
-import { MODALIDADES } from "@/types/api";
+import { MODALIDADES, type EmpresaAcceso } from "@/types/api";
 import { iniciales } from "@/lib/format";
+
+/** Cómo se entra a la empresa: como miembro de ella o por la cartera del equipo de Vetria. */
+function etiquetaAcceso(e: EmpresaAcceso, esSuperadmin: boolean) {
+  if (e.acceso === "membresia") return "Miembro";
+  return esSuperadmin ? "Superadmin" : "Equipo de Vetria";
+}
 
 export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
   const { usuario, empresas, empresaActiva, empresaActivaId, setEmpresaActivaId, logout } = useAuth();
@@ -40,7 +46,11 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
                   key={e.idempresa}
                   value={String(e.idempresa)}
                   className="min-h-10"
-                  detalle={<span className="ml-1 text-xs font-normal text-text-secondary">· {MODALIDADES[e.modalidad]?.texto}</span>}
+                  detalle={
+                    <span className="ml-1 text-xs font-normal text-text-secondary">
+                      · {MODALIDADES[e.modalidad]?.texto} · {etiquetaAcceso(e, usuario.esSuperadmin)}
+                    </span>
+                  }
                 >
                   {e.nmempresa}
                   {!e.activa && " (suspendida)"}
@@ -57,7 +67,7 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
       <div className="flex shrink-0 items-center gap-3">
         {empresaActiva && (
           <span className="hidden rounded-lg bg-chip-bg px-2.5 py-1 text-xs font-bold text-chip-text sm:inline-block">
-            {usuario.esSuperadmin ? "Superadmin" : empresaActiva.nmrol}
+            {usuario.esSuperadmin ? "Superadmin" : empresaActiva.acceso === "equipo" ? `Equipo de Vetria · ${empresaActiva.nmrol}` : empresaActiva.nmrol}
           </span>
         )}
         <DropdownMenu>

@@ -1,0 +1,134 @@
+import * as React from "react";
+import { Aviso } from "@/components/ui/aviso";
+import { Campo } from "@/components/ui/campo";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FormModal } from "@/components/ui/form-modal";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import type { Empresa } from "@/features/empresas/api";
+import type { Grupo, Modulo } from "@/features/grupos/api";
+import { SelectorModulos } from "@/features/grupos/SelectorModulos";
+import { configurarMiembro, crearMiembro, type MiembroEquipo } from "./api";
+
+interface Props {
+  /** null = alta. */
+  miembro: MiembroEquipo | null;
+  grupos: Grupo[];
+  empresas: Empresa[];
+  modulos: Modulo[];
+  onCerrar: () => void;
+  onGuardado: () => void;
+}
+
+function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold text-text-primary">{titulo}</h3>
+      {ayuda && <p className="-mt-1 text-xs text-text-secondary">{ayuda}</p>}
+      {children}
+    </section>
+  );
+}
+
+export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGuardado }: Props) {
+  const [f, setF] = React.useState({ nombreCompleto: "", nmusuario: "", email: "", dni: "", telefono: "", password: "" });
+  const [codigos, setCodigos] = React.useState(miembro?.modulos ?? []);
+  const [idsGrupos, setIdsGrupos] = React.useState(() => (miembro?.cartera.grupos ?? []).map((g) => g.idgrupo));
+  const [idsEmpresas, setIdsEmpresas] = React.useState(() => (miembro?.cartera.empresas ?? []).map((e) => e.idempresa));
+  const [gestionaEmpresas, setGestionaEmpresas] = React.useState(miembro?.puedeGestionarEmpresas ?? false);
+  const [gestionaGrupos, setGestionaGrupos] = React.useState(miembro?.puedeGestionarGrupos ?? false);
+  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
+
+  const alternar = <T,>(lista: T[], valor: T, si: boolean) => (si ? [...lista, valor] : lista.filter((x) => x !== valor));
+  const sinCartera = idsGrupos.length === 0 && idsEmpresas.length === 0;
+
+  async function guardar() {
+    const config = {
+      modulos: codigos,
+      // Una empresa suelta de un grupo que ya está en la cartera no hace falta: el grupo la cubre.
+      cartera: { grupos: idsGrupos, empresas: idsEmpresas.filter((id) => !idsGrupos.includes(empresas.find((e) => e.idempresa === id)?.idgrupo ?? -1)) },
+      puedeGestionarEmpresas: gestionaEmpresas,
+      puedeGestionarGrupos: gestionaGrupos,
+    };
+    if (miembro) await configurarMiembro(miembro.idusuario, config);
+    else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim(), dni: f.dni.trim() || null, telefono: f.telefono.trim() || null, password: f.password });
+    onGuardado();
+  }
+
+  return (
+    <FormModal
+      titulo={miembro ? "Editar miembro del equipo" : "Nuevo miembro del equipo"}
+      descripcion={miembro ? (miembro.nombreCompleto ?? miembro.nmusuario) + " · " + miembro.email : "Se crea su cuenta y ve solo lo que le asignes acá."}
+      textoGuardar={miembro ? "Guardar" : "Crear miembro"}
+      onGuardar={guardar}
+      onCerrar={onCerrar}
+      className="sm:max-w-[680px]"
+    >
+      {!miembro && (
+        <>
+          <Campo label="Nombre completo" requerido>
+            {(p) => <Input {...p} required autoComplete="off" {...campo("nombreCompleto")} />}
+          </Campo>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo label="Nombre de usuario" requerido ayuda="Mínimo 3 caracteres.">
+              {(p) => <Input {...p} required minLength={3} autoComplete="off" autoCapitalize="none" {...campo("nmusuario")} />}
+            </Campo>
+            <Campo label="Email" requerido>
+              {(p) => <Input {...p} type="email" required autoComplete="off" {...campo("email")} />}
+            </Campo>
+            <Campo label="DNI" ayuda="Sirve para ingresar. Sin puntos.">
+              {(p) => <Input {...p} inputMode="numeric" pattern="[0-9]{7,8}" title="7 u 8 números" autoComplete="off" {...campo("dni")} />}
+            </Campo>
+            <Campo label="Teléfono">{(p) => <Input {...p} type="tel" autoComplete="off" {...campo("telefono")} />}</Campo>
+          </div>
+          <Campo label="Contraseña inicial" requerido ayuda="10 caracteres o más. Pasásela por un canal seguro.">
+            {(p) => <Input {...p} type="password" required minLength={10} autoComplete="new-password" {...campo("password")} />}
+          </Campo>
+          <Aviso>Si el email ya es de un usuario que no es del equipo, esa cuenta se suma al equipo y conserva su contraseña.</Aviso>
+        </>
+      )}
+
+      <Seccion titulo="Módulos" ayuda="Lo que ve en cada empresa de su cartera: nunca más que lo que la empresa tenga habilitado.">
+        <SelectorModulos modulos={modulos} valor={codigos} onCambiar={setCodigos} />
+      </Seccion>
+
+      <Seccion titulo="Cartera" ayuda="Un grupo cubre todas sus empresas, también las que se creen después. Las empresas sueltas son para dar acceso a una sola.">
+        <div className="flex flex-col rounded-xl border border-border-soft px-3 py-1">
+          {grupos.length === 0 && <p className="py-3 text-sm text-text-secondary">Todavía no hay grupos.</p>}
+          {grupos.map((g) => {
+            const delGrupo = empresas.filter((e) => e.idgrupo === g.idgrupo);
+            const cubierto = idsGrupos.includes(g.idgrupo);
+            return (
+              <div key={g.idgrupo} className="border-b border-divider py-1 last:border-b-0">
+                <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-text-primary">
+                  <Checkbox checked={cubierto} onCheckedChange={(v) => setIdsGrupos(alternar(idsGrupos, g.idgrupo, v === true))} />
+                  {g.nmgrupo}
+                  <span className="text-xs font-normal text-text-secondary">{cubierto ? "todas sus empresas" : delGrupo.length === 1 ? "1 empresa" : `${delGrupo.length} empresas`}</span>
+                </label>
+                {!cubierto &&
+                  delGrupo.map((e) => (
+                    <label key={e.idempresa} className="ml-7 flex min-h-10 items-center gap-3 text-sm text-text-primary">
+                      <Checkbox checked={idsEmpresas.includes(e.idempresa)} onCheckedChange={(v) => setIdsEmpresas(alternar(idsEmpresas, e.idempresa, v === true))} />
+                      {e.nmempresa}
+                    </label>
+                  ))}
+              </div>
+            );
+          })}
+        </div>
+        {sinCartera && <Aviso tono="aviso">Sin cartera no ve ninguna empresa.</Aviso>}
+      </Seccion>
+
+      <Seccion titulo="Altas" ayuda="Solo dentro de su cartera y con los módulos que tiene. Suspender, dar de baja y activar módulos siguen siendo del superadmin.">
+        <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
+          <Switch size="lg" checked={gestionaEmpresas} onCheckedChange={setGestionaEmpresas} />
+          Puede crear y editar empresas (dentro de los grupos de su cartera)
+        </label>
+        <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
+          <Switch size="lg" checked={gestionaGrupos} onCheckedChange={setGestionaGrupos} />
+          Puede crear y editar grupos (el que cree entra en su cartera)
+        </label>
+      </Seccion>
+    </FormModal>
+  );
+}

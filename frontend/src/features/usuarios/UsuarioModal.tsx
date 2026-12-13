@@ -6,7 +6,7 @@ import { Selector } from "@/components/ui/selector";
 import { Aviso } from "@/components/ui/aviso";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api";
-import type { Rol } from "@/features/roles/api";
+import { ROL_COLABORADOR, type Rol } from "@/features/roles/api";
 import { crearUsuario, editarUsuario, type Usuario } from "./api";
 
 interface Props {
@@ -35,7 +35,8 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
   // Nadie puede asignar un rol con permisos que no tiene.
   const opciones = roles.map((r) => {
     const asignable = r.idrol === usuario?.idrol || r.permisos.every(puede);
-    return { valor: String(r.idrol), texto: asignable ? r.nmrol : `${r.nmrol} (tiene permisos que vos no)`, deshabilitada: !asignable };
+    const texto = r.nmrol === ROL_COLABORADOR ? `${r.nmrol} (portal, todavía sin pantallas)` : r.nmrol;
+    return { valor: String(r.idrol), texto: asignable ? texto : `${r.nmrol} (tiene permisos que vos no)`, deshabilitada: !asignable };
   });
 
   async function guardar() {

@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCarga } from "@/lib/useCarga";
 import { cn } from "@/lib/utils";
 import { listarUsuarios } from "@/features/usuarios/api";
-import { eliminarRol, listarPermisos, listarRoles, type Rol } from "./api";
+import { eliminarRol, listarPermisos, listarRoles, ROL_COLABORADOR, type Rol } from "./api";
 import { RolEditor } from "./RolEditor";
 
 type Seleccion = number | "nuevo" | null;
@@ -65,7 +65,10 @@ export default function RolesPage() {
                     className={cn("flex min-h-11 flex-col items-start justify-center rounded-lg px-3 py-2 text-left", activo === r.idrol ? "bg-chip-bg" : "hover:bg-header-bg")}
                   >
                     <span className="text-sm font-semibold text-text-primary">{r.nmrol}</span>
-                    <span className="text-xs text-text-3">{r.permisos.length === 1 ? "1 permiso" : `${r.permisos.length} permisos`}</span>
+                    <span className="text-xs text-text-3">
+                      {r.permisos.length === 1 ? "1 permiso" : `${r.permisos.length} permisos`}
+                      {r.nmrol === ROL_COLABORADOR && " · para el portal (próximamente)"}
+                    </span>
                   </button>
                 ))}
                 {seleccion === "nuevo" && <span className="flex min-h-11 items-center rounded-lg bg-chip-bg px-3 text-sm font-semibold">Rol nuevo</span>}

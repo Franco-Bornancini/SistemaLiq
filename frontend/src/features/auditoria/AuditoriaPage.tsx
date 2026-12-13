@@ -1,5 +1,5 @@
 import * as React from "react";
-import { History, LifeBuoy, Loader2 } from "lucide-react";
+import { History, UsersRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Aviso } from "@/components/ui/aviso";
 import { Selector } from "@/components/ui/selector";
@@ -9,9 +9,20 @@ import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { mensajeDeError } from "@/lib/api";
 import { formatearFechaHora } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
+import { MODALIDADES } from "@/types/api";
 import { ACCIONES, MODULOS, listarActividad, type Registro } from "./api";
 
-const TONOS: Record<string, TonoEstado> = { ALTA: "ok", BAJA: "mal", MODIFICACION: "info", CONSULTA_SENSIBLE: "aviso", REAPERTURA: "aviso", ACCESO_SOPORTE: "info" };
+const VIAS: Record<string, string> = { superadmin: "como superadmin", cartera: "por su cartera" };
+
+/** `cambios` de un ACCESO_EQUIPO: modalidad de la empresa y vía de entrada. */
+function viaDeAcceso(cambios: unknown): string | null {
+  if (!cambios || typeof cambios !== "object" || Array.isArray(cambios)) return null;
+  const { modalidad, via } = cambios as { modalidad?: string; via?: string };
+  const partes = [modalidad && (MODALIDADES[modalidad as keyof typeof MODALIDADES]?.texto ?? modalidad), via && (VIAS[via] ?? via)].filter(Boolean);
+  return partes.length ? partes.join(" · ") : null;
+}
+
+const TONOS: Record<string, TonoEstado> = { ALTA: "ok", BAJA: "mal", MODIFICACION: "info", CONSULTA_SENSIBLE: "aviso", REAPERTURA: "aviso", ACCESO_EQUIPO: "info" };
 
 function texto(valor: unknown): string {
   if (valor === null || valor === undefined || valor === "") return "vacío";
@@ -78,13 +89,14 @@ function Lista({ modulo, accion }: { modulo: string; accion: string }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <EstadoBadge tono={TONOS[r.accion] ?? "neutro"}>{ACCIONES[r.accion] ?? r.accion}</EstadoBadge>
                     <span className="text-sm font-semibold text-text-primary">
-                      {r.accion === "ACCESO_SOPORTE" ? "Personal de Vetria entró a esta empresa" : `${MODULOS[r.modulo] ?? r.modulo}: ${r.entidadNombre ?? `#${r.idRegistro}`}`}
+                      {r.accion === "ACCESO_EQUIPO" ? "El equipo de Vetria entró a esta empresa" : `${MODULOS[r.modulo] ?? r.modulo}: ${r.entidadNombre ?? `#${r.idRegistro}`}`}
                     </span>
                   </div>
-                  {r.accion === "ACCESO_SOPORTE" ? (
+                  {r.accion === "ACCESO_EQUIPO" ? (
                     <p className="text-xs text-text-secondary">
-                      Entró <strong className="font-semibold text-text-primary">{r.actorNombre ?? r.actorEmail ?? "personal de soporte"}</strong>
+                      Entró <strong className="font-semibold text-text-primary">{r.actorNombre ?? r.actorEmail ?? "equipo de Vetria"}</strong>
                       {r.actorNombre && r.actorEmail && <> ({r.actorEmail})</>} · <time dateTime={r.createdAt}>{formatearFechaHora(r.createdAt)}</time>
+                      {viaDeAcceso(r.cambios) && <> · {viaDeAcceso(r.cambios)}</>}
                       {r.ip && <> · IP {r.ip.replace(/^::ffff:/, "")}</>}
                     </p>
                   ) : (
@@ -92,7 +104,7 @@ function Lista({ modulo, accion }: { modulo: string; accion: string }) {
                       {r.actorNombre ?? r.actorEmail ?? "Sistema"} · <time dateTime={r.createdAt}>{formatearFechaHora(r.createdAt)}</time>
                     </p>
                   )}
-                  <Detalle cambios={r.cambios} />
+                  {r.accion !== "ACCESO_EQUIPO" && <Detalle cambios={r.cambios} />}
                 </li>
               ))}
             </ol>
@@ -117,23 +129,23 @@ const opciones = (mapa: Record<string, string>, todos: string) => [
 export default function AuditoriaPage() {
   const [modulo, setModulo] = React.useState("todos");
   const [accion, setAccion] = React.useState("todos");
-  const soporte = accion === "ACCESO_SOPORTE";
+  const equipo = accion === "ACCESO_EQUIPO";
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
-          variant={soporte ? "primary" : "secondary"}
-          aria-pressed={soporte}
+          variant={equipo ? "primary" : "secondary"}
+          aria-pressed={equipo}
           onClick={() => {
             setModulo("todos");
-            setAccion(soporte ? "todos" : "ACCESO_SOPORTE");
+            setAccion(equipo ? "todos" : "ACCESO_EQUIPO");
           }}
         >
-          <LifeBuoy className="size-4" aria-hidden="true" /> Accesos de soporte
+          <UsersRound className="size-4" aria-hidden="true" /> Accesos del equipo de Vetria
         </Button>
       </div>
-      {soporte && <Aviso tono="info">Cada vez que alguien del equipo de Vetria entra a esta empresa para atender un problema queda un registro acá, con quién, cuándo y desde qué IP. Se anota una vez por hora y por persona.</Aviso>}
+      {equipo && <Aviso tono="info">Cada vez que alguien del equipo de Vetria entra a esta empresa sin ser miembro de ella queda un registro acá: quién, cuándo, desde qué IP, la modalidad de la empresa y si entró por su cartera o como superadmin. Se anota una vez por hora y por persona.</Aviso>}
       <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
         <Selector aria-label="Filtrar por sección" valor={modulo} onCambiar={setModulo} opciones={opciones(MODULOS, "Todas las secciones")} />
         <Selector aria-label="Filtrar por acción" valor={accion} onCambiar={setAccion} opciones={opciones(ACCIONES, "Todas las acciones")} />

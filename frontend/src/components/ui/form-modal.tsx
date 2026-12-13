@@ -16,14 +16,18 @@ export function FormModal({
   textoGuardar = "Guardar",
   onGuardar,
   onCerrar,
+  onVolver,
   children,
   className,
 }: {
   titulo: string;
   descripcion: React.ReactNode;
   textoGuardar?: string;
+  /** Si devuelve `false` el modal no se cierra (sirve para pasar a un paso siguiente). */
   onGuardar: () => Promise<unknown>;
   onCerrar: () => void;
+  /** Con esto aparece un botón «Volver» (formularios de más de un paso). */
+  onVolver?: () => void;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -35,8 +39,9 @@ export function FormModal({
     setError(null);
     setEnviando(true);
     try {
-      await onGuardar();
-      onCerrar();
+      const sigue = await onGuardar();
+      if (sigue === false) setEnviando(false);
+      else onCerrar();
     } catch (err) {
       setError(mensajeDeError(err, "No se pudo guardar"));
       setEnviando(false);
@@ -58,6 +63,11 @@ export function FormModal({
             </div>
           )}
           <ModalPie>
+            {onVolver && (
+              <Button type="button" variant="secondary" onClick={onVolver} disabled={enviando}>
+                Volver
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={onCerrar} disabled={enviando}>
               Cancelar
             </Button>

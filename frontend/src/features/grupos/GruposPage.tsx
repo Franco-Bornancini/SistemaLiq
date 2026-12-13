@@ -22,7 +22,7 @@ function GrupoModal({ grupo, onCerrar, onGuardado }: { grupo: Grupo | null; onCe
   return (
     <FormModal
       titulo={grupo ? "Editar grupo" : "Nuevo grupo"}
-      descripcion="La cuenta que contrata VETRIA. Puede tener una o varias empresas."
+      descripcion={grupo ? "La cuenta que contrata VETRIA. Puede tener una o varias empresas." : "La cuenta que contrata VETRIA. Se crea con los datos de abajo y después se le suman empresas; los módulos se habilitan al dar de alta cada empresa."}
       textoGuardar={grupo ? "Guardar" : "Crear grupo"}
       onGuardar={async () => {
         if (grupo) await editarGrupo(grupo.idgrupo, { nmgrupo: nombre.trim(), activo });
@@ -47,7 +47,9 @@ function GrupoModal({ grupo, onCerrar, onGuardado }: { grupo: Grupo | null; onCe
 type Abierto = { que: "editar"; grupo: Grupo | null } | { que: "modulos"; grupo: Grupo } | null;
 
 export default function GruposPage() {
-  const { recargarSesion } = useAuth();
+  const { recargarSesion, usuario } = useAuth();
+  // El equipo con permiso de altas crea y edita grupos; los módulos de cada grupo son solo del superadmin.
+  const esSuperadmin = Boolean(usuario?.esSuperadmin);
   const carga = useCarga(async () => {
     const [grupos, empresas] = await Promise.all([listarGrupos(), listarEmpresas()]);
     return { grupos, empresas };
@@ -87,7 +89,7 @@ export default function GruposPage() {
                       </td>
                       <CeldaAcciones>
                         <AccionFila icono={Pencil} etiqueta={`Editar ${g.nmgrupo}`} onClick={() => setAbierto({ que: "editar", grupo: g })} />
-                        <AccionFila icono={Puzzle} etiqueta={`Módulos de ${g.nmgrupo}`} onClick={() => setAbierto({ que: "modulos", grupo: g })} />
+                        {esSuperadmin && <AccionFila icono={Puzzle} etiqueta={`Módulos de ${g.nmgrupo}`} onClick={() => setAbierto({ que: "modulos", grupo: g })} />}
                       </CeldaAcciones>
                     </tr>
                   );

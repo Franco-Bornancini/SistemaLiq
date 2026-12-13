@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Eye } from "lucide-react";
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -9,7 +10,7 @@ import { PANTALLAS } from "@/app/pantallas";
 
 export function Layout() {
   const { pathname } = useLocation();
-  const { empresaActiva, empresaActivaId, usuario } = useAuth();
+  const { empresaActiva, empresaActivaId, usuario, soloLectura } = useAuth();
   const [navAbierto, setNavAbierto] = React.useState(false);
   const [slotAccion, setSlotAccion] = React.useState<HTMLDivElement | null>(null);
   const pantalla = PANTALLAS.find((p) => matchPath(p.ruta, pathname));
@@ -32,6 +33,14 @@ export function Layout() {
         <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 [&>*]:shrink-0">
           <ProveedorAccionPagina slot={slotAccion}>
             <EncabezadoPagina titulo={titulo} apoyo={pantalla?.descripcion} slotRef={setSlotAccion} />
+            {soloLectura && (
+              <p role="status" className="flex items-start gap-2 rounded-lg bg-info-bg px-4 py-3 text-sm text-info">
+                <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong className="font-semibold">Modo soporte: solo lectura.</strong> {empresaActiva?.nmempresa} es de autogestión: como equipo de Vetria podés mirar, no modificar.
+                </span>
+              </p>
+            )}
             {empresaActiva && !empresaActiva.activa && !usuario?.esSuperadmin && (
               <p className="rounded-lg bg-warn-bg px-4 py-3 text-sm text-warn">Esta empresa está suspendida: no vas a poder operar en ella.</p>
             )}

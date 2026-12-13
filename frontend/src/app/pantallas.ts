@@ -13,6 +13,7 @@ import {
   ScrollText,
   ShieldCheck,
   Sigma,
+  UserCog,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -33,6 +34,10 @@ export interface Acceso {
   soloSuperadmin?: boolean;
   /** Alcanza con tener uno de estos permisos en alguna cuenta (grupo); el superadmin entra siempre. */
   algunPermisoGrupo?: string[];
+  /** Alta y edición de grupos: el superadmin o un miembro del equipo con `puedeGestionarGrupos`. */
+  gestionaGrupos?: boolean;
+  /** Es del equipo de Vetria (superadmin o miembro con cartera). No necesita empresa activa. */
+  soloEquipo?: boolean;
 }
 
 export interface Pantalla extends Acceso {
@@ -66,11 +71,15 @@ const UsuariosPage = React.lazy(() => import("@/features/usuarios/UsuariosPage")
 const RolesPage = React.lazy(() => import("@/features/roles/RolesPage"));
 const AuditoriaPage = React.lazy(() => import("@/features/auditoria/AuditoriaPage"));
 const EmpresasPage = React.lazy(() => import("@/features/empresas/EmpresasPage"));
+const EmpresaInicioPage = React.lazy(() => import("@/features/inicio/EmpresaInicioPage"));
+const EquipoPage = React.lazy(() => import("@/features/equipo/EquipoPage"));
 const GruposPage = React.lazy(() => import("@/features/grupos/GruposPage"));
 
 // Permiso y módulos tienen que coincidir con lo que exige el backend en la ruta.
 export const PANTALLAS: Pantalla[] = [
+  // Para el equipo de Vetria y el superadmin, «Inicio» es el panel de cartera; para el resto, los accesos de su empresa.
   { ruta: "/", titulo: "Inicio", descripcion: "Lo que podés hacer en esta empresa.", icono: Home, grupo: "General", componente: InicioPage },
+  { ruta: "/empresa", titulo: "Empresa activa", descripcion: "Lo que podés hacer en la empresa elegida arriba.", icono: Building2, grupo: "General", soloEquipo: true, componente: EmpresaInicioPage },
 
   { ruta: "/legajos", titulo: "Legajos", descripcion: "Datos de las personas, condiciones y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajosPage },
   { ruta: "/legajos/:id", titulo: "Legajo", descripcion: "Datos, historial, familiares y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajoDetallePage, oculta: true },
@@ -91,5 +100,6 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/auditoria", titulo: "Auditoría", descripcion: "Quién hizo qué y cuándo en esta empresa.", icono: History, grupo: "Administración", permiso: "auditoria.ver", componente: AuditoriaPage },
 
   { ruta: "/empresas", titulo: "Empresas", descripcion: "Alta, datos, modalidad y estado de las empresas.", icono: Building2, grupo: "Plataforma", algunPermisoGrupo: ["empresas.crear", "empresas.editar"], componente: EmpresasPage },
-  { ruta: "/grupos", titulo: "Grupos y módulos", descripcion: "Cuentas contratantes y módulos activos.", icono: Boxes, grupo: "Plataforma", soloSuperadmin: true, componente: GruposPage },
+  { ruta: "/grupos", titulo: "Grupos y módulos", descripcion: "Cuentas contratantes y módulos activos.", icono: Boxes, grupo: "Plataforma", gestionaGrupos: true, componente: GruposPage },
+  { ruta: "/equipo", titulo: "Equipo de Vetria", descripcion: "Quién del equipo ve qué empresas y con qué módulos.", icono: UserCog, grupo: "Plataforma", soloSuperadmin: true, componente: EquipoPage },
 ];

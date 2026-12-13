@@ -22,7 +22,7 @@ export const ACCIONES: Record<string, string> = {
   CIERRE: "Cierre",
   REAPERTURA: "Reapertura",
   IMPORTACION: "Importación",
-  ACCESO_SOPORTE: "Acceso de soporte",
+  ACCESO_EQUIPO: "Acceso del equipo de Vetria",
 };
 
 export const MODULOS: Record<string, string> = {
@@ -43,6 +43,7 @@ export const MODULOS: Record<string, string> = {
   Periodos: "Períodos",
   Liquidaciones: "Liquidaciones",
   Recibos: "Recibos",
+  Equipo: "Equipo de Vetria",
 };
 
 export function listarActividad({ modulo, accion, cursor }: { modulo: string; accion: string; cursor?: string }) {

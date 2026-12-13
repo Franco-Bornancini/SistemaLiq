@@ -44,7 +44,7 @@ function ConSesion({ children }: { children: React.ReactNode }) {
 function Contenido({ pantalla }: { pantalla: Pantalla }) {
   const { empresaActiva, usuario } = useAuth();
   const permitido = useAcceso();
-  const requiereEmpresa = !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && pantalla.ruta !== "/";
+  const requiereEmpresa = !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && !pantalla.gestionaGrupos && pantalla.ruta !== "/";
 
   if (requiereEmpresa && !empresaActiva) {
     return <SinPermiso mensaje={usuario?.esSuperadmin ? "Todavía no hay empresas. Creá una desde Empresas." : "Tu usuario no tiene ninguna empresa asignada."} />;
