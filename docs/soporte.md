@@ -1,114 +1,113 @@
-# VETRIA: soporte y modalidades de venta
+# VETRIA: soporte, modalidades de venta y acceso del equipo
 
-Backend. Complementa `modelo-de-datos.md` (§4.1) y `backend-base.md`. La prueba que lo cubre es `npm run db:soporte`.
+Backend. Es la referencia operativa de `modelo-dos-ramas.md` (el diseño y las preguntas abiertas están ahí). Complementa `modelo-de-datos.md` (§4.1) y `backend-base.md`. La prueba que lo cubre es `npm run db:soporte`; los dos recorridos también están en `db:acceso`, `db:sesion`, `db:liquidacion` y `db:legajos`.
+
+> Reemplaza la versión anterior (perfiles "Soporte de liquidación" y "Administrador de cuenta"). **Ya no hay un perfil de soporte**: soporte es lo que hace el mismo equipo de Vetria con las empresas en autogestión.
 
 ## 1. Las dos formas de venta
 
-`empresas.modalidad` (enum `TERCERIZADA` | `AUTOGESTION`, por defecto `AUTOGESTION`) dice cómo se opera cada empresa. Es **informativa**: los permisos nunca salen de la modalidad, sino de roles y membresías. Sirve para que la interfaz muestre lo que corresponde y para saber a quién llamar.
+`empresas.modalidad` (`TERCERIZADA` | `AUTOGESTION`, por defecto `AUTOGESTION`) dice cómo se opera cada empresa. Desde el modelo de dos ramas **también decide qué puede hacer el equipo de Vetria** en ella:
 
-| | Tercerizado | Autogestión |
+| | Tercerizada | Autogestión |
 |---|---|---|
-| Quién liquida | El equipo de Vetria, con su propio sistema | La empresa cliente |
-| Cuenta (grupo) | **Una sola cuenta "Vetria"** con muchas empresas cliente | Una cuenta por cliente (la empresa, o su holding) |
-| Equipo de Vetria | `usuario_grupo` en la cuenta Vetria: ve y opera todas las empresas | Soporte (ver §2): lo que se le conceda en la cuenta del cliente |
-| El cliente | Si se le da acceso, `usuario_empresa` en **su** empresa (p. ej. para cargar novedades): no ve otra | `usuario_empresa` / `usuario_grupo` propios, administrador de su empresa |
-| Aislamiento | Un cliente nunca ve otra empresa de la cuenta Vetria: `X-Empresa-Id` ajeno = 403, `/empresas/:id` ajeno = 404 | Una cuenta nunca ve otra cuenta (403 / 404) |
+| Quién liquida | El equipo de Vetria | La empresa cliente |
+| El equipo en la empresa | **Opera**: todos los permisos de su rol (limitados a sus módulos) | **Soporte, solo lectura**: explica, enseña, mira datos si hubo un problema |
+| El cliente | Si se le da acceso, por ejemplo para cargar novedades | Administrador y usuarios propios |
+| Aislamiento | Cada empresa ve solo lo suyo (`X-Empresa-Id` ajeno = 403, `/empresas/:id` ajeno = 404) | Igual |
 
-Quién la cambia: el superadmin, o quien tenga `empresas.editar` **en el grupo** (rol "Administrador de cuenta"), con `PUT /empresas/:id` y el campo `modalidad`. Si se omite, no cambia. El cambio queda en la auditoría.
+Quién la cambia: el superadmin, o un miembro del equipo con `puedeGestionarEmpresas` y la empresa en su cartera (`PUT /empresas/:id` con `modalidad`). Queda en la auditoría. Un administrador de la empresa cliente **no** la cambia.
 
-## 2. Los dos perfiles de soporte
+## 2. El equipo de Vetria (rama 1)
 
-### a) Personal de liquidación: rol plantilla "Soporte de liquidación" (id 5)
+- **Superadmin**: 1 o 2 (el dueño). Ve y opera todo. `usuarios.es_superadmin = true` (sin endpoint: se hace en la base).
+- **Miembro del equipo**: usuario con una fila en `equipo_miembros`, con
+  - **cartera** (`equipo_cartera`): grupos (cubre todas sus empresas, también las futuras) y/o empresas sueltas;
+  - **módulos** (`equipo_modulos`): los que puede ver;
+  - rol **"Equipo de Vetria"** (plantilla 7, ámbito EQUIPO, no se clona en las empresas);
+  - dos permisos de alta: `puedeGestionarEmpresas`, `puedeGestionarGrupos`.
 
-Responde consultas y explica cómo se usa una función: necesita **ver las pantallas del cliente**, no modificar nada.
+No es miembro de la empresa del cliente: no figura en `GET /usuarios` del cliente y su acceso se resuelve **por cartera**. Lo que no está en su cartera es invisible (403 con `X-Empresa-Id`, 404 por id, ausente de `GET /empresas` y `GET /grupos`). Una fila de **empresa** no cubre al resto de su grupo.
 
-Permisos (16, todos de lectura):
+Lo que puede hacer en una empresa de su cartera:
 
-`usuarios.ver`, `roles.ver`, `empresas.ver`, `grupos.ver`, `modulos.ver`, `convenios.ver`, `conceptos.ver`, `parametros.ver`, `catalogos.ver`, `legajos.ver`, `legajos.ver_remuneracion`, `novedades.ver`, `importaciones.ver`, `periodos.ver`, `liquidaciones.ver`, `reportes.ver`.
+- **Módulos** = los de la empresa ∩ los suyos (`requireModulo`, `GET /modulos/activos` y `/auth/me`).
+- **Permisos** = los del rol, sin los de módulos que no tiene, y en **autogestión** solo lectura (`.ver` y `legajos.ver_remuneracion`; sin recibos, auditoría, CBU en claro, documentos ni exportar).
+- Anti-escalada: no puede dar a un usuario del cliente un rol con permisos que él mismo no tiene en esa empresa.
 
-Lo que **no** tiene, y por qué:
+### Administración (solo superadmin)
 
-| Falta | Motivo |
-|---|---|
-| `legajos.ver_datos_bancarios` | El CBU en claro no hace falta para explicar una pantalla (el legajo muestra el CBU enmascarado) |
-| `legajos.ver_documentos` | Documentos personales del empleado |
-| Todo `.exportar`, `recibos.ver`, `recibos.generar` | No se baja información en masa ni recibos (PDF) |
-| `auditoria.ver` | No es su función; la auditoría del cliente es del cliente |
-| Cualquier `.crear`, `.editar`, `.eliminar`, `importaciones.importar`, `liquidaciones.calcular`, `periodos.cerrar`, etc. | Solo lectura: no puede modificar nada |
+`GET /equipo`, `GET /equipo/:idusuario`, `POST /equipo` (crea la cuenta de Auth y el usuario y los configura), `PUT /equipo/:idusuario` (reemplaza módulos, cartera, rol y permisos de alta), `DELETE /equipo/:idusuario` (lo saca del equipo; el usuario sigue existiendo). Auditoría módulo `Equipo`.
 
-`legajos.ver_remuneracion` **sí** está: `liquidaciones.ver` ya muestra los importes, así que esconderlos en el legajo no protegería nada y rompería las pantallas que va a explicar.
+Cuerpo de `POST` y `PUT`: `{ modulos: ["LIQUIDACION", ...], cartera: { grupos: [ids], empresas: [ids] }, puedeGestionarEmpresas?, puedeGestionarGrupos?, idrol? }` (el `POST` suma `nmusuario`, `nombreCompleto`, `email`, `dni?`, `telefono?`, `password` de 10+ caracteres).
 
-Cómo se concede:
-- **Autogestión:** `POST /usuarios` en la empresa del cliente con el rol "Soporte de liquidación" **de esa empresa** (cada empresa tiene su copia de la plantilla), o `usuario_grupo` en la cuenta del cliente con la plantilla 5 (ve todas las empresas del grupo). Lo hace el administrador del cliente, o el equipo de Vetria si el cliente se lo pide.
-- **Tercerizado:** no hace falta: el equipo ya está en la cuenta Vetria con el rol que corresponda.
+### Altas sin ser superadmin
 
-Cómo se revoca: `DELETE /usuarios/:id` en la empresa (lo saca de esa empresa, no del sistema), o borrar su `usuario_grupo`. Surte efecto en la siguiente request (los permisos no se cachean).
+- `POST /empresas` y `POST /empresas/resumen`: `puedeGestionarEmpresas` y **grupo en su cartera por fila de grupo** (si no, 404). Los módulos que marque no pueden exceder los suyos (403).
+- `PUT /empresas/:id`: `puedeGestionarEmpresas` y la empresa en su cartera. Mudarla a otro grupo exige también ese grupo en su cartera.
+- `POST /grupos`: `puedeGestionarGrupos`. El grupo creado entra solo en la cartera de quien lo creó. `PUT /grupos/:id` exige además el grupo en su cartera.
+- Siguen siendo solo del superadmin: baja y suspensión de empresas, `PUT /modulos/activaciones`, administrar el equipo.
 
-Lo ve el cliente: `GET /usuarios` lo lista con `origen: 'empresa'` (membresía directa) o `origen: 'grupo'`.
+## 3. Auditoría: `ACCESO_EQUIPO`
 
-### b) Personal de sistema: superadmin
+Antes `ACCESO_SOPORTE` (se renombró con `ALTER TYPE ... RENAME VALUE`: las filas históricas no se tocaron, solo cambia cómo se leen).
 
-Entra a la información cuando la empresa tuvo un problema con sus datos y puede verla (y, como superadmin, operar). No necesita membresía: manda `X-Empresa-Id` y entra.
+**Cada entrada del equipo a una empresa en la que no es miembro queda registrada** en la auditoría de esa empresa (módulo `Empresas`, `idRegistro` = id de la empresa): quién (`actorNombre`, `actorEmail`, `idusuarioActor`), cuándo, a qué empresa y desde qué `ip`. `cambios` lleva `{ modalidad, via }` con `via` = `cartera` (miembro del equipo) o `superadmin`. Ningún dato de la empresa.
 
-**Cada entrada a una empresa en la que no es miembro queda registrada** en la auditoría de esa empresa como `ACCESO_SOPORTE` (módulo `Empresas`, `idRegistro` = id de la empresa): quién (`actorNombre`, `actorEmail`, `idusuarioActor`), cuándo (`createdAt`), a qué empresa y desde qué `ip`. No lleva datos (`cambios` es null).
+- **Una por usuario + empresa por hora**, con memoria del proceso y, si no está, la base.
+- **Registrar es parte del acceso:** si la escritura falla, la request falla (500).
+- Un superadmin que además es miembro real de la empresa no genera registro.
+- El cliente lo ve con `GET /auditoria?accion=ACCESO_EQUIPO` (`auditoria.ver`, que tiene el administrador de empresa).
 
-- **Una por usuario + empresa por hora.** Si sigue trabajando dentro de la hora no se vuelve a registrar; pasada la hora, sí. La deduplicación usa una memoria del proceso y, si no está, la base (sobrevive a reinicios y a varias instancias).
-- **Registrar es parte del acceso:** si la escritura falla, la request falla (500) en lugar de pasar sin rastro.
-- **Un superadmin que además es miembro de la empresa no genera registro** (es su trabajo normal). Un usuario que no es superadmin nunca lo genera.
-- El superadmin **no figura** en `GET /usuarios` del cliente (es de la plataforma); su rastro es el `ACCESO_SOPORTE`.
+## 4. Empresas cliente (rama 2)
 
-Cómo se concede: `usuarios.es_superadmin = true` (no hay endpoint; es una decisión de Vetria y se hace con acceso a la base). Cómo se revoca: `es_superadmin = false` o `usuarios.activo = false` (`PATCH /usuarios/:id/estado`, superadmin).
+- Vetria da de alta empresa o grupo y marca los **módulos habilitados**.
+- El administrador de la empresa arma roles y asigna a su gente **solo dentro de lo habilitado**: `POST /roles` y `PUT /roles/:id` devuelven 400 si el rol suma permisos de un módulo que la empresa no tiene (los permisos que el rol ya traía no se tocan).
+- Roles plantilla de empresa (se copian al crear la empresa): Administrador de empresa, Liquidador, Operador de novedades, Consulta y **Colaborador** (reservado para el portal: `portal.ver_recibo`, `portal.ver_perfil`; todavía sin pantallas).
 
-Cómo lo ve el cliente: `GET /auditoria?accion=ACCESO_SOPORTE` (permiso `auditoria.ver`, que tiene el administrador de empresa). Cada fila trae el nombre y el email de quien entró, la fecha y la ip.
+### Alta de empresa con módulos y chequeo previo
 
-## 3. Administrador de cuenta: rol plantilla "Administrador de cuenta" (id 6)
+- `POST /empresas/resumen`: mismas validaciones que el alta, **no guarda nada**, devuelve:
+  `{ empresa: {idgrupo, nmgrupo, nmempresa, razonSocial, cuit, modalidad, telefono, email}, rolesPlantilla: [...], modulos: { definidos, habilitados: [{codigo, nmmodulo}], heredadosDelGrupo: [...], apagados: [...], activosResultantes: [codigos] }, avisos: [...] }`.
+- `POST /empresas`: crea y devuelve la empresa (campos de siempre) **más `resumen`** con ese mismo formato. Cuerpo: los campos de siempre y `modulos?: ["LIQUIDACION", ...]`.
+- Con `modulos`: esa lista es la verdad. Se activan para la empresa y los que el grupo tenga activos y no estén en la lista quedan apagados para ella. Sin `modulos`: hereda lo del grupo (aviso en el resumen).
 
-Para el equipo de Vetria sobre su **propio** grupo y para el administrador de una cuenta cliente.
+## 5. Panel de cartera
 
-Permisos: todos los del "Administrador de empresa" (todo menos plataforma) **más** `empresas.crear` y `empresas.editar`. Sigue sin tener `empresas.eliminar`, `grupos.crear/editar/eliminar` ni `modulos.editar`: la baja, los grupos, la suspensión y la activación de módulos siguen siendo del superadmin.
+`GET /cartera?idgrupo=&modalidad=` (superadmin y equipo; el resto 403). Una fila por empresa de la cartera y totales. Solo agregados: `idempresa`, `nmempresa`, `idgrupo`, `nmgrupo`, `modalidad`, `activa`, `modulos`, `usuariosActivos`, `ultimoIngreso`, `ultimoPeriodoLiquidado` (`{anio, mes}`: la última liquidación cerrada), `liquidacionesAbiertas` (preliquidadas o reabiertas), `liquidacionesConError` (abiertas con algún legajo con error), `novedadesSinAprobar` (de períodos abiertos). Los campos de liquidación son `null` si el miembro no tiene el módulo LIQUIDACION; `novedadesSinAprobar`, si no tiene PRESENTISMO ni IMPORTACION.
 
-`empresas.crear` / `empresas.editar` se resuelven **por el grupo** (`usuario_grupo`), nunca por la empresa:
+## 6. Qué cambia para el frontend
 
-| Acción | Quién | Si no |
-|---|---|---|
-| `POST /empresas` (con `modalidad`) | Superadmin, o `empresas.crear` en el grupo de `idgrupo` | Grupo ajeno: **404**. Miembro sin el permiso: 403 |
-| `PUT /empresas/:id` | Superadmin, o `empresas.editar` en el grupo de la empresa | Empresa ajena: **404**. Miembro sin el permiso: 403 |
-| Mover una empresa a otra cuenta (`idgrupo` distinto) | Exige `empresas.editar` también en el grupo de destino | 404 |
-| `PATCH /empresas/:id/estado`, `DELETE /empresas/:id`, `/grupos`, `PUT /modulos/activaciones` | Solo superadmin | 403 |
+Ver la lista completa en el reporte de la sesión; resumen:
 
-Un usuario cuya membresía es solo de empresa (`usuario_empresa`) no edita empresas aunque su rol incluya `empresas.editar`: el permiso solo cuenta por grupo. Por eso la copia del rol "Administrador de cuenta" que cada empresa recibe es inofensiva ahí.
+- `GET /auth/me`: `equipo` (null salvo miembros del equipo; trae `modulos`, `cartera`, `puedeGestionarEmpresas`, `puedeGestionarGrupos`); cada empresa trae `acceso` (`'membresia'` | `'equipo'`) y `soloLectura`; `modulos` ya viene recortado para el equipo.
+- Rutas nuevas: `/equipo`, `/cartera`, `POST /empresas/resumen`. `POST /empresas` acepta `modulos` y devuelve `resumen`.
+- Auditoría: `ACCESO_SOPORTE` pasó a `ACCESO_EQUIPO`; `cambios` ahora trae `{modalidad, via}`.
+- Retirados los roles "Soporte de liquidación" y "Administrador de cuenta"; nuevos "Equipo de Vetria" (no aparece en `GET /roles` de las empresas) y "Colaborador".
+- `POST /empresas` y `PUT /empresas/:id` dejaron de ser de quien tenía `empresas.crear/editar` por grupo: ahora son del superadmin y del equipo con `puedeGestionarEmpresas`. `POST/PUT /grupos`, del superadmin y del equipo con `puedeGestionarGrupos`.
 
-Se asigna con `usuario_grupo.idrol` apuntando a la plantilla 6 (por ahora no hay endpoint de `usuario_grupo`: lo crea el superadmin en la base).
+## 7. Procedimientos
 
-## 4. Qué cambia para el frontend
+**Alta de un cliente tercerizado.** Superadmin, o un miembro con `puedeGestionarEmpresas`, hace `POST /empresas/resumen` y, tras confirmar, `POST /empresas` con `modalidad: "TERCERIZADA"` y los módulos. El equipo liquida; si el cliente debe cargar novedades, se le crea un usuario "Operador de novedades".
 
-- `GET /auth/me`: cada empresa trae `modalidad`; cada grupo trae `permisos` (los del rol en el grupo, p. ej. `empresas.crear`, `empresas.editar`: mostrar el alta y la edición de empresas con eso, no con los permisos de la empresa).
-- `GET /empresas`, `GET /empresas/:id`: traen `modalidad`.
-- `POST /empresas`, `PUT /empresas/:id`: aceptan `modalidad` (opcional). Ya no son solo del superadmin: ver §3.
-- `GET /usuarios`, `GET /usuarios/:id`: cada fila trae `origen` (`'empresa'` | `'grupo'`) y `nmgrupo` (solo si viene por grupo). Los de origen `grupo` tienen `idrol`/`nmrol` de una **plantilla**: no se pueden editar ni sacar desde la empresa (404). Mostrarlos como "Equipo de Vetria / de la cuenta", sin acciones.
-- `GET /auditoria`: nueva acción `ACCESO_SOPORTE` (filtro `?accion=`).
-- Roles nuevos en `GET /roles` de cada empresa: "Soporte de liquidación" y "Administrador de cuenta".
+**Alta de un cliente en autogestión.** Igual con `modalidad: "AUTOGESTION"`, y se crea al administrador del cliente con "Administrador de empresa". El cliente arma su equipo dentro de lo habilitado. El equipo de Vetria lo acompaña en solo lectura.
 
-## 5. Procedimientos
+**Sumar a alguien al equipo.** `POST /equipo` (o `PUT` si ya existe) con sus módulos y su cartera. Surte efecto en la siguiente request: los permisos no se cachean.
 
-**Dar de alta un cliente tercerizado.** Un administrador de cuenta (o el superadmin) hace `POST /empresas` en la cuenta Vetria con `modalidad: "TERCERIZADA"`; se clonan los roles. Activar módulos: superadmin. Si el cliente debe cargar novedades, se le da un usuario con "Operador de novedades" en su empresa.
+**Atender un problema de datos en autogestión.** El miembro entra a la empresa (debe tenerla en su cartera). Queda `ACCESO_EQUIPO`. Si hace falta algo que la lectura no alcanza, lo resuelve el superadmin (pregunta abierta 1 de `modelo-dos-ramas.md`).
 
-**Dar de alta un cliente en autogestión.** Superadmin crea el grupo y la empresa (`AUTOGESTION`), activa módulos y crea al administrador del cliente con "Administrador de empresa". El cliente arma su equipo. Si tiene varias empresas, se le puede dar el rol "Administrador de cuenta" en su grupo para que cree las demás.
+## 8. Datos de ejemplo (`npm run accesos:local`)
 
-**Atender una consulta de uso.** Se le crea al agente de liquidación un usuario "Soporte de liquidación" en la empresa del cliente (o el cliente lo crea). Al terminar, se lo borra de la empresa.
+- `superadmin.local@vetria-demo.invalid`: superadmin.
+- `equipo.vetria@vetria-demo.invalid`: miembro del equipo. Cartera: "Transporte Norte DEMO" (tercerizada) y toda la cuenta "Comercio Directo Demo" (autogestión); **no ve "Transporte Sur DEMO"**. Módulos: liquidación, importación, legajos y presentismo (sin reportes).
+- `admin.estudio@vetria-demo.invalid`: administrador de la cuenta "Estudio Demo" (tercerizada).
+- `admin.comercio@vetria-demo.invalid`: administrador de "Comercio DEMO" (autogestión).
+- `liquidador.norte@vetria-demo.invalid`: usuario operativo (Liquidador) de "Transporte Norte DEMO".
 
-**Atender un problema de datos.** El personal de sistema entra con su cuenta de superadmin eligiendo la empresa. Queda `ACCESO_SOPORTE`. Si necesita ver el CBU o un recibo, esas consultas dejan además `CONSULTA_SENSIBLE`.
+Las contraseñas están en `backend/.env.demo` (no se imprimen ni se commitean). El script borra las cuentas de la estructura anterior (`admin.cuenta`, `soporte.liquidacion`), también de Supabase Auth.
 
-## 6. Datos de ejemplo (`npm run accesos:local`)
+## 9. Qué no cubre
 
-- `admin.cuenta@vetria-demo.invalid`: Administrador de cuenta de "Estudio Demo" (tercerizado).
-- `soporte.liquidacion@vetria-demo.invalid`: Soporte de liquidación de la empresa de "Comercio Directo Demo" (autogestión).
-- `superadmin.local@vetria-demo.invalid`: personal de sistema.
-
-Las contraseñas están en `backend/.env.demo` (no se imprimen ni se commitean).
-
-## 7. Qué no cubre
-
-- No hay endpoints para administrar `usuario_grupo` (alta del equipo en una cuenta) ni para marcar a alguien como superadmin: se hacen en la base.
-- Un superadmin que entra a una empresa **suspendida** también queda registrado, pero la suspensión no lo frena (es de plataforma).
-- La deduplicación de una hora es por (usuario, empresa): una sesión de soporte que dure más de una hora deja un segundo registro, a propósito.
+- No hay endpoint para marcar a alguien como superadmin ni para administrar `usuario_grupo`: se hacen en la base.
+- Un superadmin que entra a una empresa **suspendida** también queda registrado, pero la suspensión no lo frena. Un miembro del equipo sí queda frenado (como cualquier no superadmin).
+- La deduplicación de una hora es por (usuario, empresa): una sesión de más de una hora deja un segundo registro, a propósito.
+- El portal del colaborador no existe: el rol y sus permisos (`portal.*`) están reservados.

@@ -25,6 +25,10 @@ const MODULOS: Array<[number, string, string, string]> = [
   [4, "PRESENTISMO", "Presentismo", "Carga y aprobación de novedades del mes"],
   [5, "REPORTES", "Reportes", "Resumen de nómina, por concepto, por centro de costo"],
   [6, "RRHH", "RRHH extendido", "Funciones de RRHH fuera del MVP"],
+  // Reservados (sin pantallas ni rutas todavía): Vetria los puede marcar al dar de alta una empresa.
+  [7, "PORTAL", "Portal del colaborador", "Recibo e información propia de cada colaborador (reservado)"],
+  [8, "BENEFICIOS", "Beneficios", "Beneficios para los colaboradores (reservado)"],
+  [9, "DOCUMENTOS", "Documentos", "Documentos de la empresa y del colaborador (reservado)"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -105,6 +109,9 @@ const PERMISOS: Array<[number, string, string, string]> = [
   [72, "reportes.exportar", "Exportar reportes", "Reportes"],
   [73, "modulos.ver", "Ver módulos activos", "Módulos"],
   [74, "modulos.editar", "Activar o desactivar módulos", "Módulos"],
+  // Portal del colaborador (reservado: todavía sin rutas).
+  [75, "portal.ver_recibo", "Ver el propio recibo de sueldo", "Portal del colaborador"],
+  [76, "portal.ver_perfil", "Ver la propia información", "Portal del colaborador"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -117,26 +124,27 @@ const TODOS_MENOS_PLATAFORMA = PERMISOS.map((p) => p[1]).filter(
 ).filter((c) => !c.startsWith("grupos.") || c === "grupos.ver")
  .filter((c) => c !== "modulos.editar");
 
-const ROLES: Array<{ id: number; nombre: string; permisos: string[] }> = [
-  { id: 1, nombre: "Administrador de empresa", permisos: TODOS_MENOS_PLATAFORMA },
-  {
-    id: 2,
-    nombre: "Liquidador",
-    permisos: [
-      "convenios.ver", "conceptos.ver", "parametros.ver", "catalogos.ver",
-      "legajos.ver", "legajos.crear", "legajos.editar", "legajos.exportar",
-      "legajos.ver_datos_bancarios", "legajos.editar_datos_bancarios", "legajos.ver_documentos", "legajos.ver_remuneracion",
-      "novedades.ver", "novedades.crear", "novedades.editar", "novedades.eliminar", "novedades.exportar", "novedades.aprobar",
-      "importaciones.ver", "importaciones.importar", "importaciones.deshacer", "importaciones.mapeos",
-      "periodos.ver", "periodos.crear", "periodos.cerrar",
-      "liquidaciones.ver", "liquidaciones.calcular", "liquidaciones.cerrar", "liquidaciones.exportar",
-      "recibos.ver", "recibos.generar", "recibos.exportar",
-      "reportes.ver", "reportes.exportar",
-    ],
-  },
+const LIQUIDADOR = [
+  "convenios.ver", "conceptos.ver", "parametros.ver", "catalogos.ver",
+  "legajos.ver", "legajos.crear", "legajos.editar", "legajos.exportar",
+  "legajos.ver_datos_bancarios", "legajos.editar_datos_bancarios", "legajos.ver_documentos", "legajos.ver_remuneracion",
+  "novedades.ver", "novedades.crear", "novedades.editar", "novedades.eliminar", "novedades.exportar", "novedades.aprobar",
+  "importaciones.ver", "importaciones.importar", "importaciones.deshacer", "importaciones.mapeos",
+  "periodos.ver", "periodos.crear", "periodos.cerrar",
+  "liquidaciones.ver", "liquidaciones.calcular", "liquidaciones.cerrar", "liquidaciones.exportar",
+  "recibos.ver", "recibos.generar", "recibos.exportar",
+  "reportes.ver", "reportes.exportar",
+];
+
+// ambito EMPRESA: plantilla que se copia a cada empresa al crearla. EQUIPO: rol del equipo de Vetria; se aplica por
+// cartera (equipo_miembros) y nunca se clona. Ver docs/modelo-dos-ramas.md.
+const ROLES: Array<{ id: number; nombre: string; ambito: "EMPRESA" | "EQUIPO"; permisos: string[] }> = [
+  { id: 1, nombre: "Administrador de empresa", ambito: "EMPRESA", permisos: TODOS_MENOS_PLATAFORMA },
+  { id: 2, nombre: "Liquidador", ambito: "EMPRESA", permisos: LIQUIDADOR },
   {
     id: 3,
     nombre: "Operador de novedades",
+    ambito: "EMPRESA",
     permisos: [
       "legajos.ver",
       "novedades.ver", "novedades.crear", "novedades.editar", "novedades.eliminar",
@@ -147,38 +155,29 @@ const ROLES: Array<{ id: number; nombre: string; permisos: string[] }> = [
   {
     id: 4,
     nombre: "Consulta",
+    ambito: "EMPRESA",
     permisos: ["legajos.ver", "novedades.ver", "periodos.ver", "liquidaciones.ver", "recibos.ver", "reportes.ver"],
   },
-  // --- Soporte (ver docs/soporte.md) ---
-  // Personal de liquidación de Vetria: responde consultas y explica cómo se usa una función, así que
-  // necesita VER las mismas pantallas que el cliente, pero no tocar nada. Solo `.ver`, más:
-  //  - SIN ver_datos_bancarios (CBU en claro), SIN ver_documentos;
-  //  - SIN ningún `.exportar` (legajos, novedades, liquidaciones, reportes) ni `recibos.ver` (el PDF);
-  //  - SIN auditoria.ver (no es su función) y SIN ninguna escritura (crear, editar, eliminar, importar,
-  //    calcular, cerrar, mapeos, etc.).
-  // Sí `legajos.ver_remuneracion`: liquidaciones.ver ya muestra los importes, esconderla en el legajo no
-  // protegería nada y rompería las pantallas que va a explicar.
+  // Los ids 5 ("Soporte de liquidación") y 6 ("Administrador de cuenta") se retiraron: ver ROLES_RETIRADOS.
+  // Equipo de Vetria: lo operativo del Liquidador más lo necesario para acompañar a un cliente (crear usuarios,
+  // ver la auditoría, reabrir). En una empresa de AUTOGESTION se reduce a solo lectura (equipo.service.ts).
   {
-    id: 5,
-    nombre: "Soporte de liquidación",
+    id: 7,
+    nombre: "Equipo de Vetria",
+    ambito: "EQUIPO",
     permisos: [
-      "usuarios.ver", "roles.ver", "empresas.ver", "grupos.ver", "modulos.ver",
-      "convenios.ver", "conceptos.ver", "parametros.ver", "catalogos.ver",
-      "legajos.ver", "legajos.ver_remuneracion",
-      "novedades.ver", "importaciones.ver",
-      "periodos.ver", "liquidaciones.ver", "reportes.ver",
+      ...LIQUIDADOR,
+      "usuarios.ver", "usuarios.crear", "usuarios.editar", "roles.ver", "empresas.ver", "grupos.ver", "modulos.ver",
+      "auditoria.ver", "periodos.reabrir", "liquidaciones.reabrir", "liquidaciones.anular",
     ],
   },
-  // Administrador de una cuenta contratante: todo lo del administrador de empresa más alta y edición de
-  // empresas. Se asigna en usuario_grupo (el equipo de Vetria sobre su propio grupo, o el admin de un grupo
-  // cliente); `empresas.crear` / `empresas.editar` se resuelven siempre por el GRUPO, nunca cruzan cuentas.
-  // NO incluye la baja de empresas, grupos ni la activación de módulos: siguen siendo del superadmin.
-  {
-    id: 6,
-    nombre: "Administrador de cuenta",
-    permisos: [...TODOS_MENOS_PLATAFORMA, "empresas.crear", "empresas.editar"],
-  },
+  // Colaborador: reservado para el portal del colaborador (ver su recibo y su información; a futuro muro y beneficios).
+  { id: 8, nombre: "Colaborador", ambito: "EMPRESA", permisos: ["portal.ver_recibo", "portal.ver_perfil"] },
 ];
+
+// Roles que ya no existen (baja lógica de la plantilla y de todas sus copias). La migración
+// 20261212200000 ya reubicó a quienes los tenían.
+const ROLES_RETIRADOS = ["Soporte de liquidación", "Administrador de cuenta"];
 
 // ---------------------------------------------------------------------------
 // Catálogos de sistema (nombres y códigos, sin valores normativos)
@@ -292,8 +291,8 @@ async function main() {
   for (const rol of ROLES) {
     await prisma.rol.upsert({
       where: { idrol: rol.id },
-      update: { nmrol: rol.nombre, idempresa: null },
-      create: { idrol: rol.id, nmrol: rol.nombre },
+      update: { nmrol: rol.nombre, idempresa: null, ambito: rol.ambito, deletedAt: null },
+      create: { idrol: rol.id, nmrol: rol.nombre, ambito: rol.ambito },
     });
     const ids = rol.permisos.map((c) => {
       const id = idPorClave.get(c);
@@ -373,9 +372,11 @@ async function main() {
     );
   }
 
+  await prisma.rol.updateMany({ where: { nmrol: { in: ROLES_RETIRADOS }, deletedAt: null }, data: { deletedAt: new Date() } });
+
   // Las empresas existentes no tienen copia de las plantillas nuevas (se clonan al crear la empresa):
-  // se les agrega la que falte, sin tocar los roles que ya personalizaron.
-  const nuevas = ROLES.filter((r) => r.id > 4);
+  // se les agrega la que falte, sin tocar los roles que ya personalizaron. El rol del equipo no se clona.
+  const nuevas = ROLES.filter((r) => r.id > 4 && r.ambito === "EMPRESA");
   if (nuevas.length > 0) {
     const empresas = await prisma.empresa.findMany({ where: { deletedAt: null }, select: { idempresa: true } });
     for (const rol of nuevas) {

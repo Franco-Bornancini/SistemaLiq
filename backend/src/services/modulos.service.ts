@@ -63,6 +63,13 @@ export async function modulosActivosDeEmpresa(idempresa: number, hoy = new Date(
   return (await modulosActivosDeEmpresas([idempresa], hoy)).get(idempresa)!;
 }
 
+// Módulos que se pueden USAR en la empresa: los activos, y si quien mira es del equipo de Vetria
+// entrando por su cartera, solo los que además tiene asignados.
+export async function modulosEfectivosDeEmpresa(idempresa: number, permitidos?: ReadonlySet<string>): Promise<Set<string>> {
+  const activos = await modulosActivosDeEmpresa(idempresa);
+  return permitidos ? new Set([...activos].filter((c) => permitidos.has(c))) : activos;
+}
+
 // ---------------------------------------------------------------------------
 // Administración de activaciones (solo quien tenga modulos.editar / superadmin)
 // ---------------------------------------------------------------------------

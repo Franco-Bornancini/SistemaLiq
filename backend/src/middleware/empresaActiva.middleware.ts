@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { resolverAccesoEmpresas, resolverEmpresaYPermisos } from "../services/permisos.service";
 import { prisma } from "../services/prisma";
-import { registrarAccesoSoporteSiCorresponde } from "../services/soporte.service";
+import { registrarAccesoEquipoSiCorresponde } from "../services/accesoEquipo.service";
 
 // Debe correr después de requireAuth. Resuelve a qué empresa pertenece la request
 // y con qué rol: header X-Empresa-Id si viene, o la primera empresa accesible.
@@ -12,10 +12,20 @@ import { registrarAccesoSoporteSiCorresponde } from "../services/soporte.service
 // Los recursos DENTRO de una empresa (un legajo de otra empresa, por id) responden
 // 404 desde los services, para no revelar que existen.
 //
-// Un superadmin puede no tener membresía: bypassea membresía y permisos. Cuando entra a
-// una empresa en la que NO es miembro (es personal de sistema atendiendo un problema), se
-// registra ACCESO_SOPORTE en la auditoría de esa empresa, una vez por hora (ver
-// soporte.service.ts).
+// Un superadmin puede no tener membresía: bypassea membresía y permisos. Un miembro del equipo de
+// Vetria entra por su CARTERA (no es miembro de la empresa del cliente) con permisos y módulos
+// recortados. En los dos casos, al entrar a una empresa en la que NO es miembro se registra
+// ACCESO_EQUIPO en la auditoría de esa empresa, una vez por hora (ver accesoEquipo.service.ts).
+type Resuelto = NonNullable<Awaited<ReturnType<typeof resolverEmpresaYPermisos>>>;
+
+// Deja la empresa activa y los permisos en la request. Si el acceso viene de la cartera del equipo, además
+// fija los módulos que el miembro puede ver y registra el ACCESO_EQUIPO.
+async function fijarEmpresa(req: Request, idempresa: number, resuelto: Resuelto) {
+  req.empresaActiva = { idempresa, idrol: resuelto.idrol, ...(resuelto.equipo ? { modulosPermitidos: resuelto.equipo.modulosPermitidos } : {}) };
+  req.permisosAdelantados = { idempresa, idrol: resuelto.idrol, permisos: Promise.resolve(resuelto.permisos) };
+  if (resuelto.equipo) await registrarAccesoEquipoSiCorresponde(req.usuario!, idempresa, "cartera", req.ip);
+}
+
 export async function resolveEmpresaActiva(req: Request, res: Response, next: NextFunction) {
   if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
   const usuario = req.usuario;
@@ -35,8 +45,7 @@ export async function resolveEmpresaActiva(req: Request, res: Response, next: Ne
     const resuelto = await resolverEmpresaYPermisos(usuario.idusuario, idExplicito);
     if (!resuelto) return res.status(403).json({ error: "No pertenecés a esa empresa" });
     if (resuelto.activa === false) return res.status(403).json({ error: "Esta empresa está suspendida" });
-    req.empresaActiva = { idempresa: idExplicito, idrol: resuelto.idrol };
-    req.permisosAdelantados = { ...req.empresaActiva, permisos: Promise.resolve(resuelto.permisos) };
+    await fijarEmpresa(req, idExplicito, resuelto);
     return next();
   }
 
@@ -44,7 +53,7 @@ export async function resolveEmpresaActiva(req: Request, res: Response, next: Ne
     if (explicita) {
       const existe = await prisma.empresa.findFirst({ where: { idempresa: idExplicito, deletedAt: null }, select: { idempresa: true } });
       if (!existe) return res.status(404).json({ error: "Empresa no encontrada" });
-      await registrarAccesoSoporteSiCorresponde(usuario, idExplicito, req.ip);
+      await registrarAccesoEquipoSiCorresponde(usuario, idExplicito, "superadmin", req.ip);
       req.empresaActiva = { idempresa: idExplicito, idrol: 0 };
     }
     return next();
@@ -57,8 +66,7 @@ export async function resolveEmpresaActiva(req: Request, res: Response, next: Ne
   const resuelto = await resolverEmpresaYPermisos(usuario.idusuario, idempresa);
   if (!resuelto) return res.status(403).json({ error: "No pertenecés a esa empresa" });
   if (resuelto.activa === false) return res.status(403).json({ error: "Esta empresa está suspendida" });
-  req.empresaActiva = { idempresa, idrol: resuelto.idrol };
-  req.permisosAdelantados = { ...req.empresaActiva, permisos: Promise.resolve(resuelto.permisos) };
+  await fijarEmpresa(req, idempresa, resuelto);
   next();
 }
 

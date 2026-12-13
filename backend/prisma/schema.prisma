@@ -39,6 +39,7 @@ model EmpresaGrupo {
   usuarioGrupos             UsuarioGrupo[]
   usuarioPermisosCongelados UsuarioPermisoCongelado[]
   modulosActivos            ModuloActivo[]
+  equipoCartera             EquipoCartera[]
 
   @@map("empresas_grupos")
 }
@@ -90,6 +91,7 @@ model Empresa {
   roles                     Rol[]
   usuarioPermisosCongelados UsuarioPermisoCongelado[]
   modulosActivos            ModuloActivo[]
+  equipoCartera             EquipoCartera[]
   registrosActividad        RegistroActividad[]
   establecimientos          Establecimiento[]
   centrosCosto              CentroCosto[]
@@ -180,6 +182,9 @@ model Usuario {
   usuarioGrupos             UsuarioGrupo[]
   usuarioPermisosCongelados UsuarioPermisoCongelado[]
   registrosActividad        RegistroActividad[]
+  equipoMiembro             EquipoMiembro?
+  equipoCartera             EquipoCartera[]
+  equipoModulos             EquipoModulo[]
 
   novedadesCargadas      Novedad[]               @relation("NovedadCargadaPor")
   novedadesAprobadas     Novedad[]               @relation("NovedadAprobadaPor")
@@ -200,6 +205,9 @@ model Rol {
   idrol     Int       @id @default(autoincrement())
   nmrol     String
   idempresa Int?
+  // EMPRESA: plantilla que se copia a cada empresa. EQUIPO: rol del equipo de Vetria, se aplica por
+  // cartera y NUNCA se clona (ver docs/modelo-dos-ramas.md).
+  ambito    AmbitoRol @default(EMPRESA)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
@@ -209,9 +217,15 @@ model Rol {
   rolPermisos     RolPermiso[]
   usuarioEmpresas UsuarioEmpresa[]
   usuarioGrupos   UsuarioGrupo[]
+  equipoMiembros  EquipoMiembro[]
 
   @@index([idempresa])
   @@map("roles")
+}
+
+enum AmbitoRol {
+  EMPRESA
+  EQUIPO
 }
 
 model Permiso {
@@ -338,7 +352,8 @@ model Modulo {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  activaciones ModuloActivo[]
+  activaciones  ModuloActivo[]
+  equipoModulos EquipoModulo[]
 
   @@map("modulos")
 }
@@ -366,6 +381,61 @@ model ModuloActivo {
   @@map("modulos_activos")
 }
 
+// --- Equipo de Vetria (rama 1: cartera y módulos por miembro) ------------------
+// Ver docs/modelo-dos-ramas.md. Un miembro NO es miembro de las empresas de los clientes:
+// entra por su cartera, con los módulos que el superadmin le dio, y cada entrada se audita.
+
+model EquipoMiembro {
+  idusuario              Int       @id
+  // Rol del ámbito EQUIPO (plantilla "Equipo de Vetria").
+  idrol                  Int
+  // Alta y edición de empresas / grupos dentro de su cartera (sin ser superadmin).
+  puedeGestionarEmpresas Boolean   @default(false) @map("puede_gestionar_empresas")
+  puedeGestionarGrupos   Boolean   @default(false) @map("puede_gestionar_grupos")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
+
+  usuario Usuario @relation(fields: [idusuario], references: [idusuario])
+  rol     Rol     @relation(fields: [idrol], references: [idrol])
+
+  @@map("equipo_miembros")
+}
+
+// Exactamente uno de idgrupo / idempresa (CHECK en SQL). Una fila de grupo cubre todas sus empresas,
+// también las que se creen después.
+model EquipoCartera {
+  idequipocartera Int       @id @default(autoincrement())
+  idusuario       Int
+  idgrupo         Int?
+  idempresa       Int?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  usuario Usuario       @relation(fields: [idusuario], references: [idusuario])
+  grupo   EmpresaGrupo? @relation(fields: [idgrupo], references: [idgrupo])
+  empresa Empresa?      @relation(fields: [idempresa], references: [idempresa])
+
+  // Únicos parciales (idusuario, idgrupo) / (idusuario, idempresa) en SQL.
+  @@index([idusuario])
+  @@map("equipo_cartera")
+}
+
+model EquipoModulo {
+  idusuario Int
+  idmodulo  Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  usuario Usuario @relation(fields: [idusuario], references: [idusuario])
+  modulo  Modulo  @relation(fields: [idmodulo], references: [idmodulo])
+
+  @@id([idusuario, idmodulo])
+  @@map("equipo_modulos")
+}
+
 // --- Auditoría ----------------------------------------------------------------
 
 enum AccionAuditoria {
@@ -377,7 +447,7 @@ enum AccionAuditoria {
   CIERRE // cierre de período o de liquidación
   REAPERTURA // reapertura de período o de liquidación
   IMPORTACION // confirmar o deshacer una importación de novedades
-  ACCESO_SOPORTE // personal de sistema (superadmin) entró a una empresa en la que no tiene membresía
+  ACCESO_EQUIPO // el equipo de Vetria (superadmin o miembro con cartera) entró a una empresa en la que no es miembro
 }
 
 enum ModalidadEmpresa {
@@ -403,6 +473,7 @@ enum ModuloAuditoria {
   Periodos
   Liquidaciones
   Recibos
+  Equipo
 }
 
 // Insert-only. Además del helper único registrarActividad (patrón FixFlota),

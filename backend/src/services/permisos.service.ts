@@ -1,4 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { resolverAccesoEquipo, type AccesoEquipo } from "./equipo.service";
 
 // Modelo heredado de FixFlota: permisos del rol ∪ excepciones ALLOW − excepciones
 // DENY (DENY siempre gana). Diferencia: se identifican por `permisos.clave`
@@ -6,16 +8,28 @@ import { prisma } from "./prisma";
 
 // Mapa idempresa -> idrol de todas las empresas a las que un usuario tiene
 // acceso: directas (usuario_empresa) ∪ heredadas de sus grupos (usuario_grupo,
-// expandidas a las empresas de cada grupo). La directa pisa a la heredada. Un
-// superadmin ve todas (idrol 0 es un placeholder: el bypass nunca lo usa).
+// expandidas a las empresas de cada grupo) ∪ la cartera del equipo de Vetria. La directa pisa a la
+// heredada y esa a la cartera. Un superadmin ve todas (idrol 0 es un placeholder: el bypass nunca
+// lo usa). `soloMembresia` deja afuera la cartera: sirve para saber si alguien es miembro REAL.
 export async function resolverAccesoEmpresas(
   idusuario: number,
-  esSuperadmin: boolean
+  esSuperadmin: boolean,
+  opciones: { soloMembresia?: boolean } = {}
 ): Promise<Map<number, number>> {
   if (esSuperadmin) {
     const todas = await prisma.empresa.findMany({ where: { deletedAt: null }, select: { idempresa: true } });
     return new Map(todas.map((e) => [e.idempresa, 0]));
   }
+
+  const cartera = opciones.soloMembresia
+    ? Prisma.empty
+    : Prisma.sql`
+      UNION ALL
+      SELECT e.idempresa, em.idrol, -1 FROM equipo_miembros em
+      JOIN roles r ON r.idrol = em.idrol AND r.deleted_at IS NULL
+      JOIN equipo_cartera c ON c.idusuario = em.idusuario AND c.deleted_at IS NULL
+      JOIN empresas e ON e.deleted_at IS NULL AND (e.idempresa = c.idempresa OR e.idgrupo = c.idgrupo)
+      WHERE em.idusuario = ${idusuario} AND em.deleted_at IS NULL`;
 
   // Una sola consulta; las directas vienen al final y pisan a las heredadas.
   const filas = await prisma.$queryRaw<{ idempresa: number; idrol: number }[]>`
@@ -26,6 +40,7 @@ export async function resolverAccesoEmpresas(
       UNION ALL
       SELECT ue.idempresa, ue.idrol, 1 FROM usuario_empresa ue
       WHERE ue.idusuario = ${idusuario} AND ue.deleted_at IS NULL
+      ${cartera}
     ) t ORDER BY directa
   `;
   return new Map(filas.map((f) => [f.idempresa, f.idrol]));
@@ -35,6 +50,8 @@ export interface AccesoResuelto {
   idrol: number;
   activa: boolean | null;
   permisos: Set<string>;
+  // Presente cuando el acceso viene de la CARTERA del equipo de Vetria (no es membresía de la empresa).
+  equipo?: Pick<AccesoEquipo, "modalidad" | "modulosPermitidos" | "soloLectura">;
 }
 
 // Membresía, rol, estado y permisos de un usuario en VARIAS empresas con una sola
@@ -98,7 +115,21 @@ export async function resolverPermisosDeEmpresas(
       ) AS permisos
     FROM membresia m JOIN emp ON emp.idempresa = m.idempresa
   `;
-  return new Map(filas.map((f) => [f.idempresa, { idrol: f.idrol, activa: f.activa, permisos: new Set(f.permisos) }]));
+  const resueltos = new Map<number, AccesoResuelto>(filas.map((f) => [f.idempresa, { idrol: f.idrol, activa: f.activa, permisos: new Set(f.permisos) }]));
+
+  // Lo que no es membresía puede ser cartera del equipo de Vetria (una consulta; un usuario común no devuelve nada).
+  const faltan = idempresas.filter((id) => !resueltos.has(id));
+  if (faltan.length > 0) {
+    for (const [idempresa, a] of await resolverAccesoEquipo(idusuario, faltan, db)) {
+      resueltos.set(idempresa, {
+        idrol: a.idrol,
+        activa: a.activa,
+        permisos: a.permisos,
+        equipo: { modalidad: a.modalidad, modulosPermitidos: a.modulosPermitidos, soloLectura: a.soloLectura },
+      });
+    }
+  }
+  return resueltos;
 }
 
 // Lo que resolveEmpresaActiva + requirePermiso necesitan para UNA empresa. Devuelve

@@ -3,6 +3,7 @@ import { supabaseAdmin, supabaseAuth } from "./supabase";
 import type { Usuario } from "@prisma/client";
 import { resolverPermisosDeEmpresas, resolverPermisosDeGrupos } from "./permisos.service";
 import { modulosActivosDeEmpresas } from "./modulos.service";
+import { perfilDeEquipo } from "./equipo.service";
 
 export class AuthError extends Error {
   constructor(
@@ -60,6 +61,7 @@ interface FilaAcceso {
   logo_url: string | null;
   activa: boolean;
   modalidad: "TERCERIZADA" | "AUTOGESTION" | null;
+  via: "membresia" | "cartera";
 }
 
 // Membresías del usuario (por grupo y directas) con sus empresas, en una consulta.
@@ -67,21 +69,29 @@ interface FilaAcceso {
 function cargarAccesos(idusuario: number) {
   return prisma.$queryRaw<FilaAcceso[]>`
     SELECT * FROM (
-      SELECT TRUE AS de_grupo, ug.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text AS modalidad
+      SELECT TRUE AS de_grupo, ug.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text AS modalidad, 'membresia' AS via
       FROM usuario_grupo ug
       JOIN empresas_grupos g ON g.idgrupo = ug.idgrupo
       JOIN roles r ON r.idrol = ug.idrol
       LEFT JOIN empresas e ON e.idgrupo = ug.idgrupo AND e.deleted_at IS NULL
       WHERE ug.idusuario = ${idusuario} AND ug.deleted_at IS NULL
       UNION ALL
-      SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text
+      SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text, 'membresia'
       FROM usuario_empresa ue
       JOIN empresas e ON e.idempresa = ue.idempresa AND e.deleted_at IS NULL
       JOIN empresas_grupos g ON g.idgrupo = e.idgrupo
       JOIN roles r ON r.idrol = ue.idrol
       WHERE ue.idusuario = ${idusuario} AND ue.deleted_at IS NULL
+      UNION ALL
+      SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text, 'cartera'
+      FROM equipo_miembros em
+      JOIN roles r ON r.idrol = em.idrol AND r.deleted_at IS NULL
+      JOIN equipo_cartera c ON c.idusuario = em.idusuario AND c.deleted_at IS NULL
+      JOIN empresas e ON e.deleted_at IS NULL AND (e.idempresa = c.idempresa OR e.idgrupo = c.idgrupo)
+      JOIN empresas_grupos g ON g.idgrupo = e.idgrupo
+      WHERE em.idusuario = ${idusuario} AND em.deleted_at IS NULL
     ) t
-    ORDER BY de_grupo DESC, CASE WHEN de_grupo THEN idgrupo END, idempresa
+    ORDER BY de_grupo DESC, CASE WHEN de_grupo THEN idgrupo END, CASE WHEN via = 'cartera' THEN 0 ELSE 1 END, idempresa
   `;
 }
 
@@ -97,14 +107,17 @@ export async function serializeUsuario(usuario: Usuario) {
   for (const f of filas) {
     if (f.de_grupo) grupos.set(f.idgrupo, { idgrupo: f.idgrupo, nmgrupo: f.nmgrupo, idrol: f.idrol, nmrol: f.nmrol });
     if (f.idempresa === null) continue;
+    // La cartera del equipo nunca pisa una membresía real (que viene antes o después, y gana).
+    if (f.via === "cartera" && empresas.has(f.idempresa)) continue;
     empresas.set(f.idempresa, { idempresa: f.idempresa, nmempresa: f.nmempresa, idrol: f.idrol, nmrol: f.nmrol, nmgrupo: f.nmgrupo, logoUrl: f.logo_url, activa: f.activa, modalidad: f.modalidad ?? "AUTOGESTION" });
   }
 
   const ids = [...empresas.keys()];
-  const [resueltos, modulos, permisosGrupo] = await Promise.all([
+  const [resueltos, modulos, permisosGrupo, equipo] = await Promise.all([
     resolverPermisosDeEmpresas(usuario.idusuario, ids),
     modulosActivosDeEmpresas(ids),
     grupos.size > 0 ? resolverPermisosDeGrupos(usuario.idusuario) : Promise.resolve(new Map<number, Set<string>>()),
+    usuario.esSuperadmin ? Promise.resolve(null) : perfilDeEquipo(usuario.idusuario),
   ]);
 
   return {
@@ -116,11 +129,22 @@ export async function serializeUsuario(usuario: Usuario) {
     telefono: usuario.telefono,
     fotoUrl: usuario.fotoUrl,
     esSuperadmin: usuario.esSuperadmin,
-    empresas: [...empresas.values()].map((e) => ({
-      ...e,
-      permisos: [...(resueltos.get(e.idempresa)?.permisos ?? [])].sort(),
-      modulos: [...modulos.get(e.idempresa)!].sort(),
-    })),
+    empresas: [...empresas.values()].map((e) => {
+      const r = resueltos.get(e.idempresa);
+      // Del equipo de Vetria por cartera: módulos = los de la empresa ∩ los del miembro.
+      const modulosEmpresa = [...modulos.get(e.idempresa)!].filter((c) => !r?.equipo || r.equipo.modulosPermitidos.has(c));
+      return {
+        ...e,
+        // 'membresia': es miembro de la empresa. 'equipo': entra por su cartera (equipo de Vetria).
+        acceso: r?.equipo ? ("equipo" as const) : ("membresia" as const),
+        // En una empresa en autogestión el equipo solo mira.
+        soloLectura: r?.equipo?.soloLectura ?? false,
+        permisos: [...(r?.permisos ?? [])].sort(),
+        modulos: modulosEmpresa.sort(),
+      };
+    }),
+    // Solo para miembros del equipo de Vetria (null si no lo es, o si es superadmin, que ve todo).
+    equipo,
     // `permisos` del grupo: lo que puede hacer sobre la cuenta (p. ej. `empresas.crear` / `empresas.editar`
     // para mostrar el alta y la edición de empresas). No son permisos dentro de una empresa.
     grupos: [...grupos.values()].map((g) => ({ ...g, permisos: [...(permisosGrupo.get(g.idgrupo) ?? [])].sort() })),

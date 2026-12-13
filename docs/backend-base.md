@@ -9,7 +9,7 @@ cd backend
 npm run dev            # ts-node-dev en http://localhost:3000
 npm test               # unitarias (vitest): módulos, diff de auditoría, CUIT
 npm run db:acceso      # acceso, aislamiento y borde HTTP contra la base real (necesita el demo)
-npm run db:soporte     # soporte y modalidades de venta (tercerizado y autogestión), con login real; borra lo que crea
+npm run db:soporte     # las dos ramas: equipo de Vetria (cartera, módulos, altas, panel) y empresas cliente, con login real; borra lo que crea
 npm run db:sesion      # 59 verificaciones con cuentas REALES de Supabase Auth (necesita SUPABASE_SERVICE_ROLE_KEY); borra todo lo que crea
 npx tsc --noEmit
 ```
@@ -50,7 +50,7 @@ requireModulo("CODIGO")    → módulo activo para la empresa (empresa > grupo >
 | `GET/PUT /usuarios/:id/permisos` | `usuarios.ver` / `usuarios.editar` | Excepciones ALLOW/DENY (`tipo: null` la quita). ALLOW exige tener ese permiso |
 | `GET /roles`, `GET /permisos` | `roles.ver` | Roles de la empresa activa (copias de plantilla) |
 | `POST/PUT/DELETE /roles` | `roles.crear` / `roles.editar` / `roles.eliminar` | `PUT` con `aplicarACascada` (ver abajo). No se borra un rol asignado (409) |
-| `GET /auditoria` | `auditoria.ver` | Filtrada a la empresa activa, paginada por cursor. Incluye `ACCESO_SOPORTE` |
+| `GET /auditoria` | `auditoria.ver` | Filtrada a la empresa activa, paginada por cursor. Incluye `ACCESO_EQUIPO` |
 
 Errores: `ServiceError`/`AuthError` con `statusCode` se traducen en el manejador global; `ZodError` da 400 con detalles; CSRF inválido da 403. Los ids BigInt salen como string.
 
@@ -59,8 +59,9 @@ Errores: `ServiceError`/`AuthError` con `statusCode` se traducen en el manejador
 - **Permisos por `clave`** (`legajos.ver`), no por nombre visible.
 - **Camino rápido de permisos:** membresía, rol, empresa suspendida y permisos salen de **una** consulta SQL (cada consulta es un viaje al pooler). Replica la regla de FixFlota: directa gana sobre la de grupo, congelado usa el snapshot, ALLOW suma y DENY resta.
 - **403 vs 404:** una empresa a la que no pertenecés responde 403 (la elegiste vos en el selector); un recurso de otra empresa pedido por id responde 404 desde los services, para no revelar que existe.
-- **Activar módulos y la baja/suspensión de empresas son solo del superadmin.** El alta y la edición de empresas las hace también quien tenga `empresas.crear` / `empresas.editar` en su GRUPO (rol "Administrador de cuenta"), nunca en otro. Un admin de empresa no puede cambiar lo que tiene contratado ni tocar otras empresas.
-- **Soporte:** `empresas.modalidad` (tercerizada o autogestión), roles "Soporte de liquidación" (solo lectura) y "Administrador de cuenta", y `ACCESO_SOPORTE` cuando un superadmin entra a una empresa sin ser miembro (`soporte.service.ts`, llamado desde `resolveEmpresaActiva`). Todo en `soporte.md`.
+- **Activar módulos y la baja/suspensión de empresas son solo del superadmin.** El alta y la edición de empresas y grupos las hace también un miembro del equipo de Vetria con `puedeGestionarEmpresas` / `puedeGestionarGrupos` y el grupo en su cartera (`equipo.service.ts`). Un admin de empresa no puede cambiar lo que tiene contratado ni tocar otras empresas.
+- **Dos ramas:** el equipo de Vetria entra por **cartera** (`equipo_cartera`) con módulos propios (`equipo_modulos`) y no es miembro de las empresas del cliente; las empresas cliente usan membresías y roles, dentro de los módulos habilitados. Ver `modelo-dos-ramas.md`.
+- **Equipo y modalidad:** `empresas.modalidad` decide si el equipo opera (tercerizada) o solo mira (autogestión). Cada entrada a una empresa sin ser miembro deja `ACCESO_EQUIPO` (`accesoEquipo.service.ts`, llamado desde `resolveEmpresaActiva`). Todo en `soporte.md`.
 - **Auditoría:** `registrarActividad` recibe `idempresa`; el diff compara valores normalizados (vacío = null, fechas por valor) para no inventar cambios.
 - **Cliente de Supabase perezoso:** los scripts y tests que no tocan Auth no necesitan las variables.
 
@@ -82,7 +83,7 @@ El demo cargado antes de este cambio se completa con `npm run demo:completar` (i
 - Sin capa `controllers`: handlers de una línea en `routes/`. Si algún endpoint crece, se extrae.
 - `requireModulo` no existe en FixFlota.
 - `/grupos` en lugar de `/empresas_grupos`; las rutas de la empresa activa (`/usuarios`, `/roles`, `/auditoria`) cuelgan de la raíz.
-- Auditoría con `idempresa` y las acciones `CONSULTA_SENSIBLE`, `CIERRE`, `REAPERTURA`, `IMPORTACION` y `ACCESO_SOPORTE`.
+- Auditoría con `idempresa` y las acciones `CONSULTA_SENSIBLE`, `CIERRE`, `REAPERTURA`, `IMPORTACION` y `ACCESO_EQUIPO`.
 - Sin `serverTiming` ni portal de proveedores.
 
 ## Reglas de administración de usuarios y roles

@@ -2,6 +2,8 @@ import type { Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { registrarActividad } from "./auditoria.service";
 import { resolverEmpresaYPermisos } from "./permisos.service";
+import { modulosActivosDeEmpresa } from "./modulos.service";
+import { permisosSinModulo } from "./modulosPermisos";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
 async function rolDeEmpresa(idrol: number, idempresa: number) {
@@ -15,7 +17,9 @@ async function rolDeEmpresa(idrol: number, idempresa: number) {
 
 // Resuelve claves a ids y rechaza las inexistentes. Anti-escalada: un admin no
 // puede dar a un rol permisos que él mismo no tiene en la empresa.
-async function permisosPedidos(actor: Usuario, idempresa: number, claves: string[]) {
+// Además, la empresa solo puede asignar permisos de módulos que tiene habilitados (los permisos que el rol
+// YA tenía no se tocan: un rol clonado de la plantilla trae de todo). El superadmin no tiene ese límite.
+async function permisosPedidos(actor: Usuario, idempresa: number, claves: string[], yaTenidos: ReadonlySet<string> = new Set()) {
   const unicas = [...new Set(claves)];
   const permisos = await prisma.permiso.findMany({ where: { clave: { in: unicas }, deletedAt: null } });
   if (permisos.length !== unicas.length) throw new ServiceError("Hay permisos inexistentes en la lista", 400);
@@ -23,6 +27,11 @@ async function permisosPedidos(actor: Usuario, idempresa: number, claves: string
     const propios = (await resolverEmpresaYPermisos(actor.idusuario, idempresa))?.permisos ?? new Set<string>();
     const faltan = unicas.filter((c) => !propios.has(c));
     if (faltan.length > 0) throw new ServiceError(`No podés otorgar permisos que no tenés: ${faltan.join(", ")}`, 403);
+    const nuevos = unicas.filter((c) => !yaTenidos.has(c));
+    const fueraDeModulo = permisosSinModulo(nuevos, await modulosActivosDeEmpresa(idempresa));
+    if (fueraDeModulo.length > 0) {
+      throw new ServiceError(`Esos permisos son de módulos que la empresa no tiene habilitados: ${fueraDeModulo.join(", ")}`, 400);
+    }
   }
   return permisos;
 }
@@ -57,7 +66,7 @@ export async function editarRol(
   input: { nmrol: string; claves: string[]; aplicarACascada: boolean }
 ) {
   const rol = await rolDeEmpresa(idrol, idempresa);
-  const nuevos = await permisosPedidos(actor, idempresa, input.claves);
+  const nuevos = await permisosPedidos(actor, idempresa, input.claves, new Set(rol.rolPermisos.map((rp) => rp.permiso.clave)));
   const idsViejos = new Set(rol.rolPermisos.map((rp) => rp.idpermiso));
   const idsNuevos = new Set(nuevos.map((p) => p.idpermiso));
 

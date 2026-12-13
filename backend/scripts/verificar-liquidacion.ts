@@ -9,7 +9,7 @@
 import ExcelJS from "exceljs";
 import { prisma } from "../src/services/prisma";
 import { Decimal } from "../src/motor";
-import { check, crearEntorno, cuitPrueba, idsConvenios, limpiar, limpiezasExtra, mostrar, sufijo, type Entorno } from "./harness-http";
+import { altaMiembro, check, crearEntorno, cuitPrueba, idsConvenios, limpiar, limpiezasExtra, mostrar, sufijo, type Entorno } from "./harness-http";
 
 const igual = (a: unknown, b: string) => a !== null && a !== undefined && new Decimal(String(a)).eq(new Decimal(b));
 
@@ -256,6 +256,35 @@ async function main() {
     for (const [m, r, b] of rutas) codigos.push(await ajeno(m, r, b));
     check(codigos.filter((c) => c === 404).length >= 10, "Todas las rutas de una liquidación ajena dan 404 (las de reportes, 403 si B1 no tiene el módulo)", codigos.join(","));
     check((await cb.req("POST", "/liquidaciones", { empresa: B1, body: { idperiodo: per, tipo: "ORDINARIA" } })).status === 404, "No se puede liquidar un período de otra empresa");
+
+    // --- Equipo de Vetria: los dos recorridos de la liquidación ---------------------------------------------------------------------------------
+    // AUTOGESTION (A1 lo es por defecto): la empresa liquida y el equipo mira. TERCERIZADA: liquida el equipo.
+    const mq = await altaMiembro(su, "eq", { modulos: ["LIQUIDACION", "PRESENTISMO", "REPORTES"], cartera: { grupos: [], empresas: [A1] } });
+    check(mq.status === 201, "Alta de un miembro del equipo con A1 en su cartera y los módulos de liquidación");
+    const cq = await e.login(mq.email);
+    const verEq = async (ruta: string) => (await cq.req("GET", ruta, { empresa: A1 })).status;
+    check((await verEq("/liquidaciones")) === 200 && (await verEq(`/liquidaciones/${LQ}`)) === 200 && (await verEq(`/liquidaciones/${LQ}/legajos`)) === 200 && (await verEq(`/liquidaciones/${LQ}/resumen`)) === 200, "AUTOGESTION: el equipo MIRA las liquidaciones del cliente (lista, cabecera, legajos, resumen)");
+    const bloqueos = [
+      ["POST", "/liquidaciones", { idperiodo: per, tipo: "ORDINARIA" }], ["POST", `/liquidaciones/${LQ}/calcular`, undefined], ["POST", `/liquidaciones/${LQ}/cerrar`, {}],
+      ["POST", `/liquidaciones/${LQ}/anular`, { motivo: "equipo" }], ["POST", "/periodos", { anio: 2027, mes: 1 }],
+      ["GET", `/liquidaciones/${LQ}/legajos/${l1.idliquidacionlegajo}/recibo.pdf`, undefined], ["GET", `/liquidaciones/${LQ}/recibos.pdf`, undefined], ["GET", `/liquidaciones/${LQ}/exportar.xlsx`, undefined],
+    ] as const;
+    const codBloq: number[] = [];
+    for (const [m, r, b] of bloqueos) codBloq.push((await cq.req(m, r, { empresa: A1, body: b })).status);
+    check(codBloq.every((c) => c === 403), "AUTOGESTION: el equipo no calcula, cierra, anula, abre períodos ni baja recibos o planillas (403)", codBloq.join(","));
+    const a1e = (await su.req("GET", `/empresas/${A1}`)).json;
+    const modalidadA1 = (m: string) => su.req("PUT", `/empresas/${A1}`, { body: { idgrupo: e!.grupoA, nmempresa: a1e.nmempresa, razonSocial: a1e.razonSocial, cuit: a1e.cuit, modalidad: m } });
+    check((await modalidadA1("TERCERIZADA")).status === 200, "Se pasa A1 a TERCERIZADA");
+    const perEq = await cq.req("POST", "/periodos", { empresa: A1, body: { anio: 2027, mes: 1 } });
+    check(perEq.status === 201, "TERCERIZADA: el equipo abre el período", `HTTP ${perEq.status}`);
+    const lqEq = await cq.req("POST", "/liquidaciones", { empresa: A1, body: { idperiodo: perEq.json.idperiodo, tipo: "ORDINARIA" } });
+    check(lqEq.status === 201 && lqEq.json.estado === "PRELIQUIDADA", "TERCERIZADA: el equipo crea la liquidación", `HTTP ${lqEq.status}`);
+    const calcEq = await cq.req("POST", `/liquidaciones/${lqEq.json.idliquidacion}/calcular`, { empresa: A1 });
+    check(calcEq.status === 200, "TERCERIZADA: el equipo la calcula", `HTTP ${calcEq.status} ${JSON.stringify(calcEq.json).slice(0, 120)}`);
+    check((await cq.req("POST", `/liquidaciones/${lqEq.json.idliquidacion}/cerrar`, { empresa: A1, body: {} })).status !== 403, "TERCERIZADA: y tiene permiso para cerrarla");
+    check((await cq.req("GET", `/liquidaciones/${LQ}/recibos.pdf`, { empresa: A1 })).status !== 403, "TERCERIZADA: los recibos del cliente le corresponden");
+    check((await modalidadA1("AUTOGESTION")).status === 200 && (await cq.req("POST", "/liquidaciones", { empresa: A1, body: { idperiodo: perEq.json.idperiodo, tipo: "ORDINARIA" } })).status === 403, "Al volver a AUTOGESTION el equipo deja de poder liquidar");
+    check((await cq.req("GET", "/liquidaciones", { empresa: B1 })).status === 403, "El equipo no entra a B1 (fuera de su cartera)");
   } finally {
     mostrar();
     await limpiar(e);

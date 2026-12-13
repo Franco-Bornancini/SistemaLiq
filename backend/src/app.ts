@@ -13,6 +13,8 @@ import authRoutes from "./routes/auth.routes";
 import empresasRoutes from "./routes/empresas.routes";
 import gruposRoutes from "./routes/grupos.routes";
 import modulosRoutes from "./routes/modulos.routes";
+import equipoRoutes from "./routes/equipo.routes";
+import carteraRoutes from "./routes/cartera.routes";
 import empresaActivaRoutes from "./routes/empresaActiva.routes";
 import legajosRoutes from "./routes/legajos.routes";
 import presentismoRoutes from "./routes/presentismo.routes";
@@ -61,6 +63,8 @@ export function crearApp() {
   app.use("/empresas", empresasRoutes);
   app.use("/grupos", gruposRoutes);
   app.use("/modulos", modulosRoutes);
+  app.use("/equipo", equipoRoutes);
+  app.use("/cartera", carteraRoutes);
   // Todo lo que cuelga de la empresa activa (X-Empresa-Id). El guard corre UNA vez
   // (sesión + membresía + permisos de la empresa) y después cada router monta sus rutas.
   const deEmpresa = Router();

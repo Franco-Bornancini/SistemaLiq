@@ -48,6 +48,28 @@ async function main() {
   const aCom = await resolverAccesoEmpresas(adminCom.idusuario, false);
   check(aCom.size === 1 && aCom.has(com.idempresa), "Admin de la empresa del otro grupo accede solo a la suya", lista(aCom.keys()));
 
+  // --- Equipo de Vetria: cartera y módulos (cuenta demo equipo.vetria, de npm run accesos:local) -----------
+  const equipo = await prisma.usuario.findFirst({ where: { nmusuario: "equipo.vetria" } });
+  if (!equipo) {
+    console.log("(omitido: falta el usuario demo equipo.vetria; correr npm run accesos:local)");
+  } else {
+    const aEq = await resolverAccesoEmpresas(equipo.idusuario, false);
+    check(aEq.has(norte.idempresa) && aEq.has(com.idempresa) && !aEq.has(sur.idempresa) && aEq.size === 2, "Equipo: ve las empresas de su cartera (Norte y Comercio) y NO Sur", lista(aEq.keys()));
+    check((await resolverAccesoEmpresas(equipo.idusuario, false, { soloMembresia: true })).size === 0, "Equipo: no es miembro de ninguna empresa (entra por la cartera)");
+    const rN = await resolverEmpresaYPermisos(equipo.idusuario, norte.idempresa);
+    check(!!rN?.equipo && rN.equipo.soloLectura === false && rN.permisos.has("liquidaciones.calcular") && !rN.permisos.has("reportes.ver"), "Equipo en Norte (tercerizada): opera, sin los permisos de módulos que no tiene");
+    const rC = await resolverEmpresaYPermisos(equipo.idusuario, com.idempresa);
+    check(!!rC?.equipo && rC.equipo.soloLectura === true && [...rC.permisos].every((p) => p.endsWith(".ver") || p === "legajos.ver_remuneracion"), "Equipo en Comercio (autogestión): solo lectura");
+    check((await resolverEmpresaYPermisos(equipo.idusuario, sur.idempresa)) === null, "Equipo: Sur (fuera de la cartera) no resuelve nada");
+    check((await listarEmpresas(equipo)).map((e) => e.idempresa).sort().join() === [norte.idempresa, com.idempresa].sort().join(), "Equipo: listarEmpresas solo trae su cartera");
+    let e404eq: unknown;
+    await obtenerEmpresa(equipo, sur.idempresa).catch((e) => (e404eq = e));
+    check((e404eq as { statusCode?: number } | undefined)?.statusCode === 404, "Equipo: pedir Sur da 404");
+    check((await listarGrupos(equipo)).length === 2, "Equipo: listarGrupos trae los dos grupos de su cartera");
+    check(!(await listarUsuariosDeEmpresa(norte.idempresa)).some((u) => u.idusuario === equipo.idusuario), "Equipo: no figura entre los usuarios de la empresa del cliente");
+    check(!(await empresasConPermiso(equipo.idusuario, false, "reportes.ver")).length, "Equipo: empresasConPermiso respeta los módulos recortados");
+  }
+
   // --- Permisos: rol, DENY gana, no hay acceso cruzado ---------------------------
   const pEstudioNorte = await resolverEmpresaYPermisos(adminEstudio.idusuario, norte.idempresa);
   check(!!pEstudioNorte?.permisos.has("legajos.ver") && !pEstudioNorte.permisos.has("empresas.crear") && !pEstudioNorte.permisos.has("modulos.editar"),
@@ -81,7 +103,7 @@ async function main() {
   check(usuariosNorte.some((u) => u.idusuario === liqNorte.idusuario) && !usuariosNorte.some((u) => u.idusuario === adminCom.idusuario), "listarUsuariosDeEmpresa filtra por empresa", lista(usuariosNorte.map((u) => u.nmusuario)));
   const rolesNorte = await listarRolesDeEmpresa(norte.idempresa);
   const rolesNorteIds = new Set((await prisma.rol.findMany({ where: { idempresa: norte.idempresa, deletedAt: null } })).map((r) => r.idrol));
-  check(rolesNorte.length === 4 && rolesNorteIds.size === 4, "Norte tiene sus 4 roles propios (copias de las plantillas)");
+  check(rolesNorte.length === 5 && rolesNorteIds.size === 5 && rolesNorte.some((r) => r.nmrol === "Colaborador") && !rolesNorte.some((r) => r.nmrol === "Equipo de Vetria"), "Norte tiene sus 5 roles propios (copias de las plantillas de empresa, con Colaborador y sin el del equipo)");
 
   // --- Auditoría por empresa -------------------------------------------------------
   const audNorte = await listarActividad({ idempresas: [norte.idempresa] });
@@ -99,7 +121,7 @@ async function main() {
         const e = await tx.empresa.create({ data: { idgrupo: g.idgrupo, nmempresa: "__acceso", razonSocial: "__acceso", cuit: "30999999999", esDemo: true } });
         await clonarRolesPlantilla(e.idempresa, tx);
         const roles = await tx.rol.findMany({ where: { idempresa: e.idempresa }, include: { rolPermisos: true } });
-        const plantillas = await tx.rol.findMany({ where: { idempresa: null }, include: { rolPermisos: true } });
+        const plantillas = await tx.rol.findMany({ where: { idempresa: null, deletedAt: null, ambito: "EMPRESA" }, include: { rolPermisos: true } });
         const igual = plantillas.every((p) => {
           const clon = roles.find((r) => r.nmrol === p.nmrol);
           return clon && clon.rolPermisos.length === p.rolPermisos.length;

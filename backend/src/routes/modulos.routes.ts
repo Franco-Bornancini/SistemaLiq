@@ -13,7 +13,7 @@ router.use(requireAuth);
 // Módulos activos de la empresa activa (el frontend arma el menú con esto; el
 // backend igual valida cada módulo con requireModulo).
 router.get("/activos", resolveEmpresaActiva, requireEmpresaActiva, async (req, res) =>
-  res.json([...(await modulos.modulosActivosDeEmpresa(req.empresaActiva!.idempresa))].sort())
+  res.json([...(await modulos.modulosEfectivosDeEmpresa(req.empresaActiva!.idempresa, req.empresaActiva!.modulosPermitidos))].sort())
 );
 
 router.get("/", async (_req, res) => res.json(await modulos.listarCatalogoModulos()));

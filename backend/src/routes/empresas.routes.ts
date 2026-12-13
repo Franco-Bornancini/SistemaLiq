@@ -18,14 +18,19 @@ const empresaSchema = z.object({
   modalidad: z.enum(["TERCERIZADA", "AUTOGESTION"]).optional(),
 });
 
-// Lectura: visibilidad por membresía (superadmin todas, admin de grupo las de su
-// holding, usuario de empresa la suya). Alta y edición (incluida la modalidad): el
-// superadmin o quien tenga `empresas.crear` / `empresas.editar` en el GRUPO (lo
-// resuelve el service). Suspender y dar de baja: solo superadmin.
+// Alta: además de los datos, la lista de módulos que Vetria habilita (opcional, ver empresas.service).
+const altaSchema = empresaSchema.extend({ modulos: z.array(z.string().trim().min(1)).optional() });
+
+// Lectura: visibilidad por membresía o por cartera del equipo (superadmin todas, admin de grupo las de su
+// holding, usuario de empresa la suya, miembro del equipo las de su cartera). Alta y edición (incluida la
+// modalidad): el superadmin o un miembro del equipo con `puedeGestionarEmpresas` y la empresa en su cartera
+// (lo resuelve el service). Suspender y dar de baja: solo superadmin.
 router.get("/", async (req, res) => res.json(await empresas.listarEmpresas(req.usuario!)));
 router.get("/:id", async (req, res) => res.json(await empresas.obtenerEmpresa(req.usuario!, idParam.parse(req.params.id))));
+// Chequeo previo del alta: mismas validaciones, no guarda nada. Devuelve qué se va a crear.
+router.post("/resumen", async (req, res) => res.json(await empresas.resumenAltaEmpresa(req.usuario!, altaSchema.parse(req.body))));
 router.post("/", async (req, res) =>
-  res.status(201).json(await empresas.crearEmpresa(req.usuario!, empresaSchema.parse(req.body)))
+  res.status(201).json(await empresas.crearEmpresa(req.usuario!, altaSchema.parse(req.body)))
 );
 router.put("/:id", async (req, res) =>
   res.json(await empresas.editarEmpresa(req.usuario!, idParam.parse(req.params.id), empresaSchema.parse(req.body)))

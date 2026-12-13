@@ -1,14 +1,21 @@
-// Deja la app lista para ENTRAR EN LOCAL: crea en Supabase Auth un superadmin local y enlaza
-// las cuentas de los usuarios demo (cargar-demo.ts) con una contraseña generada al azar, que
-// se guarda en backend/.env.demo (ignorado por git) y nunca se imprime. Reentrante: si el
-// archivo ya existe reutiliza la contraseña; si la cuenta ya existe, se la vuelve a fijar.
+// Deja la app lista para ENTRAR EN LOCAL: crea en Supabase Auth las cuentas demo y las enlaza con los usuarios
+// de cargar-demo.ts, con una contraseña generada al azar que se guarda en backend/.env.demo (ignorado por git)
+// y nunca se imprime. Reentrante: si el archivo ya existe reutiliza la contraseña; si la cuenta ya existe, se la
+// vuelve a fijar.
 //
-// Además deja una cuenta de ejemplo de cada perfil de soporte (ver docs/soporte.md):
-//   - admin.cuenta@...         Administrador de cuenta de "Estudio Demo" (usuario_grupo, rol plantilla 6)
-//   - soporte.liquidacion@...  Soporte de liquidación de la empresa de "Comercio Directo Demo" (autogestión;
-//                              usuario_empresa con la copia del rol en esa empresa): lee, no escribe
-//   - superadmin.local@...     Soporte de sistema (superadmin): sus entradas quedan como ACCESO_SOPORTE
-// y marca "Estudio Demo" como TERCERIZADA y "Comercio Directo Demo" como AUTOGESTION.
+// Cuentas (pocas, una por situación; ver docs/modelo-dos-ramas.md):
+//   Rama 1, equipo de Vetria
+//   - superadmin.local@...     Superadmin (el dueño): ve y opera todo; sus entradas quedan como ACCESO_EQUIPO
+//   - equipo.vetria@...        Miembro del equipo con cartera y módulos limitados: la empresa "Transporte Norte"
+//                              (tercerizada: liquida) y la cuenta "Comercio Directo" (autogestión: soporte, solo
+//                              lectura). NO ve "Transporte Sur". Módulos: liquidación, importación, legajos y
+//                              presentismo (sin reportes)
+//   Rama 2, empresas cliente
+//   - admin.estudio@...        Administrador de la cuenta "Estudio Demo" (tercerizada)
+//   - admin.comercio@...       Administrador de "Comercio DEMO" (autogestión)
+//   - liquidador.norte@...     Usuario operativo de "Transporte Norte DEMO" (rol Liquidador)
+// Marca "Estudio Demo" como TERCERIZADA y "Comercio Directo Demo" como AUTOGESTION, y BORRA las cuentas viejas
+// que ya no encajan (admin.cuenta, soporte.liquidacion), también de Supabase Auth.
 //
 // También activa para el grupo demo "Estudio" los módulos que falten para recorrer toda la
 // app, y comprueba cada login con el mismo servicio que usa POST /auth/login.
@@ -23,17 +30,16 @@ import { prisma } from "../src/services/prisma";
 import { supabaseAdmin } from "../src/services/supabase";
 import { login } from "../src/services/auth.service";
 import { fijarActivacion, modulosActivosDeEmpresa } from "../src/services/modulos.service";
+import { configurarMiembro, crearMiembro, type ConfigMiembro } from "../src/services/equipo.service";
 
 const ARCHIVO = join(__dirname, "..", ".env.demo");
 const EMAIL_SUPER = "superadmin.local@vetria-demo.invalid";
 const DEMO = ["admin.estudio", "liquidador.norte", "admin.comercio"].map((n) => `${n}@vetria-demo.invalid`);
 const GRUPO_COMPLETO = "Estudio Demo (modelo B)";
 const GRUPO_DIRECTO = "Comercio Directo Demo (modelo A)";
-const ROL_ADMIN_CUENTA = 6; // plantilla "Administrador de cuenta"
-const SOPORTE: Array<{ email: string; nmusuario: string; nombre: string }> = [
-  { email: "admin.cuenta@vetria-demo.invalid", nmusuario: "admin.cuenta", nombre: "Administrador de cuenta (demo)" },
-  { email: "soporte.liquidacion@vetria-demo.invalid", nmusuario: "soporte.liquidacion", nombre: "Soporte de liquidación (demo)" },
-];
+const EMAIL_EQUIPO = "equipo.vetria@vetria-demo.invalid";
+// Cuentas de la estructura anterior (soporte separado y administrador de cuenta): se borran.
+const VIEJAS = ["admin.cuenta", "soporte.liquidacion"].map((n) => `${n}@vetria-demo.invalid`);
 // RRHH todavía no tiene pantallas ni rutas.
 const MODULOS = ["LIQUIDACION", "IMPORTACION", "LEGAJOS", "PRESENTISMO", "REPORTES"];
 
@@ -52,7 +58,7 @@ function guardar(password: string) {
     [
       "# Accesos LOCALES de prueba (npm run accesos:local). No commitear.",
       "# La misma contraseña sirve para todas estas cuentas:",
-      ...[EMAIL_SUPER, ...DEMO, ...SOPORTE.map((x) => x.email)].map((e) => `#   ${e}`),
+      ...[EMAIL_SUPER, EMAIL_EQUIPO, ...DEMO].map((e) => `#   ${e}`),
       `DEMO_PASSWORD=${password}`,
       "",
     ].join("\n"),
@@ -100,37 +106,49 @@ async function main() {
     if (u.authId !== authId) await prisma.usuario.update({ where: { idusuario: u.idusuario }, data: { authId } });
   }
 
-  // Cuentas de soporte de ejemplo (solo esta clase de usuarios demo; idempotente).
   const grupoEstudio = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_COMPLETO, esDemo: true, deletedAt: null } });
   const grupoDirecto = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_DIRECTO, esDemo: true, deletedAt: null } });
   if (!grupoEstudio || !grupoDirecto) throw new Error("Faltan los grupos demo: corré antes npm run demo:cargar");
   await prisma.empresa.updateMany({ where: { idgrupo: grupoEstudio.idgrupo, esDemo: true }, data: { modalidad: "TERCERIZADA" } });
   await prisma.empresa.updateMany({ where: { idgrupo: grupoDirecto.idgrupo, esDemo: true }, data: { modalidad: "AUTOGESTION" } });
-  const empresaDirecta = await prisma.empresa.findFirst({ where: { idgrupo: grupoDirecto.idgrupo, deletedAt: null }, orderBy: { idempresa: "asc" } });
-  if (!empresaDirecta) throw new Error("El grupo directo demo no tiene empresa");
-  const rolSoporte = await prisma.rol.findFirst({ where: { idempresa: empresaDirecta.idempresa, nmrol: "Soporte de liquidación", deletedAt: null } });
-  if (!rolSoporte) throw new Error('La empresa demo no tiene el rol "Soporte de liquidación": corré antes npx prisma db seed');
-  for (const x of SOPORTE) {
-    const authId = await asegurarCuenta(existentes, x.email, password);
-    const u = await prisma.usuario.upsert({
-      where: { email: x.email },
-      update: { authId, activo: true, deletedAt: null },
-      create: { authId, email: x.email, nmusuario: x.nmusuario, nombreCompleto: x.nombre, esDemo: true },
-    });
-    if (x.nmusuario === "admin.cuenta") {
-      await prisma.usuarioGrupo.upsert({
-        where: { idusuario_idgrupo: { idusuario: u.idusuario, idgrupo: grupoEstudio.idgrupo } },
-        update: { idrol: ROL_ADMIN_CUENTA, congelado: false, deletedAt: null },
-        create: { idusuario: u.idusuario, idgrupo: grupoEstudio.idgrupo, idrol: ROL_ADMIN_CUENTA },
-      });
-    } else {
-      await prisma.usuarioEmpresa.upsert({
-        where: { idusuario_idempresa: { idusuario: u.idusuario, idempresa: empresaDirecta.idempresa } },
-        update: { idrol: rolSoporte.idrol, congelado: false, deletedAt: null },
-        create: { idusuario: u.idusuario, idempresa: empresaDirecta.idempresa, idrol: rolSoporte.idrol },
-      });
+
+  // Cuentas de la estructura anterior: fuera (usuario, membresías y cuenta de Auth).
+  for (const email of VIEJAS) {
+    const u = await prisma.usuario.findFirst({ where: { email, esDemo: true } });
+    if (u) {
+      await prisma.$transaction([
+        prisma.usuarioPermisoCongelado.deleteMany({ where: { idusuario: u.idusuario } }),
+        prisma.usuarioEmpresaPermiso.deleteMany({ where: { idusuario: u.idusuario } }),
+        prisma.usuarioEmpresa.deleteMany({ where: { idusuario: u.idusuario } }),
+        prisma.usuarioGrupo.deleteMany({ where: { idusuario: u.idusuario } }),
+        prisma.usuario.delete({ where: { idusuario: u.idusuario } }),
+      ]);
+      console.log(`Borrado el usuario demo viejo ${email}`);
+    }
+    const idAuth = existentes.get(email) ?? u?.authId;
+    if (idAuth) {
+      const { error } = await supabaseAdmin().auth.admin.deleteUser(idAuth);
+      if (error && !/not found/i.test(error.message)) throw new Error(`No se pudo borrar la cuenta de Auth ${email}: ${error.message}`);
+      console.log(`Borrada la cuenta de Auth ${email}`);
     }
   }
+
+  // Miembro del equipo de Vetria con cartera y módulos limitados.
+  const empNorte = await prisma.empresa.findFirst({ where: { nmempresa: "Transporte Norte DEMO", esDemo: true, deletedAt: null } });
+  if (!empNorte) throw new Error('Falta la empresa "Transporte Norte DEMO": corré antes npm run demo:cargar');
+  const authEquipo = await asegurarCuenta(existentes, EMAIL_EQUIPO, password);
+  await prisma.usuario.upsert({
+    where: { email: EMAIL_EQUIPO },
+    update: { authId: authEquipo, activo: true, deletedAt: null },
+    create: { authId: authEquipo, email: EMAIL_EQUIPO, nmusuario: "equipo.vetria", nombreCompleto: "Equipo de Vetria (demo)", esDemo: true },
+  });
+  const configEquipo: ConfigMiembro = {
+    modulos: ["LIQUIDACION", "IMPORTACION", "LEGAJOS", "PRESENTISMO"],
+    cartera: { grupos: [grupoDirecto.idgrupo], empresas: [empNorte.idempresa] },
+  };
+  const yaEsMiembro = await prisma.equipoMiembro.findFirst({ where: { idusuario: (await prisma.usuario.findUniqueOrThrow({ where: { email: EMAIL_EQUIPO } })).idusuario, deletedAt: null } });
+  if (yaEsMiembro) await configurarMiembro(superadmin, yaEsMiembro.idusuario, configEquipo);
+  else await crearMiembro(superadmin, { ...configEquipo, nmusuario: "equipo.vetria", nombreCompleto: "Equipo de Vetria (demo)", email: EMAIL_EQUIPO, password });
 
   const grupo = await prisma.empresaGrupo.findFirst({ where: { nmgrupo: GRUPO_COMPLETO, esDemo: true, deletedAt: null } });
   if (!grupo) throw new Error(`No existe el grupo demo "${GRUPO_COMPLETO}"`);
@@ -144,7 +162,7 @@ async function main() {
   }
 
   console.log("\nLogin comprobado:");
-  for (const email of [EMAIL_SUPER, ...DEMO, ...SOPORTE.map((x) => x.email)]) {
+  for (const email of [EMAIL_SUPER, EMAIL_EQUIPO, ...DEMO]) {
     await login(email, password);
     console.log(`  OK  ${email}`);
   }

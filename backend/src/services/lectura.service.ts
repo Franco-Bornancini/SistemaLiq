@@ -20,7 +20,7 @@ export async function listarPermisos() {
 //  - 'grupo': entran por la cuenta (usuario_grupo), p. ej. el equipo de Vetria sobre una empresa
 //    cliente; su rol es una plantilla. Si alguien tiene las dos, vale la directa (como al autorizar).
 // Así el cliente ve al equipo de Vetria que tiene acceso permanente. Los superadmin (personal de
-// sistema) no figuran: su acceso queda como ACCESO_SOPORTE en la auditoría. Siempre filtrado por
+// sistema) no figuran: su acceso queda como ACCESO_EQUIPO en la auditoría. Siempre filtrado por
 // empresa: nunca se devuelve un usuario de otra empresa.
 export async function listarUsuariosDeEmpresa(idempresa: number, opciones: { incluirSuperadmins?: boolean } = {}) {
   const sinSuper = opciones.incluirSuperadmins ? {} : { esSuperadmin: false };

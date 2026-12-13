@@ -180,7 +180,7 @@ async function main() {
     const conSuperadmin = await ca.req("PUT", "/modulos/activaciones", { body: { codigoModulo: "LEGAJOS", idgrupo: gA.json.idgrupo, activo: true } });
     check(conSuperadmin.status === 403, "Admin de empresa no puede activar módulos", `HTTP ${conSuperadmin.status}`);
     const altaEmp = await ca.req("POST", "/empresas", { body: { idgrupo: gA.json.idgrupo, nmempresa: "x", razonSocial: "x", cuit: cuitPrueba(base_n + 9) } });
-    check(altaEmp.status === 404, "Admin de empresa no puede crear empresas (no es miembro del grupo: 404)", `HTTP ${altaEmp.status}`);
+    check(altaEmp.status === 403, "Admin de empresa no puede crear empresas (da de alta Vetria: 403)", `HTTP ${altaEmp.status}`);
     const rolAjeno = await ca.req("POST", "/usuarios", { empresa: A1, body: { nmusuario: `e2e.x.${sufijo}`, nombreCompleto: "x", email: `e2e.x.${sufijo}@vetria-test.invalid`, idrol: rol(rolesB1, "Consulta").idrol, password: PASSWORD } });
     check(rolAjeno.status === 400, "No se puede asignar un rol de otra empresa", `HTTP ${rolAjeno.status}`);
     const adoptar = await ca.req("POST", "/usuarios", { empresa: A1, body: { nmusuario: "otro", nombreCompleto: "x", email: adminB.email, idrol: rol(rolesA1, "Consulta").idrol, password: PASSWORD } });
@@ -194,6 +194,21 @@ async function main() {
     check((await cb.req("PUT", `/usuarios/${idAdminA}`, { empresa: B1, body: { nombreCompleto: "hack", idrol: rol(rolesB1, "Consulta").idrol } })).status === 404, "Editar un usuario de otra empresa da 404");
     check((await cb.req("DELETE", `/usuarios/${idAdminA}`, { empresa: B1 })).status === 404, "Borrar un usuario de otra empresa da 404");
     check((await cb.req("GET", `/empresas/${A1}`)).status === 404, "Pedir una empresa ajena da 404");
+
+    // --- Equipo de Vetria: entra por su cartera, no por membresía ----------------------------------
+    const emailEq = `e2e.equipo.${sufijo}@vetria-test.invalid`;
+    const altaEq = await su.req("POST", "/equipo", { body: { nmusuario: `e2e.equipo.${sufijo}`, nombreCompleto: "__e2e equipo", email: emailEq, password: PASSWORD, modulos: ["LIQUIDACION"], cartera: { grupos: [], empresas: [A1] } } });
+    emailsCreados.push(emailEq);
+    const cuentaEq = await prisma.usuario.findFirst({ where: { email: emailEq } });
+    if (cuentaEq?.authId) creadosAuth.push(cuentaEq.authId);
+    check(altaEq.status === 201, "El superadmin da de alta a un miembro del equipo con una cartera", `HTTP ${altaEq.status} ${JSON.stringify(altaEq.json)}`);
+    const ceq = await new Cliente(base).iniciar();
+    check((await ceq.req("POST", "/auth/login", { body: { identificador: emailEq, password: PASSWORD } })).status === 200, "El miembro del equipo inicia sesión");
+    const meEq = (await ceq.req("GET", "/auth/me")).json.usuario;
+    check(meEq.empresas.length === 1 && meEq.empresas[0].idempresa === A1 && meEq.empresas[0].acceso === "equipo" && meEq.grupos.length === 0, "/auth/me: solo A1, con acceso 'equipo' y sin grupos de membresía");
+    check(meEq.equipo?.modulos.join() === "LIQUIDACION" && meEq.equipo.cartera.empresas[0].idempresa === A1 && meEq.esSuperadmin === false, "/auth/me: trae `equipo` con su cartera y módulos");
+    check((await ceq.req("GET", "/usuarios", { empresa: A2 })).status === 403 && (await ceq.req("GET", "/usuarios", { empresa: B1 })).status === 403, "Fuera de su cartera: 403 (también otra empresa del mismo grupo)");
+    check((await ceq.req("GET", "/equipo")).status === 403 && (await ceq.req("PUT", "/modulos/activaciones", { body: { codigoModulo: "LEGAJOS", idempresa: A1, activo: true } })).status === 403, "El miembro del equipo no administra el equipo ni activa módulos (403)");
 
     // --- Operador con rol Consulta + excepción DENY --------------------------------------------
     const op = await altaUsuario(ca, A1, "operador", rol(rolesA1, "Consulta").idrol);
@@ -308,6 +323,9 @@ async function limpiar() {
         prisma.usuarioEmpresaPermiso.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idempresa: { in: idsEmpresas } }] } }),
         prisma.usuarioEmpresa.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idempresa: { in: idsEmpresas } }] } }),
         prisma.usuarioGrupo.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idgrupo: { in: idsGrupos } }] } }),
+        prisma.equipoCartera.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idgrupo: { in: idsGrupos } }, { idempresa: { in: idsEmpresas } }] } }),
+        prisma.equipoModulo.deleteMany({ where: { idusuario: { in: ids } } }),
+        prisma.equipoMiembro.deleteMany({ where: { idusuario: { in: ids } } }),
         prisma.moduloActivo.deleteMany({ where: { OR: [{ idgrupo: { in: idsGrupos } }, { idempresa: { in: idsEmpresas } }] } }),
         prisma.rolPermiso.deleteMany({ where: { idrol: { in: idsRoles } } }),
         prisma.rol.deleteMany({ where: { idrol: { in: idsRoles } } }),

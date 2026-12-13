@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { modulosActivosDeEmpresa } from "../services/modulos.service";
+import { modulosEfectivosDeEmpresa } from "../services/modulos.service";
 
 // Deben correr después de requireAuth + resolveEmpresaActiva + requireEmpresaActiva.
 // resolveEmpresaActiva ya adelanta los permisos (camino rápido), así que acá no
@@ -41,7 +41,7 @@ export function requireAlgunPermiso(...claves: string[]) {
 const modulosPorRequest = new WeakMap<Request, Promise<Set<string>>>();
 function modulosDe(req: Request): Promise<Set<string>> {
   let p = modulosPorRequest.get(req);
-  if (!p) modulosPorRequest.set(req, (p = modulosActivosDeEmpresa(req.empresaActiva!.idempresa)));
+  if (!p) modulosPorRequest.set(req, (p = modulosEfectivosDeEmpresa(req.empresaActiva!.idempresa, req.empresaActiva!.modulosPermitidos)));
   return p;
 }
 

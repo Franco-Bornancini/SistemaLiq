@@ -100,12 +100,15 @@ En la columna **Clave / restricciones**, PK es la clave primaria, UQ un índice 
 | `empresas` | Empleador (CUIT), con razón social, datos registrales y domicilio. **`idgrupo` es obligatorio.** **`modalidad`** (`TERCERIZADA` \| `AUTOGESTION`, por defecto `AUTOGESTION`): cómo se vende y se opera; informativa, no otorga permisos (ver `soporte.md`). | PK `idempresa` Int. CHECK de CUIT de 11 dígitos. UQ parcial de `cuit` entre no borradas |
 | `establecimientos`, `centros_costo`, `puestos` | Estructura por empresa. | `idempresa` NOT NULL. UQ parcial (`idempresa`, `codigo`) en centros de costo |
 | `usuarios` | Cuenta de persona. `auth_id` es el id de Supabase Auth. | UQ `email`, `dni` y `auth_id` |
-| `roles` | `idempresa` nulo = plantilla; con valor = copia de la empresa. | Igual que FixFlota |
+| `roles` | `idempresa` nulo = plantilla; con valor = copia de la empresa. **`ambito`** (`EMPRESA` \| `EQUIPO`): las plantillas de ámbito EQUIPO ("Equipo de Vetria") no se clonan en las empresas. | Igual que FixFlota |
 | `permisos` | **Nuevo:** `clave` estable (`legajos.ver`) además de `nmpermiso`. | UQ `clave` |
 | `rol_permisos`, `usuario_empresa`, `usuario_grupo`, `usuario_empresa_permisos`, `usuario_permiso_congelado` | Igual que FixFlota: rol más ALLOW/DENY con DENY ganador, admin de holding y cascada con congelado. | CHECK de exactamente un alcance en `usuario_permiso_congelado` |
+| `equipo_miembros` | **Equipo de Vetria:** quién es del equipo, su rol (ámbito EQUIPO) y si puede dar de alta y editar empresas y grupos (`puede_gestionar_empresas`, `puede_gestionar_grupos`). Ver `modelo-dos-ramas.md`. | PK `idusuario`. Baja lógica |
+| `equipo_cartera` | Qué tiene asignado cada miembro: un grupo (cubre todas sus empresas, también las futuras) **o** una empresa. | CHECK de exactamente un alcance. UQ parciales por (usuario, grupo) y (usuario, empresa) |
+| `equipo_modulos` | Qué módulos puede ver cada miembro (se cruzan con los de la empresa). | PK (`idusuario`, `idmodulo`) |
 | `modulos` | Catálogo de módulos activables (sembrado). | PK `idmodulo` sin secuencia, UQ `codigo` |
 | `modulos_activos` | Activación por grupo **o** por empresa, con `desde` y `hasta` opcionales. | CHECK de exactamente un alcance. UQ parcial por (módulo, grupo) y por (módulo, empresa) |
-| `registro_actividad` | Auditoría insert-only. **Nuevo:** `idempresa` e `ip`, y acciones `CONSULTA_SENSIBLE`, `CIERRE`, `REAPERTURA`, `IMPORTACION` y `ACCESO_SOPORTE` (personal de sistema entró a una empresa sin ser miembro; una por usuario y empresa por hora). | Trigger que rechaza UPDATE, DELETE y TRUNCATE |
+| `registro_actividad` | Auditoría insert-only. **Nuevo:** `idempresa` e `ip`, y acciones `CONSULTA_SENSIBLE`, `CIERRE`, `REAPERTURA`, `IMPORTACION` y `ACCESO_EQUIPO` (el equipo de Vetria entró a una empresa sin ser miembro, por cartera o como superadmin; una por usuario y empresa por hora; antes `ACCESO_SOPORTE`). | Trigger que rechaza UPDATE, DELETE y TRUNCATE |
 
 **Resolución de módulos activos (la implementa el backend):** si existe una fila de la empresa para el módulo, manda esa. Si no, manda la del grupo. Si no hay ninguna, el módulo está apagado. `activo`, `desde` y `hasta` se evalúan a la fecha actual.
 
@@ -323,7 +326,7 @@ Ver la sección 5. Se descartó guardar centavos como entero: complica las alíc
 |------|----------|--------|---------|
 | `empresas.idgrupo` | Nullable | Obligatorio | En VETRIA toda empresa pertenece a una cuenta contratante; el modelo A es un grupo de una sola empresa |
 | `permisos.clave` | Solo `nmpermiso` | `clave` única más `nmpermiso` | El backend chequea por clave estable; el nombre visible puede cambiar sin romper nada |
-| Roles plantilla | Admin y Operador | Administrador de empresa, Liquidador, Operador de novedades, Consulta, **Soporte de liquidación** (id 5, solo lectura) y **Administrador de cuenta** (id 6, con alta y edición de empresas por grupo) | Perfiles del dominio de nómina y del soporte (`soporte.md`) |
+| Roles plantilla | Admin y Operador | Administrador de empresa, Liquidador, Operador de novedades, Consulta, **Equipo de Vetria** (id 7, ámbito EQUIPO, por cartera) y **Colaborador** (id 8, reservado para el portal). Los ids 5 y 6 se retiraron | Perfiles del dominio de nómina y modelo de dos ramas (`modelo-dos-ramas.md`, `soporte.md`) |
 | `registro_actividad` | Sin empresa, inmutable solo por convención | `idempresa`, `ip`, 5 acciones nuevas y trigger insert-only | Multi-tenant real y datos salariales |
 | Legajo | `Personal` plano con convenio, categoría y CBU en la fila | `personas`, `legajos` y `legajo_condiciones` con vigencia; CBU cifrado en una tabla aparte | Historial obligatorio, reingresos y datos sensibles |
 | Personas | — | Por empresa, no globales | Aislamiento: un cliente de Vetria no debe ver los datos personales que cargó otro |
@@ -370,11 +373,13 @@ Ver la sección 5. Se descartó guardar centavos como entero: complica las alíc
 
 - `20261212120000_soporte_modalidad_acceso`: enum `ModalidadEmpresa` y `empresas.modalidad` (NOT NULL, default `AUTOGESTION`: las empresas existentes quedan así), y el valor `ACCESO_SOPORTE` en `AccionAuditoria`. No crea tablas, así que no hace falta activar RLS. El seed agrega los roles plantilla 5 y 6 y les da una copia a las empresas existentes que no la tengan. Ver `soporte.md`.
 
+- `20261212200000_dos_ramas_equipo_cartera`: modelo de acceso en dos ramas. `ACCESO_SOPORTE` pasa a `ACCESO_EQUIPO` (`RENAME VALUE`: no toca filas, el historial insert-only queda igual) y se agrega el módulo de auditoría `Equipo`. Nuevo enum `AmbitoRol` y `roles.ambito`. Tablas `equipo_miembros`, `equipo_cartera` y `equipo_modulos` (con RLS). Datos: se retiran los roles "Soporte de liquidación" y "Administrador de cuenta" (baja lógica de plantilla y copias; quien tenía el segundo pasa a "Administrador de empresa", quien tenía el primero pierde esa membresía). El seed agrega el rol 7 (equipo) y 8 (Colaborador, con copia en cada empresa existente), los permisos `portal.*` (75 y 76) y los módulos reservados `PORTAL`, `BENEFICIOS` y `DOCUMENTOS` (7 a 9).
+
 ## 10. Datos de arranque y datos demo
 
 - **`prisma/seed.ts`** (idempotente) carga:
-  - 6 módulos y 74 permisos con ids estables.
-  - 6 roles plantilla (los ids 5 y 6 son los de soporte y se copian a las empresas existentes).
+  - 9 módulos (3 reservados) y 76 permisos con ids estables.
+  - 6 roles plantilla (ids 1 a 4, 7 y 8; los ids 5 y 6 quedaron retirados). El 8 (Colaborador) se copia a las empresas existentes; el 7 (equipo) no se copia.
   - Condiciones de IVA, estados civiles y motivos de egreso.
   - 8 bases imponibles y 12 tipos de novedad de sistema.
   - Argentina y sus 24 provincias.

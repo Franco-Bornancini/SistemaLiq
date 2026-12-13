@@ -5,7 +5,7 @@
 
 import { prisma } from "../src/services/prisma";
 import { armarCbu } from "../src/validators/cbu";
-import { check, crearEntorno, cuitPrueba, idsConvenios, limpiar, mostrar, sufijo, type Entorno } from "./harness-http";
+import { altaMiembro, check, crearEntorno, cuitPrueba, idsConvenios, limpiar, mostrar, sufijo, type Entorno } from "./harness-http";
 
 async function main() {
   let e: Entorno | undefined;
@@ -132,6 +132,29 @@ async function main() {
     check(cuentas.length === 2 && cuentas[0].vigenteHasta?.toISOString().startsWith("2026-05-31") === true, "La cuenta anterior quedó cerrada el día previo");
     const toda = JSON.stringify(await prisma.registroActividad.findMany({ where: { idempresa: A1 }, select: { cambios: true, entidadNombre: true } }));
     check(!toda.includes(cbu) && !toda.includes(cbu2) && !toda.includes("mi.alias") && !toda.includes("1500000") && !toda.includes("1700000"), "La auditoría no contiene CBU, alias ni importes de remuneración");
+
+    // --- Equipo de Vetria: los dos recorridos sobre un legajo ------------------------------------------------
+    const mq = await altaMiembro(su, "eq", { modulos: ["LEGAJOS"], cartera: { grupos: [], empresas: [A1] } });
+    check(mq.status === 201, "Alta de un miembro del equipo con A1 en su cartera");
+    const cq = await e.login(mq.email);
+    const personaEq = (k: number) => ({ persona: { apellido: "Equipo", nombre: "Prueba", nroDocumento: String(61000000 + k), cuil: cuitPrueba(n + 70 + k, "20") }, legajo: { fechaIngreso: "2024-01-01" } });
+    const urlCbu = `/legajos/${id1}/cuentas/${cta.json.idlegajocuenta}/cbu`;
+    // AUTOGESTION (A1 lo es por defecto): el equipo da soporte, mira.
+    const detEq = JSON.stringify((await cq.req("GET", `/legajos/${id1}`, { empresa: A1 })).json);
+    check((await cq.req("GET", `/legajos/${id1}`, { empresa: A1 })).status === 200 && !detEq.includes(cbu) && detEq.includes("cbuEnmascarado"), "AUTOGESTION: el equipo ve el legajo con el CBU enmascarado");
+    check((await cq.req("GET", urlCbu, { empresa: A1 })).status === 403, "AUTOGESTION: el equipo no pide el CBU en claro (403)");
+    check((await cq.req("POST", "/legajos", { empresa: A1, body: personaEq(1) })).status === 403 && (await cq.req("POST", `/legajos/${id1}/cuentas`, { empresa: A1, body: { cbu, vigenteDesde: "2028-01-01" } })).status === 403, "AUTOGESTION: no crea legajos ni cuentas (403)");
+    check((await cq.req("GET", "/legajos", { empresa: B1 })).status === 403, "El equipo no entra a B1 (fuera de su cartera)");
+    // TERCERIZADA: el equipo liquida, trabaja el legajo completo.
+    const a1 = (await su.req("GET", `/empresas/${A1}`)).json;
+    const modalidad = (m: string) => su.req("PUT", `/empresas/${A1}`, { body: { idgrupo: e!.grupoA, nmempresa: a1.nmempresa, razonSocial: a1.razonSocial, cuit: a1.cuit, modalidad: m } });
+    check((await modalidad("TERCERIZADA")).status === 200, "Se pasa A1 a TERCERIZADA");
+    const antesEq = await prisma.registroActividad.count({ where: { accion: "CONSULTA_SENSIBLE", idusuarioActor: mq.idusuario } });
+    const cbuEq = await cq.req("GET", urlCbu, { empresa: A1 });
+    check(cbuEq.status === 200 && cbuEq.json.cbu === cbu, "TERCERIZADA: el equipo ve el CBU en claro para liquidar");
+    check((await prisma.registroActividad.count({ where: { accion: "CONSULTA_SENSIBLE", idusuarioActor: mq.idusuario } })) === antesEq + 1, "...y esa lectura queda como CONSULTA_SENSIBLE a su nombre");
+    check((await cq.req("POST", "/legajos", { empresa: A1, body: personaEq(2) })).status === 201, "TERCERIZADA: el equipo da de alta un legajo");
+    check((await modalidad("AUTOGESTION")).status === 200 && (await cq.req("GET", urlCbu, { empresa: A1 })).status === 403, "Al volver a AUTOGESTION se corta de inmediato");
 
     // --- Familiares: módulo LEGAJOS --------------------------------------------------------------------------
     const fam = { parentesco: "HIJO", apellido: "Pérez", nombre: "Hijo", fechaNacimiento: "2018-04-02", aCargo: true, aCargoDesde: "2018-04-02" };

@@ -30,7 +30,7 @@ const GRUPO_B = "Comercio Directo Demo (modelo A)";
 
 async function clonarRolesPlantilla(idempresa: number) {
   const plantillas = await prisma.rol.findMany({
-    where: { idempresa: null, deletedAt: null },
+    where: { idempresa: null, deletedAt: null, ambito: "EMPRESA" },
     include: { rolPermisos: { where: { deletedAt: null } } },
   });
   const porNombre = new Map<string, number>();

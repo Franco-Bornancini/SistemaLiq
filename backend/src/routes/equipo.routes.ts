@@ -1,0 +1,38 @@
+import { Router } from "express";
+import { z } from "zod";
+import { requireAuth, requireSuperadmin } from "../middleware/auth.middleware";
+import * as equipo from "../services/equipo.service";
+import { idParam } from "../validators/comunes";
+
+const router = Router();
+router.use(requireAuth, requireSuperadmin);
+
+// Administración del equipo de Vetria: quién es del equipo, qué módulos ve y qué cartera tiene. Solo superadmin.
+const configSchema = z.object({
+  idrol: z.number().int().positive().optional(),
+  modulos: z.array(z.string().trim().min(1)),
+  cartera: z.object({ grupos: z.array(z.number().int().positive()).default([]), empresas: z.array(z.number().int().positive()).default([]) }),
+  puedeGestionarEmpresas: z.boolean().optional(),
+  puedeGestionarGrupos: z.boolean().optional(),
+});
+const nuevoSchema = configSchema.extend({
+  nmusuario: z.string().trim().min(3),
+  nombreCompleto: z.string().trim().min(1),
+  email: z.email(),
+  dni: z.string().trim().regex(/^[0-9]{7,8}$/, "DNI inválido").nullish(),
+  telefono: z.string().trim().nullish(),
+  password: z.string().min(10, "La contraseña inicial tiene que tener al menos 10 caracteres"),
+});
+
+router.get("/", async (_req, res) => res.json(await equipo.listarEquipo()));
+router.get("/:idusuario", async (req, res) => res.json(await equipo.obtenerMiembro(idParam.parse(req.params.idusuario))));
+router.post("/", async (req, res) => res.status(201).json(await equipo.crearMiembro(req.usuario!, nuevoSchema.parse(req.body))));
+router.put("/:idusuario", async (req, res) =>
+  res.json(await equipo.configurarMiembro(req.usuario!, idParam.parse(req.params.idusuario), configSchema.parse(req.body)))
+);
+router.delete("/:idusuario", async (req, res) => {
+  await equipo.quitarMiembro(req.usuario!, idParam.parse(req.params.idusuario));
+  res.status(204).end();
+});
+
+export default router;

@@ -189,6 +189,18 @@ export async function crearEntorno(): Promise<Entorno> {
   };
 }
 
+// Alta de un miembro del equipo de Vetria por la API del superadmin (la cuenta de Auth y el usuario se
+// borran al limpiar). `config`: { modulos, cartera: { grupos, empresas }, puedeGestionarEmpresas?, puedeGestionarGrupos? }.
+export async function altaMiembro(su: Cliente, nm: string, config: object) {
+  const email = `e2e.${nm}.${sufijo}@vetria-test.invalid`.toLowerCase();
+  const r = await su.req("POST", "/equipo", { body: { nmusuario: `e2e.${nm}.${sufijo}`, nombreCompleto: `__e2e ${nm}`, email, password: PASSWORD, ...config } });
+  emailsCreados.push(email);
+  const u = await prisma.usuario.findFirst({ where: { email } });
+  if (u?.authId) creadosAuth.push(u.authId);
+  if (u) await prisma.usuario.update({ where: { idusuario: u.idusuario }, data: { esDemo: true } });
+  return { email, ...r, idusuario: u?.idusuario ?? 0 };
+}
+
 // Borra todo lo creado, en orden de dependencias. Los períodos cerrados se reabren
 // primero (con su registro de reapertura) porque un trigger impide borrar las
 // novedades de un período cerrado. La auditoría queda, desvinculada.
@@ -243,6 +255,9 @@ export async function limpiar(entorno?: Entorno) {
       prisma.usuarioEmpresaPermiso.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idempresa: { in: E } }] } }),
       prisma.usuarioEmpresa.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idempresa: { in: E } }] } }),
       prisma.usuarioGrupo.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idgrupo: { in: G } }] } }),
+      prisma.equipoCartera.deleteMany({ where: { OR: [{ idusuario: { in: ids } }, { idgrupo: { in: G } }, { idempresa: { in: E } }] } }),
+      prisma.equipoModulo.deleteMany({ where: { idusuario: { in: ids } } }),
+      prisma.equipoMiembro.deleteMany({ where: { idusuario: { in: ids } } }),
       prisma.moduloActivo.deleteMany({ where: { OR: [{ idgrupo: { in: G } }, { idempresa: { in: E } }] } }),
       prisma.rolPermiso.deleteMany({ where: { idrol: { in: idsRoles } } }),
       prisma.rol.deleteMany({ where: { idrol: { in: idsRoles } } }),
