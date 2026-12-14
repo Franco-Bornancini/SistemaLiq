@@ -7,7 +7,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "{node_modules/.prisma/client/**,node_modules/@noble/ciphers/**,node_modules/@noble/hashes/**,node_modules/base64-js/**,node_modules/brotli/**,node_modules/dfa/**,node_modules/fflate/**,node_modules/fontkit/**,node_modules/linebreak/**,node_modules/pdfkit/**,node_modules/png-js/**,node_modules/restructure/**,node_modules/unicode-properties/**,node_modules/unicode-trie/**}"
+      "includeFiles": "node_modules/{.prisma,@noble,base64-js,brotli,dfa,fflate,fontkit,linebreak,pdfkit,png-js,restructure,unicode-properties,unicode-trie}/**"
     }
   },
   "rewrites": [
