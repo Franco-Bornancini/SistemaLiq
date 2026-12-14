@@ -16,15 +16,16 @@ Se eligió un proyecto y no dos (uno por frontend y otro por backend) porque con
 | `api/index.ts` | La función. Usa la misma app de Express (`crearApp()`), sin `listen`, y le saca el prefijo `/api` al pedido. Si no están cargadas, pone por defecto `NODE_ENV=production`, `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1` y `VETRIA_POOLER=transaccion`. |
 | `package.json` + `package-lock.json` (raíz) | Solo lista lo que necesita la función (mismas versiones que `backend/package.json`) y el comando de build. Si se actualiza una dependencia del backend, hay que repetirla acá. Local y Cloudflare no lo usan. |
 | `tsconfig.json` (raíz) | Solo para chequear tipos de `api/index.ts`. Usa `module: Node16`, igual que `backend/tsconfig.json`, para que los `import()` dinámicos no se conviertan en `require`. |
-| `.nvmrc` y `engines.node = "22.x"` (raíz) | Fijan Node 22 en Vercel (según su documentación, `engines.node` pisa el valor del panel y Vercel usa la última 22.x). Node 22.12 o más puede cargar paquetes ESM con `require`. Es la misma versión mayor del Dockerfile de Cloudflare. |
+| `.nvmrc` y `engines.node = "22.x"` (raíz) | Fijan Node 22 en Vercel (según su documentación, `engines.node` pisa el valor del panel y Vercel usa la última 22.x). Node 22.12 o más puede cargar paquetes ESM con `require`. Es la misma versión mayor del Dockerfile de Cloudflare. Si en Vercel el error persiste, revisar en Settings > General > Node.js Version que diga 22.x. |
 | `backend/prisma/schema.prisma` | Se agregó `binaryTargets = ["native", "rhel-openssl-3.0.x"]` para que el motor de consultas de Prisma para Linux viaje dentro de la función. En local no cambia nada. |
 | `backend/src/app.ts` | Si falta `FRONTEND_URL`, usa la URL de producción del proyecto (`VERCEL_PROJECT_PRODUCTION_URL`) para CORS. Con `FRONTEND_URL` cargada, se comporta como siempre. |
 
 ### Por qué la API se cayó al arrancar y cómo se evitó
 
 `pdfkit` usa `fontkit`, que es un paquete ESM. En CommonJS, un `require()` de un paquete ESM falla en versiones de Node viejas (`ERR_REQUIRE_ESM`), y como el backend importaba `pdfkit` al arrancar, caía toda la API, no solo el PDF. Ahora:
-- `backend/src/liquidacion/reciboPdf.ts` carga `pdfkit` con `import()` dinámico **recién al generar un recibo**. Si el PDF fallara, el resto de la app sigue andando.
-- Los dos `tsconfig` usan `module: Node16`, que deja el `import()` como `import()` (con `module: CommonJS` TypeScript lo convertía en `require`).
+- `backend/src/liquidacion/reciboPdf.ts` carga `pdfkit` **recién al generar un recibo**, y lo hace con `new Function("url", "return import(url)")` sobre el archivo ESM de pdfkit (`pdfkit.node.mjs`). Así ningún compilador (el de Vercel incluido) puede convertir ese `import()` en `require()`. Si el PDF fallara, el resto de la app sigue andando.
+- `vercel.json` incluye en la función a `pdfkit` y todas sus dependencias (`fontkit`, `linebreak`, `png-js`, `restructure`, `brotli`, `dfa`, `fflate`, `unicode-properties`, `unicode-trie`, `base64-js`, `@noble/*`) para que estén en `/var/task` aunque el rastreo automático no las vea.
+- Los dos `tsconfig` usan `module: Node16` (con `CommonJS` TypeScript convertía `import()` en `require`).
 - Node queda fijado en 22.x (ver tabla de arriba).
 - Se revisaron las demás dependencias del backend (`exceljs`, `csv-parse`, `zod`, `csrf-csrf`, `express-rate-limit`, `@supabase/supabase-js`, `ws`, `multer`, `decimal.js`, `@prisma/client`): todas traen versión CommonJS y se cargan con `require`; solo `pdfkit` dependía de ESM puro.
 

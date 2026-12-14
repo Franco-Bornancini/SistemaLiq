@@ -7,11 +7,17 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "{node_modules/.prisma/client/**,node_modules/pdfkit/js/data/**}"
+      "includeFiles": "{node_modules/.prisma/client/**,node_modules/@noble/ciphers/**,node_modules/@noble/hashes/**,node_modules/base64-js/**,node_modules/brotli/**,node_modules/dfa/**,node_modules/fflate/**,node_modules/fontkit/**,node_modules/linebreak/**,node_modules/pdfkit/**,node_modules/png-js/**,node_modules/restructure/**,node_modules/unicode-properties/**,node_modules/unicode-trie/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

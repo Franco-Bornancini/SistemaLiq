@@ -1,11 +1,22 @@
 import type PDFDocumentTipo from "pdfkit";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-// pdfkit se carga recién al generar un PDF (import() dinámico), no al arrancar la app: pdfkit 0.21 usa
-// fontkit, que es ESM, y un require() de ESM cae en versiones de Node sin esa función (así se caía la API
-// entera en Vercel). La carga usa la variante ESM de pdfkit (condición "import" de su package.json).
+// pdfkit se carga recién al generar un PDF, nunca al arrancar la app ni al importar las rutas: pdfkit 0.21 usa
+// fontkit, que es ESM, y un require() de ESM cae en Node sin esa función (así se caía la API en Vercel).
+//
+// El import() va dentro de new Function para que NINGÚN compilador (tsc, el de @vercel/node, esbuild) lo
+// convierta en require(): se importa la variante ESM de pdfkit por su ruta de archivo. La ruta sale de
+// require.resolve("pdfkit") (que además le enseña a Vercel qué archivos incluir en la función); donde no hay
+// require (los tests de vitest) se usa un import() común.
+const importarPorUrl = new Function("url", "return import(url)") as (url: string) => Promise<{ default: typeof PDFDocumentTipo }>;
+
 async function cargarPdfkit(): Promise<typeof PDFDocumentTipo> {
-  const modulo = (await import("pdfkit")) as unknown as { default: typeof PDFDocumentTipo };
-  return modulo.default;
+  if (typeof require === "function") {
+    const esm = join(dirname(require.resolve("pdfkit")), "pdfkit.node.mjs");
+    return (await importarPorUrl(pathToFileURL(esm).href)).default;
+  }
+  return ((await import("pdfkit")) as unknown as { default: typeof PDFDocumentTipo }).default;
 }
 
 // Recibo de haberes en PDF. Se arma SIEMPRE desde los datos congelados de la
