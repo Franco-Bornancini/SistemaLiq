@@ -1,6 +1,6 @@
 // POST /asistente/mensajes y GET /asistente/estado. Se monta bajo la empresa activa (X-Empresa-Id).
 // Contrato completo en docs/asistente.md.
-import { Router } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { requireModulo, requirePermiso } from "../middleware/permisos.middleware";
 import { modulosEfectivosDeEmpresa } from "../services/modulos.service";
@@ -21,11 +21,27 @@ export interface DepsRuta {
   modulos?: (idempresa: number, permitidos?: Set<string>) => Promise<ReadonlySet<string>>;
 }
 
+// El equipo de Vetria (superadmin o miembro del equipo entrando por su cartera) usa el asistente como herramienta de la
+// plataforma: NO hace falta que el módulo ASISTENTE esté activo en cada empresa. Sigue valiendo el permiso
+// `asistente.usar` (el superadmin lo tiene siempre), la guarda de empresa activa y el interruptor global
+// ASISTENTE_ACTIVO. Para las empresas cliente manda el módulo (interruptor por empresa).
+export function esDelEquipo(req: Request): boolean {
+  return Boolean(req.usuario?.esSuperadmin || req.empresaActiva?.modulosPermitidos);
+}
+
+export function requireModuloAsistente(req: Request, res: Response, next: NextFunction) {
+  if (esDelEquipo(req)) {
+    if (!req.empresaActiva) return res.status(400).json({ error: "Falta X-Empresa-Id: elegí una empresa" });
+    return next();
+  }
+  return requireModulo("ASISTENTE")(req, res, next);
+}
+
 export function crearAsistenteRouter(d: DepsRuta = {}): Router {
   const router = Router();
   const config = d.config ?? leerConfig;
   const modulos = d.modulos ?? modulosEfectivosDeEmpresa;
-  const guardas = [requireModulo("ASISTENTE"), requirePermiso("asistente.usar")];
+  const guardas = [requireModuloAsistente, requirePermiso("asistente.usar")];
 
   // Tope por usuario y minuto, además de los límites diarios. El tope se lee del entorno al montar la ruta.
   const limitar = rateLimit({
@@ -46,12 +62,17 @@ export function crearAsistenteRouter(d: DepsRuta = {}): Router {
   // Antes de abrir el chat: ¿está disponible y cuánto queda hoy? No gasta nada.
   router.get("/asistente/estado", ...guardas, async (req, res) => {
     const c = config();
-    const disponible = asistenteEncendido() && (d.llm !== undefined || hayClave());
+    const encendido = asistenteEncendido();
+    const conClave = d.llm !== undefined || hayClave();
+    const disponible = encendido && conClave;
+    // El equipo de Vetria ve qué falta y dónde configurarlo; el cliente, un mensaje simple.
+    const detalleEquipo = !encendido ? "Está apagado para todos: ASISTENTE_ACTIVO=false en el servidor (backend)." : "Falta configurar OPENROUTER_API_KEY en el servidor (backend) y volver a desplegar.";
     const uso = await (d.almacen ?? almacenReal).usoDeHoy(req.usuario!.idusuario, req.empresaActiva!.idempresa, new Date());
     const limite = c.limiteMensajesUsuario > 0 ? c.limiteMensajesUsuario : null;
     res.json({
       disponible,
-      motivo: disponible ? null : "El asistente está apagado o sin configurar.",
+      motivo: disponible ? null : esDelEquipo(req) ? detalleEquipo : "El asistente está apagado o sin configurar.",
+      motivoCodigo: disponible ? null : !encendido ? "apagado" : "sin_clave",
       mensajesHoy: uso.mensajesUsuario,
       limiteMensajesDia: limite,
       mensajesRestantes: limite === null ? null : Math.max(limite - uso.mensajesUsuario, 0),

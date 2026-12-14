@@ -50,6 +50,34 @@ function fallaDe(error: unknown): Fallo {
   }
 }
 
+interface Bloqueo {
+  titulo: string;
+  texto: string;
+  /** Se puede volver a pedir el estado (falla de red o del servidor). */
+  reintentable: boolean;
+}
+
+/** Por qué no se puede escribir cuando falla GET /asistente/estado: siempre en lenguaje simple y con qué hacer. */
+function bloqueoDeEstado(error: unknown): Bloqueo {
+  if (!(error instanceof ApiError)) return { titulo: "No se pudo consultar el estado del asistente", texto: "Ocurrió un error inesperado. Probá de nuevo.", reintentable: true };
+  switch (error.status) {
+    case 0:
+      return { titulo: "Sin conexión con el servidor", texto: "No se pudo conectar. Revisá tu conexión a internet y probá de nuevo.", reintentable: true };
+    case 401:
+      return { titulo: "Tu sesión venció", texto: "Volvé a ingresar para usar el asistente.", reintentable: false };
+    case 400:
+      return { titulo: "Elegí una empresa", texto: "El asistente trabaja sobre una empresa. Elegila en la barra de arriba y volvé a abrir el asistente.", reintentable: false };
+    case 403:
+      return /módulo/i.test(error.message)
+        ? { titulo: "El asistente no está activado en esta empresa", texto: "Pedile a tu contacto de Vetria que lo active para la empresa.", reintentable: false }
+        : { titulo: "Tu rol no puede usar el asistente", texto: "Pedile a quien administra los roles de la empresa que te dé el permiso «Usar el asistente».", reintentable: false };
+    case 404:
+      return { titulo: "El servidor no tiene el asistente", texto: "El backend publicado es una versión vieja y no incluye el asistente. Hay que volver a desplegar el backend actualizado.", reintentable: true };
+    default:
+      return { titulo: "El asistente no pudo responder", texto: "Hubo un problema en el servidor. Probá de nuevo en un momento.", reintentable: true };
+  }
+}
+
 function Marca() {
   return (
     <div className="mt-2 flex flex-col gap-0.5 border-t border-surface-border pt-2 text-xs text-text-secondary">
@@ -105,7 +133,8 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
   const { pathname } = useLocation();
   const { pantalla, contexto, ruta } = React.useMemo(() => contextoDeRuta(pathname), [pathname]);
   const [estado, setEstado] = React.useState<EstadoAsistente | null>(null);
-  const [errorEstado, setErrorEstado] = React.useState<Fallo | null>(null);
+  const [errorEstado, setErrorEstado] = React.useState<Bloqueo | null>(null);
+  const [intento, setIntento] = React.useState(0);
   const [turnos, setTurnos] = React.useState<Turno[]>([]);
   const [borrador, setBorrador] = React.useState("");
   const [pensando, setPensando] = React.useState(false);
@@ -123,18 +152,24 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
     let vigente = true;
     obtenerEstado()
       .then((e) => vigente && (setErrorEstado(null), setEstado(e), setUso({ mensajesHoy: e.mensajesHoy, limiteMensajesDia: e.limiteMensajesDia, mensajesRestantes: e.mensajesRestantes })))
-      .catch((e) => vigente && setErrorEstado(fallaDe(e)));
+      .catch((e) => vigente && (setEstado(null), setErrorEstado(bloqueoDeEstado(e))));
     return () => {
       vigente = false;
     };
-  }, [abierto]);
+  }, [abierto, intento]);
 
   React.useEffect(() => {
     finRef.current?.scrollIntoView({ block: "end" });
   }, [turnos, pensando, fallo]);
 
   const sinMensajes = uso?.mensajesRestantes === 0;
-  const apagado = (estado && !estado.disponible) || errorEstado?.reintentable === false;
+  // Hay un motivo que impide escribir: se explica SIEMPRE en el cuerpo del panel (nunca queda mudo).
+  const bloqueo: Bloqueo | null =
+    errorEstado ??
+    (estado && !estado.disponible
+      ? { titulo: "El asistente no está disponible por ahora", texto: estado.motivo || "Está apagado o sin configurar. Todo lo demás del sistema funciona igual.", reintentable: true }
+      : null);
+  const apagado = bloqueo !== null;
   const reservado = tieneDatoReservado(borrador);
   const puedeEnviar = !pensando && !sinMensajes && !apagado && borrador.trim().length > 0 && borrador.length <= MAX_MENSAJE && !reservado;
 
@@ -211,16 +246,24 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-        {apagado ? (
-          <div role="status" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-            <Mascota className="w-24" />
-            <p className="font-semibold text-text-primary">El asistente está apagado por ahora</p>
-            <p className="text-sm text-text-secondary">{errorEstado?.texto && errorEstado.reintentable === false ? errorEstado.texto : "Todo lo demás del sistema funciona igual. Probá más tarde o consultá a tu contacto de Vetria."}</p>
-          </div>
-        ) : errorEstado ? (
+        {bloqueo ? (
           <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
             <Mascota className="w-24" />
-            <p className="text-sm text-text-secondary">{errorEstado.texto}</p>
+            <p className="font-semibold text-text-primary">{bloqueo.titulo}</p>
+            <p className="text-sm text-text-secondary">{bloqueo.texto}</p>
+            {bloqueo.reintentable && (
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorEstado(null);
+                  setEstado(null);
+                  setIntento((n) => n + 1);
+                }}
+                className="min-h-10 rounded-lg border border-surface-border bg-white px-4 text-sm font-semibold text-brand-primary transition hover:bg-header-bg focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:outline-none"
+              >
+                Reintentar
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -277,7 +320,7 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
         )}
       </div>
 
-      {!apagado && !errorEstado && (
+      {!apagado && (
         <form
           className="flex flex-col gap-1.5 border-t border-surface-border bg-white px-4 py-3"
           onSubmit={(e) => {
@@ -335,9 +378,9 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
   );
 }
 
-/** Botón flotante con la mascota + panel de chat. Solo existe si la empresa tiene el módulo y la persona el permiso. */
+/** Botón flotante con la mascota + panel de chat. Lo ve el equipo de Vetria con el permiso, o quien tenga el permiso en una empresa con el módulo activo. */
 export function Asistente() {
-  const { tieneModulo, puede, empresaActivaId } = useAuth();
+  const { tieneModulo, puede, empresaActivaId, esEquipo } = useAuth();
   const [abierto, setAbierto] = React.useState(false);
   const [ayuda, setAyuda] = React.useState(false);
   const lanzador = React.useRef<HTMLButtonElement>(null);
@@ -347,7 +390,9 @@ export function Asistente() {
     if (abierto) yaSeAbrio.current = true;
     else if (yaSeAbrio.current) lanzador.current?.focus();
   }, [abierto]);
-  const habilitado = tieneModulo("ASISTENTE") && puede("asistente.usar");
+  // El equipo de Vetria (superadmin o miembro con el permiso) lo usa como herramienta de la plataforma, sin que el módulo
+  // esté activo en cada empresa; sin empresa elegida el panel se lo explica. Las empresas cliente: módulo + permiso.
+  const habilitado = empresaActivaId === null ? esEquipo : puede("asistente.usar") && (esEquipo || tieneModulo("ASISTENTE"));
 
   if (!habilitado) return null;
   return (

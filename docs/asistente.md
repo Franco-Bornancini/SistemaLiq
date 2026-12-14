@@ -10,7 +10,7 @@ Código: `backend/src/asistente/`. Tests: `backend/src/__tests__/asistente.test.
 
 Ambos cuelgan de la **empresa activa**: llevan `X-Empresa-Id` y la cookie de sesión como el resto de las rutas de negocio, y las mutaciones (POST) llevan el `X-CSRF-Token` de siempre. Todas las respuestas llevan `Cache-Control: no-store`.
 
-**Quién puede usarlo:** módulo `ASISTENTE` activo en la empresa **y** permiso `asistente.usar`. El superadmin no necesita el permiso pero **sí** el módulo.
+**Quién puede usarlo:** *empresas cliente*: módulo `ASISTENTE` activo en la empresa **y** permiso `asistente.usar`. *Equipo de Vetria* (superadmin y miembros que entran por su cartera): es una herramienta de la plataforma, **no** hace falta el módulo en cada empresa; el miembro necesita el permiso `asistente.usar` en su rol (el superadmin lo tiene siempre) y una empresa activa (`X-Empresa-Id`). Las herramientas siguen validando el módulo **real** del dato (Liquidación, etc.) y el interruptor global `ASISTENTE_ACTIVO=false` apaga todo, también para el equipo (`esDelEquipo` / `requireModuloAsistente` en `asistente.routes.ts`).
 
 ### `GET /asistente/estado`
 
@@ -20,7 +20,7 @@ Para decidir si se muestra el botón/panel y cuánto queda hoy. No gasta nada.
 { "disponible": true, "motivo": null, "mensajesHoy": 4, "limiteMensajesDia": 40, "mensajesRestantes": 36 }
 ```
 
-`disponible: false` (con `motivo`) si el asistente está apagado (`ASISTENTE_ACTIVO=false`) o sin clave. `limiteMensajesDia` / `mensajesRestantes` son `null` si no hay tope.
+`disponible: false` (con `motivo` y `motivoCodigo`: `apagado` | `sin_clave`) si el asistente está apagado (`ASISTENTE_ACTIVO=false`) o sin clave. Al equipo el `motivo` le dice qué variable falta (`ASISTENTE_ACTIVO` u `OPENROUTER_API_KEY`); al cliente, un mensaje simple. `limiteMensajesDia` / `mensajesRestantes` son `null` si no hay tope.
 
 ### `POST /asistente/mensajes`
 
@@ -162,7 +162,7 @@ Contadores **por día calendario de Argentina (UTC-3)**, calculados desde las mi
 
 El costo sale de lo que informa OpenRouter (`usage.cost`); si no lo informa se estima con `ASISTENTE_PRECIO_ENTRADA_USD_MTOK` (0.1) y `ASISTENTE_PRECIO_SALIDA_USD_MTOK` (0.3). Los límites se comprueban **antes** de llamar al modelo; dos consultas simultáneas pueden pasarse del tope por una consulta (sin lock), aceptable por el costo.
 
-**Interruptores:** por **empresa o grupo**, el módulo `ASISTENTE` (como cualquier módulo: `PUT /modulos/activaciones`, solo superadmin); **global**, `ASISTENTE_ACTIVO=false`.
+**Interruptores:** por **empresa o grupo** (solo para clientes; el equipo de Vetria no lo necesita), el módulo `ASISTENTE` (como cualquier módulo: `PUT /modulos/activaciones`, solo superadmin); **global**, `ASISTENTE_ACTIVO=false`.
 
 **Modelo:** `ASISTENTE_MODELO`, por defecto `mistralai/mistral-small-3.2-24b-instruct`. Cambiarlo no requiere código; cualquier modelo de OpenRouter con tool-calling sirve. La comparación de modelos, el costo proyectado y la configuración recomendada están en §4 bis.
 
@@ -220,7 +220,7 @@ Tres tandas chicas con `scripts/asistente-banco.ts --real`, datos simulados, mis
 ## 7. Pendiente / para el panel del frontend
 
 - **Accesos directos (hecho):** el panel muestra `enlaces` como botones (`Asistente.tsx`); ver `docs/frontend.md`.
-- **Panel de chat con la mascota** (hecho; lo que sigue es del contrato): `GET /asistente/estado` al abrir, `POST /asistente/mensajes` con `pantalla` = ruta actual y `contexto` con los ids de la URL; mostrar «generado con IA», el contador de restantes y los 429/403/503 con el mensaje que viene en `error`. Ocultar el botón si el módulo `ASISTENTE` no está en `/modulos/activos` o falta `asistente.usar`.
+- **Panel de chat con la mascota** (hecho; lo que sigue es del contrato): `GET /asistente/estado` al abrir, `POST /asistente/mensajes` con `pantalla` = ruta actual y `contexto` con los ids de la URL; mostrar «generado con IA», el contador de restantes y los 429/403/503 con el mensaje que viene en `error`. Ocultar el botón si falta `asistente.usar`, o si es cliente y el módulo `ASISTENTE` no está en `/modulos/activos` (el equipo lo ve igual). Cuando no se puede escribir, el panel siempre explica el motivo: sin empresa elegida, módulo no activado, rol sin permiso, apagado/sin configurar, sin conexión o error del servidor (con «Reintentar»), servidor viejo (404) y límite diario.
 - **Streaming SSE:** no está. Si se pide, agregar `stream: true` solo en la última vuelta (sin herramientas) y emitir `text/event-stream`; el contrato JSON no cambia.
 - **F2 (propone, el usuario confirma):** herramientas de escritura como *propuestas* que el frontend ejecuta por las rutas normales con confirmación; nada se escribe desde el asistente. Diseño y decisiones en `docs/asistente-plan.md`.
 - **Enum de auditoría propio** (`ASISTENTE`) en vez de reutilizar `CONSULTA_SENSIBLE`/`Modulos` (migración chica).

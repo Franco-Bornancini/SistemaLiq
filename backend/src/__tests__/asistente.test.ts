@@ -426,6 +426,7 @@ describe("rutas /asistente (sesión y empresa simuladas)", () => {
   let base = "";
   let permisos = new Set<string>();
   let esSuper = false;
+  let equipoModulos: Set<string> | undefined; // miembro del equipo de Vetria entrando por su cartera
   let idUsuario = 7;
   let almacenActual = almacenFalso();
   let respuestasLLM: Array<RespuestaLLM | Error> = [];
@@ -437,7 +438,7 @@ describe("rutas /asistente (sesión y empresa simuladas)", () => {
     app.use(express.json());
     app.use((req, _res, next) => {
       req.usuario = usuario({ esSuperadmin: esSuper, idusuario: idUsuario });
-      req.empresaActiva = { idempresa: 1, idrol: 3 };
+      req.empresaActiva = { idempresa: 1, idrol: 3, ...(equipoModulos ? { modulosPermitidos: equipoModulos } : {}) };
       req.permisosAdelantados = { idempresa: 1, idrol: 3, permisos: Promise.resolve(permisos) };
       next();
     });
@@ -474,6 +475,7 @@ describe("rutas /asistente (sesión y empresa simuladas)", () => {
   beforeEach(() => {
     permisos = new Set(["asistente.usar"]);
     esSuper = false;
+    equipoModulos = undefined;
     idUsuario = 7;
     mocks.modulos = new Set(["ASISTENTE"]);
     almacenActual = almacenFalso();
@@ -503,12 +505,60 @@ describe("rutas /asistente (sesión y empresa simuladas)", () => {
     expect((await r.json()).error).toMatch(/módulo/);
     expect(pedidosLLM).toHaveLength(0);
   });
-  it("el superadmin entra sin el permiso, pero igual necesita el módulo", async () => {
+  it("el superadmin entra sin el permiso y sin el módulo ASISTENTE (herramienta de la plataforma)", async () => {
     esSuper = true;
     permisos = new Set();
     expect((await post({ mensaje: "hola" })).status).toBe(200);
     mocks.modulos = new Set();
+    expect((await post({ mensaje: "hola" })).status).toBe(200);
+  });
+  it("miembro del equipo: usa el asistente sin el módulo ASISTENTE si tiene el permiso; las herramientas siguen pidiendo el módulo real", async () => {
+    equipoModulos = new Set(["LIQUIDACION"]);
+    permisos = new Set(["asistente.usar", "liquidaciones.ver"]);
+    mocks.modulos = new Set(["LIQUIDACION"]); // ASISTENTE apagado en la empresa
+    const r = await post({ mensaje: "hola" });
+    expect(r.status).toBe(200);
+    const nombres = (pedidosLLM[0].herramientas ?? []).map((h) => h.function.name);
+    expect(nombres).toContain("listar_liquidaciones"); // módulo real activo
+    // Sin LIQUIDACION en la empresa, esas herramientas no se ofrecen aunque pueda usar el asistente.
+    mocks.modulos = new Set();
+    pedidosLLM = [];
+    expect((await post({ mensaje: "hola" })).status).toBe(200);
+    expect((pedidosLLM[0].herramientas ?? []).map((h) => h.function.name)).not.toContain("listar_liquidaciones");
+  });
+  it("miembro del equipo sin el permiso asistente.usar: 403 aunque sea del equipo", async () => {
+    equipoModulos = new Set(["LIQUIDACION"]);
+    permisos = new Set();
     expect((await post({ mensaje: "hola" })).status).toBe(403);
+    expect(pedidosLLM).toHaveLength(0);
+  });
+  it("usuario de una empresa cliente sigue necesitando el módulo (interruptor por empresa)", async () => {
+    mocks.modulos = new Set();
+    expect((await post({ mensaje: "hola" })).status).toBe(403);
+    expect((await fetch(`${base}/asistente/estado`)).status).toBe(403);
+  });
+  it("el interruptor global apaga el asistente también para el equipo y el superadmin", async () => {
+    esSuper = true;
+    process.env.ASISTENTE_ACTIVO = "false";
+    try {
+      expect((await post({ mensaje: "hola" })).status).toBe(503);
+      const e = await (await fetch(`${base}/asistente/estado`)).json();
+      expect(e).toMatchObject({ disponible: false, motivoCodigo: "apagado" });
+      expect(e.motivo).toContain("ASISTENTE_ACTIVO"); // el equipo ve qué variable es
+    } finally {
+      delete process.env.ASISTENTE_ACTIVO;
+    }
+  });
+  it("estado sin clave: el equipo ve la variable que falta, el cliente un mensaje simple", async () => {
+    // La ruta de prueba inyecta el cliente, así que se simula «sin clave» con el interruptor general para el cliente.
+    process.env.ASISTENTE_ACTIVO = "false";
+    try {
+      const cliente = await (await fetch(`${base}/asistente/estado`)).json();
+      expect(cliente.motivo).toBe("El asistente está apagado o sin configurar.");
+      expect(cliente.motivo).not.toContain("ASISTENTE_ACTIVO");
+    } finally {
+      delete process.env.ASISTENTE_ACTIVO;
+    }
   });
   it("400 con cuerpo inválido", async () => expect((await post({ mensaje: "" })).status).toBe(400));
   it("429 al llegar al límite diario", async () => {
