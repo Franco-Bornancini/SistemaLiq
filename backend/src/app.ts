@@ -32,7 +32,8 @@ export function crearApp() {
   const saltos = Number(process.env.TRUST_PROXY);
   if (Number.isInteger(saltos) && saltos > 0) app.set("trust proxy", saltos);
 
-  const frontend = process.env.FRONTEND_URL;
+  // En Vercel el sitio y la API comparten dominio: si no se define FRONTEND_URL se usa la URL de producción del proyecto.
+  const frontend = process.env.FRONTEND_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
   if (!frontend) throw new Error("Falta FRONTEND_URL (se usa para CORS con credentials)");
   // Lista separada por comas. Con credentials:true no vale el comodín "*".
   const origenes = frontend.split(",").map((o) => o.trim());

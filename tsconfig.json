@@ -1,0 +1,15 @@
+{
+  // Solo para tipar api/index.ts (la función de Vercel). El backend y el frontend tienen su propio tsconfig.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": ["./backend/node_modules/@types"]
+  },
+  "include": ["api/**/*.ts"]
+}
