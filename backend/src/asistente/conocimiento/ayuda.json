@@ -1,11 +1,11 @@
 {
  "/": {
   "titulo": "Inicio",
-  "resumen": "Es la pantalla de entrada. Según quién seas, ves el panel de las empresas que acompañás o los accesos directos de tu empresa.",
+  "resumen": "Es la pantalla de entrada. VETRIA es la plataforma (el sistema); las empresas cliente son las que lo usan. Si sos del equipo de VETRIA, acá ves el panel de la plataforma con las empresas cliente que acompañás. Si sos de una empresa, ves los accesos de tu empresa.",
   "paraQueSirve": "Para saber de un vistazo cómo está cada empresa (si es tercerizada o de autogestión, si está activa, qué módulos tiene) y entrar rápido a donde querés trabajar.",
   "pasos": [
    "Si sos del equipo de VETRIA: mirá la lista de empresas de tu cartera y buscá la que necesitás.",
-   "Tocá una empresa para pasar a trabajar en ella (queda elegida arriba, al lado del logo).",
+   "Tocá una empresa para operarla: queda elegida arriba, en «Operando», y el menú muestra sus pantallas bajo «Empresa que operás».",
    "Si sos de una empresa: tocá la tarjeta de lo que querés hacer (legajos, novedades, liquidaciones…)."
   ],
   "botones": [
@@ -19,7 +19,7 @@
    }
   ],
   "quienPuede": "Todas las personas con sesión iniciada. Lo que ves depende de tu rol: el equipo de VETRIA ve su cartera; el resto, su empresa.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "No veo una empresa en mi lista",
@@ -33,19 +33,20 @@
  },
  "/empresa": {
   "titulo": "Empresa activa",
-  "resumen": "Los accesos de la empresa que elegiste arriba. Es como el «Inicio» de esa empresa, para quien trabaja desde la cartera de VETRIA.",
+  "resumen": "Los accesos de la empresa cliente que estás operando (la que elegiste arriba). Es como el «Inicio» de esa empresa, para quien trabaja desde la plataforma de VETRIA.",
   "paraQueSirve": "Para pasar de mirar la cartera a trabajar dentro de una empresa concreta sin perderte.",
   "pasos": [
    "Elegí la empresa en el selector de arriba.",
    "Tocá la tarjeta de la sección donde querés trabajar.",
-   "Para cambiar de empresa, usá otra vez el selector: la pantalla se recarga con los datos de la nueva."
+   "Para cambiar de empresa, usá otra vez el selector: la pantalla se recarga con los datos de la nueva.",
+   "Orden de trabajo para liquidar un mes: Legajos (con convenio, categoría y horas semanales) → Novedades (abrir el período y cargar o aprobar) → Liquidaciones (crear, calcular, revisar, cerrar el período y la liquidación) → Recibos en PDF. Para una cuenta rápida sin crear nada, usá el Simulador de costo."
   ],
   "quienPuede": "Equipo de VETRIA y superadmin.",
-  "modalidad": "Fijate en la etiqueta de arriba: si la empresa es de autogestión vas a ver el aviso de «solo lectura».",
+  "modalidad": "Fijate en la etiqueta de arriba: si la empresa es de autogestión vas a ver el aviso de que solo podés mirar.",
   "dudas": [
    {
     "pregunta": "¿Por qué no puedo modificar nada?",
-    "respuesta": "Si la empresa es de autogestión, el equipo de VETRIA entra en modo soporte: puede mirar, pero no cambiar datos."
+    "respuesta": "Si la empresa es de autogestión, el equipo de VETRIA solo puede mirar, no cambiar datos."
    }
   ]
  },
@@ -56,12 +57,13 @@
   "pasos": [
    "Buscá a la persona por nombre, DNI o número de legajo.",
    "Tocá una fila para abrir su ficha completa.",
-   "Para sumar a alguien nuevo, tocá «Nuevo legajo» y completá los datos."
+   "Para sumar a alguien nuevo, tocá «Nuevo legajo» y completá los datos.",
+   "Dejá cargada la condición inicial con convenio, categoría, jornada y horas semanales (en Comercio, jornada completa = 48): sin eso la liquidación marca a la persona «Con error»."
   ],
   "botones": [
    {
     "nombre": "Nuevo legajo",
-    "detalle": "Da de alta a una persona y su primer legajo. Después completás sus condiciones, familiares y cuenta bancaria."
+    "detalle": "Da de alta a una persona y su primer legajo, con su condición inicial (convenio, categoría, jornada y horas). Después podés completar familiares y cuenta bancaria."
    },
    {
     "nombre": "Buscador",
@@ -69,7 +71,7 @@
    }
   ],
   "quienPuede": "Ver: permiso «Legajos – ver». Crear y editar: permisos de legajos. El sueldo y los datos bancarios tienen su propio permiso.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "Cargué mal un dato de la persona",
@@ -125,11 +127,11 @@
    "En «Cuentas bancarias» cargá dónde cobra la persona."
   ],
   "quienPuede": "Ver: «Legajos – ver». Los datos de sueldo, de familiares y de cuentas se ven con permisos propios; si una pestaña no aparece, tu rol no la tiene.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "La liquidación marca «Con error» a esta persona",
-    "respuesta": "Casi siempre falta algo en «Condiciones» (convenio, categoría o fecha de ingreso). Completalo y volvé a calcular."
+    "respuesta": "Casi siempre falta algo en «Condiciones»: convenio, categoría, fecha de ingreso o las horas semanales (en Comercio, jornada completa = 48). Completalo y volvé a calcular."
    },
    {
     "pregunta": "Cambió la categoría o el sueldo",
@@ -157,7 +159,7 @@
     "paraQueSirve": "El cálculo del sueldo toma la condición vigente en el mes que se liquida.",
     "pasos": [
      "Tocá «Nueva condición» para cargar un cambio.",
-     "Indicá desde qué fecha rige.",
+     "Indicá desde qué fecha rige, el convenio, la categoría, la jornada y las horas semanales.",
      "Guardá. La condición anterior queda en el historial."
     ],
     "dudas": [
@@ -200,7 +202,7 @@
   "resumen": "Lo que pasó en el mes y cambia el sueldo: horas extras, ausencias, licencias, adicionales y descuentos.",
   "paraQueSirve": "Las novedades son la entrada de la liquidación. Se cargan por período (mes), se revisan y se aprueban antes de liquidar.",
   "pasos": [
-   "Elegí el período. Si no hay uno abierto, abrilo con «Abrir período».",
+   "Elegí el período. Si no hay uno abierto, abrilo con «Abrir período» (también se puede abrir desde Liquidaciones).",
    "Cargá las novedades una por una con «Nueva novedad», o importalas desde Excel (pantalla Importación).",
    "Revisá cada una: podés aprobarla, observarla (con un comentario) o borrarla.",
    "Cuando estén todas aprobadas, cerrá el período para dejarlas congeladas."
@@ -255,7 +257,7 @@
    "Si está bien, confirmá. Las novedades quedan cargadas en el período."
   ],
   "quienPuede": "Permisos de importaciones. La empresa tiene que tener contratado el módulo de importación.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "Dice que no hay período abierto",
@@ -467,7 +469,7 @@
    }
   ],
   "quienPuede": "Ver: «Conceptos – ver». Crear y modificar: permisos de conceptos para los conceptos propios de tu empresa. Los de sistema y de convenio los edita solo el superadmin o el equipo de VETRIA con permiso de catálogo.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "No sé escribir una fórmula",
@@ -485,7 +487,7 @@
    "El validador te avisa si la fórmula tiene errores antes de guardar."
   ],
   "quienPuede": "Ver: «Conceptos – ver». Editar: permisos de conceptos para los conceptos propios de tu empresa. Los de sistema y de convenio los edita solo el superadmin o el equipo de VETRIA con permiso de catálogo.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "La fórmula marca error",
@@ -532,6 +534,7 @@
   "resumen": "Donde se calculan los sueldos de un mes, se revisan, se cierran y se generan los recibos.",
   "paraQueSirve": "Es el resultado final: cuánto cobra cada persona y los recibos de sueldo.",
   "pasos": [
+   "Si todavía no hay un período abierto, tocá «Abrir período» (por ejemplo, Diciembre 2026).",
    "Tocá «Nueva liquidación» y elegí el período.",
    "Entrá a la liquidación y tocá «Calcular».",
    "Revisá a cada persona; corregí lo que haga falta y volvé a calcular.",
@@ -539,6 +542,10 @@
    "Descargá los recibos en PDF."
   ],
   "botones": [
+   {
+    "nombre": "Abrir período",
+    "detalle": "Habilita un mes para liquidar (es el mismo que se abre en Novedades). Hace falta antes de crear la primera liquidación."
+   },
    {
     "nombre": "Nueva liquidación",
     "detalle": "Crea una liquidación vacía para un período. Después se calcula, se revisa y se cierra."
@@ -554,6 +561,10 @@
    {
     "pregunta": "No veo la pantalla",
     "respuesta": "Tu empresa tiene que tener contratado el módulo de liquidación y tu rol el permiso."
+   },
+   {
+    "pregunta": "¿Cómo pruebo con el caso de Comercio?",
+    "respuesta": "Cargá un legajo Administrativo A (convenio 130-75, categoría ADM-A, 10 años de antigüedad, jornada completa de 48 horas), abrí Diciembre 2026, creá la liquidación y calculá. Tiene que dar neto 1.351.710,36 y costo total del empleador 2.152.138,61. Solo hay escala de diciembre 2026."
    }
   ]
  },
@@ -608,6 +619,14 @@
    {
     "pregunta": "Dice «Los datos cambiaron desde el último cálculo»",
     "respuesta": "Se modificó algo después de calcular. Volvé a calcular antes de cerrar."
+   },
+   {
+    "pregunta": "Una persona figura «Con error: falta cargar las horas semanales»",
+    "respuesta": "Su condición laboral no tiene las horas semanales. Completalas en el legajo (en Comercio, jornada completa = 48) y volvé a calcular."
+   },
+   {
+    "pregunta": "¿Cómo comparo con una calculadora externa?",
+    "respuesta": "Usá los mismos datos (categoría, mes, años de antigüedad, sin ausencias) y compará línea por línea abriendo a la persona. Si el neto no coincide, casi siempre es la base sobre la que se calcula un concepto. La calculadora agrupa la composición del costo distinto, pero el costo total tiene que coincidir."
    }
   ],
   "pestanas": {
@@ -653,7 +672,7 @@
    "Si algo no cuadra, corregí el legajo o la novedad y volvé a calcular la liquidación."
   ],
   "quienPuede": "Permiso «Liquidaciones – ver».",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "Esta persona figura «Con error»",
@@ -702,7 +721,11 @@
    },
    {
     "pregunta": "Me dice que falta la escala",
-    "respuesta": "Esa categoría no tiene escala cargada para el mes elegido. Probá con otro mes o pedí que la carguen en Convenios."
+    "respuesta": "Esa categoría no tiene escala cargada para el mes elegido. Hoy el convenio de Comercio (130-75) solo tiene la escala de diciembre 2026. Probá con ese mes o pedí que carguen el que falta en Convenios."
+   },
+   {
+    "pregunta": "¿Cómo lo comparo con una calculadora de internet?",
+    "respuesta": "Elegí la misma categoría, los mismos años y el mismo mes, con jornada completa. Ejemplo de Comercio: ADM-A, 10 años, 48 horas, diciembre 2026 tiene que dar neto 1.351.710,36 y costo total 2.152.138,61. La calculadora agrupa distinto la composición del costo, pero el total coincide."
    }
   ]
  },
@@ -716,7 +739,7 @@
    "Exportá lo que necesites."
   ],
   "quienPuede": "Permiso «Reportes – ver». La empresa tiene que tener los módulos de liquidación y reportes.",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "No aparece mi liquidación",
@@ -771,7 +794,7 @@
    "Guardá. Los usuarios con ese rol quedan con los cambios."
   ],
   "quienPuede": "Permisos de roles (administrador de la empresa).",
-  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).",
+  "modalidad": "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.",
   "dudas": [
    {
     "pregunta": "Cambié un rol y alguien sigue sin ver una pantalla",
@@ -809,7 +832,7 @@
  },
  "/empresas": {
   "titulo": "Empresas",
-  "resumen": "El alta y la administración de las empresas clientes: datos, modalidad, estado y módulos.",
+  "resumen": "El alta y la administración de las empresas cliente (las que usan el sistema): datos, modalidad, estado y módulos. VETRIA no figura acá: es la plataforma, no una empresa cliente.",
   "paraQueSirve": "Para dar de alta a un cliente nuevo y definir cómo se trabaja con él.",
   "pasos": [
    "Tocá «Nueva empresa».",
@@ -838,11 +861,11 @@
  },
  "/grupos": {
   "titulo": "Grupos y módulos",
-  "resumen": "Las cuentas contratantes (un grupo puede tener varias empresas) y los módulos que se activaron para cada una.",
+  "resumen": "Las cuentas contratantes (un grupo puede tener varias empresas cliente) y los módulos que se activaron para cada una. Un módulo es una parte del sistema: si no está activo, esa empresa no la ve.",
   "paraQueSirve": "Ordena la cartera y define qué partes del sistema puede usar cada cliente.",
   "pasos": [
    "Creá el grupo con «Nuevo grupo».",
-   "Con «Módulos» elegí qué se activa.",
+   "Con «Módulos» elegí qué se activa: cada módulo explica para qué sirve, quién lo usa y cómo.",
    "Asigná las empresas al grupo desde Empresas."
   ],
   "quienPuede": "Superadmin, o equipo de VETRIA con permiso para gestionar grupos.",
@@ -872,6 +895,55 @@
    {
     "pregunta": "Sacar a alguien del equipo",
     "respuesta": "Se lo quita del equipo pero su usuario sigue existiendo."
+   }
+  ]
+ },
+ "asistente": {
+  "titulo": "Asistente de IA",
+  "resumen": "Un asistente al que le preguntás en lenguaje común cómo se hace algo o cómo se armó un recibo. Lo abrís con el botón redondo con la carita, abajo a la derecha.",
+  "paraQueSirve": "Para resolver dudas sin buscar en manuales: «¿cómo cargo una novedad?», «¿qué falta para cerrar?», «¿por qué el presentismo da este importe?». Responde según la pantalla en la que estás y, si estás en el detalle de una liquidación o de un recibo, puede leer ese recibo para explicártelo.",
+  "pasos": [
+   "Tocá el botón del asistente (abajo a la derecha).",
+   "Elegí una de las preguntas sugeridas para tu pantalla o escribí la tuya y apretá Enter.",
+   "Esperá unos segundos: mientras piensa se ve «Pensando…».",
+   "Seguí preguntando: recuerda lo que hablaron mientras el panel esté abierto. «Conversación nueva» (la flecha circular) empieza de cero."
+  ],
+  "botones": [
+   {
+    "nombre": "Generada por IA",
+    "detalle": "Cada respuesta lleva esta marca: la escribió una inteligencia artificial y puede equivocarse. Confirmá lo importante en la pantalla o con tu contacto de Vetria."
+   },
+   {
+    "nombre": "Consulté: …",
+    "detalle": "Indica qué miró el asistente para responder (por ejemplo, liquidaciones o el detalle de un recibo). Solo lee; nunca modifica nada."
+   },
+   {
+    "nombre": "Te quedan N mensajes hoy",
+    "detalle": "Cada persona tiene un tope diario de mensajes. Si se agota, vuelve a estar disponible al día siguiente."
+   }
+  ],
+  "quienPuede": "Solo lo ven las empresas que tienen el módulo «Asistente de IA» activo y las personas con el permiso «Usar el asistente». Si no aparece el botón, tu empresa o tu rol no lo tienen: pedile a Vetria que lo habilite. El asistente ve lo mismo que vos: si tu rol no puede ver las liquidaciones, tampoco las lee por vos.",
+  "modalidad": "Funciona igual en tercerizada y en autogestión. Solo lee y explica: no carga, no liquida ni cambia datos en ninguna modalidad.",
+  "dudas": [
+   {
+    "pregunta": "¿Puede calcular o corregir un sueldo?",
+    "respuesta": "No. Los importes los calcula siempre el motor del sistema. El asistente los explica a partir del recibo; si algo no cierra, revisá el detalle del recibo."
+   },
+   {
+    "pregunta": "¿Se guardan mis conversaciones?",
+    "respuesta": "No. La conversación vive solo en el panel: al cerrar la sesión o recargar la página se pierde. Del lado del sistema solo queda un registro de que se usó (quién, cuándo y desde qué pantalla), sin el texto."
+   },
+   {
+    "pregunta": "¿Qué datos no tengo que escribirle?",
+    "respuesta": "DNI, CUIL/CUIT, CBU ni claves. No los necesita, y el panel no deja enviarlos."
+   },
+   {
+    "pregunta": "¿Puede equivocarse?",
+    "respuesta": "Sí. Es una inteligencia artificial: puede malinterpretar la pregunta o dar un paso incompleto. Por eso cada respuesta está marcada y los importes siempre se revisan en el recibo."
+   },
+   {
+    "pregunta": "Me dice que alcancé el límite o que no está disponible",
+    "respuesta": "El límite es diario y se renueva solo. Si está apagado, el resto del sistema funciona igual: probá más tarde o consultá a tu contacto de Vetria."
    }
   ]
  },

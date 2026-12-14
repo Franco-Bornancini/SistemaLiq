@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calcularLegajo, entradasDeCaso, resolverReglas, type CasoReferenciaDatos, type DatosReglas, type ResultadoLegajo } from "../motor";
 import { armarCostoLegajo, type ItemCosto } from "../liquidacion/costo";
+import { mensajeErrorLegajo } from "../liquidacion/mensajes";
 import * as convenioComercio from "../../scripts/cargar-convenio-comercio";
 import * as sistemaLegal from "../../scripts/cargar-sistema-legal";
 import { DESDE_TXT, type DefConcepto } from "../../scripts/carga-comun";
@@ -62,7 +63,8 @@ interface Legajo {
   categoria?: string;
   ingreso?: string;
   egreso?: string;
-  horas?: string;
+  /** null = la condición del legajo no tiene horas semanales cargadas. */
+  horas?: string | null;
   ausencias?: string;
 }
 
@@ -75,7 +77,7 @@ function liquidar(l: Legajo = {}): ResultadoLegajo {
       fechaEgreso: l.egreso,
       derivarDias: true,
       novedades: l.ausencias ? [{ claveRegla: "ausencias_injustificadas", valor: l.ausencias }] : [],
-      entradas: { horas_semanales: l.horas ?? "48" },
+      entradas: l.horas === null ? {} : { horas_semanales: l.horas ?? "48" },
     },
   };
   return calcularLegajo(entradasDeCaso(caso), reglas);
@@ -402,4 +404,24 @@ describe("egreso a mitad de mes (10 de diciembre de 2026, ingreso 1-dic-2016)", 
     expect(soloEstos(r, ["6130", "3012"])).toEqual({ "6130": "33168.37", "3012": "8209.34" }); // 6 % × 552.806,24 = 33.168,3744; 1,6 % × 513.084 = 8.209,344
   });
   it.todo("egreso: la liquidación final también lleva SAC proporcional, vacaciones no gozadas e indemnizaciones; este test solo cubre el mes (haberes, aportes y contribuciones)");
+});
+
+// ---------------------------------------------------------------------------
+// Primer tropiezo real al probar: un legajo sin "Horas semanales" en su condición
+// ---------------------------------------------------------------------------
+
+describe("legajo sin horas semanales en la condición (el formulario las deja vacías por defecto)", () => {
+  it("el motor no calcula (ENTRADA_FALTANTE) y el mensaje al usuario dice qué completar", () => {
+    let error: { codigo: string; message: string; detalle?: unknown } | undefined;
+    try { liquidar({ horas: null }); } catch (e) { error = e as typeof error; }
+    expect(error?.codigo).toBe("ENTRADA_FALTANTE");
+    const texto = mensajeErrorLegajo(error!.codigo, error!.message, error!.detalle);
+    expect(texto).toMatch(/horas semanales/i);
+    expect(texto).toMatch(/48/);
+    expect(texto).not.toMatch(/variable de entrada/);
+  });
+  it("otros errores del motor conservan su mensaje original", () => {
+    expect(mensajeErrorLegajo("CICLO_DEPENDENCIAS", "ciclo entre 0010 -> 0020")).toBe("ciclo entre 0010 -> 0020");
+    expect(mensajeErrorLegajo("ENTRADA_FALTANTE", "falta anios", { variable: "anios_antiguedad" })).toBe("falta anios");
+  });
 });

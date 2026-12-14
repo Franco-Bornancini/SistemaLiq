@@ -65,7 +65,7 @@ export function CondicionCampos({
         {lista("Centro de costo", "idcentrocosto", [NINGUNO("Sin centro de costo"), ...delCatalogo(catalogos.centros, f.idcentrocosto)])}
         {lista("Establecimiento", "idestablecimiento", [NINGUNO("Sin establecimiento"), ...delCatalogo(catalogos.establecimientos, f.idestablecimiento)])}
         {lista("Jornada", "jornada", deMapa(JORNADAS))}
-        <Campo label="Horas semanales">{(p) => <Input {...p} inputMode="decimal" {...texto("horasSemanales")} />}</Campo>
+        <Campo label="Horas semanales" ayuda="Obligatorio para liquidar con convenio. Jornada completa de Comercio: 48.">{(p) => <Input {...p} inputMode="decimal" {...texto("horasSemanales")} />}</Campo>
         {lista("Tipo de remuneración", "tipoRemuneracion", deMapa(TIPOS_REMUNERACION))}
         {puede("legajos.ver_remuneracion") && (
           <Campo label="Remuneración" ayuda="Vacío = la de la escala del convenio.">

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { Calculator, Plus } from "lucide-react";
+import { Calculator, CalendarPlus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Selector } from "@/components/ui/selector";
 import { AccionPagina } from "@/components/ui/encabezado-pagina";
@@ -13,6 +13,7 @@ import { useCarga } from "@/lib/useCarga";
 import { formatearFecha, formatearFechaHora } from "@/lib/format";
 import { listarPeriodos, nombrePeriodo } from "@/features/novedades/api";
 import { ESTADOS_LIQUIDACION, TIPOS_LIQUIDACION, listarLiquidaciones } from "./api";
+import { AbrirPeriodoModal } from "@/features/novedades/periodos";
 import { NuevaLiquidacionModal } from "./NuevaLiquidacionModal";
 
 export default function LiquidacionesPage() {
@@ -20,16 +21,24 @@ export default function LiquidacionesPage() {
   const navigate = useNavigate();
   const [idperiodo, setIdperiodo] = React.useState("todos");
   const [nueva, setNueva] = React.useState(false);
+  const [abrir, setAbrir] = React.useState(false);
   const periodos = useCarga(listarPeriodos);
   const carga = useCarga(() => listarLiquidaciones(idperiodo === "todos" ? undefined : idperiodo), [idperiodo]);
 
   return (
     <>
-      {puede("liquidaciones.calcular") && (
+      {(puede("liquidaciones.calcular") || puede("periodos.crear")) && (
         <AccionPagina>
-          <Button type="button" disabled={!periodos.datos?.length} onClick={() => setNueva(true)}>
-            <Plus className="size-4" aria-hidden="true" /> Nueva liquidación
-          </Button>
+          {puede("periodos.crear") && (
+            <Button type="button" variant="secondary" onClick={() => setAbrir(true)}>
+              <CalendarPlus className="size-4" aria-hidden="true" /> Abrir período
+            </Button>
+          )}
+          {puede("liquidaciones.calcular") && (
+            <Button type="button" disabled={!periodos.datos?.length} onClick={() => setNueva(true)}>
+              <Plus className="size-4" aria-hidden="true" /> Nueva liquidación
+            </Button>
+          )}
         </AccionPagina>
       )}
 
@@ -61,7 +70,7 @@ export default function LiquidacionesPage() {
                   <FilaVacia
                     colSpan={6}
                     icono={Calculator}
-                    texto={periodos.datos?.length ? (puede("liquidaciones.calcular") ? "Todavía no hay liquidaciones. Creá la primera con «Nueva liquidación»." : "Todavía no hay liquidaciones en esta empresa.") : "Antes de liquidar hace falta abrir un período en Novedades."}
+                    texto={periodos.datos?.length ? (puede("liquidaciones.calcular") ? "Todavía no hay liquidaciones. Creá la primera con «Nueva liquidación»." : "Todavía no hay liquidaciones en esta empresa.") : (puede("periodos.crear") ? "Antes de liquidar hace falta abrir un período. Usá «Abrir período» (arriba a la derecha)." : "Antes de liquidar hace falta abrir un período: pedile a quien carga las novedades que lo abra.")}
                   />
                 )}
                 {lista.map((l) => {
@@ -90,6 +99,10 @@ export default function LiquidacionesPage() {
           </div>
         )}
       </EstadoCarga>
+
+      {abrir && (
+        <AbrirPeriodoModal periodos={periodos.datos ?? []} onCerrar={() => setAbrir(false)} onAbierto={() => periodos.recargar()} />
+      )}
 
       {nueva && periodos.datos && (
         <NuevaLiquidacionModal

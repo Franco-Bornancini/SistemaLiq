@@ -178,9 +178,7 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
       className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col bg-page-bg shadow-[0_24px_60px_rgba(32,38,58,0.3)] outline-none duration-200 data-[state=closed]:hidden data-[state=open]:animate-in data-[state=open]:slide-in-from-right sm:max-w-md"
     >
       <header className="flex items-center gap-3 border-b border-surface-border bg-white px-4 py-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-chip-bg text-brand-primary">
-          <Mascota estado={pensando ? "pensando" : "reposo"} />
-        </span>
+        <Mascota estado={pensando ? "pensando" : "reposo"} className="w-16" />
         <div className="min-w-0 flex-1">
           <DialogPrimitive.Title className="font-heading text-lg font-bold text-brand-navy">Asistente de Vetria</DialogPrimitive.Title>
           <p id="asistente-descripcion" className="text-xs text-text-secondary">
@@ -203,13 +201,13 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {apagado ? (
           <div role="status" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-            <Mascota className="size-14 text-text-3" />
+            <Mascota className="w-24" />
             <p className="font-semibold text-text-primary">El asistente está apagado por ahora</p>
             <p className="text-sm text-text-secondary">{errorEstado?.texto && errorEstado.reintentable === false ? errorEstado.texto : "Todo lo demás del sistema funciona igual. Probá más tarde o consultá a tu contacto de Vetria."}</p>
           </div>
         ) : errorEstado ? (
           <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-            <Mascota className="size-14 text-text-3" />
+            <Mascota className="w-24" />
             <p className="text-sm text-text-secondary">{errorEstado.texto}</p>
           </div>
         ) : (
@@ -217,7 +215,7 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
             {turnos.length === 0 && (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col items-center gap-2 pt-4 text-center">
-                  <Mascota className="size-16 text-brand-primary" />
+                  <Mascota variante="completa" etiqueta="Mascota del asistente de Vetria saludando" className="w-44" />
                   <p className="font-heading text-lg font-bold text-brand-navy">¡Hola! ¿En qué te ayudo?</p>
                   <p className="text-sm text-text-secondary">Preguntame cómo se hace algo o cómo se armó un recibo. Respondo según la pantalla en la que estás.</p>
                 </div>
@@ -244,8 +242,8 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
                 ))}
               </ul>
               {pensando && (
-                <p role="status" className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
-                  <Mascota estado="pensando" className="size-6 text-brand-primary" /> Pensando…
+                <p role="status" className="mt-3 flex items-center gap-1 text-sm text-text-secondary">
+                  <Mascota estado="pensando" className="w-10" /> Pensando…
                 </p>
               )}
               {fallo && (
@@ -350,9 +348,9 @@ export function Asistente() {
               type="button"
               aria-label="Abrir el asistente"
               title="Asistente"
-              className="fixed right-4 bottom-4 z-40 flex size-14 items-center justify-center rounded-full border border-surface-border bg-white text-brand-primary shadow-[0_8px_24px_rgba(32,38,58,0.22)] transition hover:bg-chip-bg focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:outline-none sm:right-6 sm:bottom-6"
+              className="fixed right-4 bottom-4 z-40 flex h-14 w-[4.75rem] items-center justify-center rounded-2xl border border-surface-border bg-white text-brand-primary shadow-[0_8px_24px_rgba(32,38,58,0.22)] transition hover:bg-chip-bg focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:outline-none sm:right-6 sm:bottom-6"
             >
-              <Mascota className="size-9" />
+              <Mascota className="w-16" />
             </button>
           </DialogPrimitive.Trigger>
         )}

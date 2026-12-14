@@ -2,6 +2,8 @@
 
 Usa el motor de S3 (`motor.md`) sobre los datos de S4 (`legajos-novedades-importacion.md`). Todo cuelga de la **empresa activa** (`X-Empresa-Id`); lo de otra empresa responde **404**. Requiere el módulo **LIQUIDACION**; los reportes, además, el módulo **REPORTES**.
 
+Para **empezar a probar** (simulación rápida y liquidación completa con el caso de Comercio, cómo comparar con una calculadora externa y la lista de pendientes) ver [`flujo-de-trabajo-liquidacion.md`](flujo-de-trabajo-liquidacion.md).
+
 ## Pruebas
 
 ```

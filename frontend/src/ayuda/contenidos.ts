@@ -71,6 +71,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
       "Elegí la empresa en el selector de arriba.",
       "Tocá la tarjeta de la sección donde querés trabajar.",
       "Para cambiar de empresa, usá otra vez el selector: la pantalla se recarga con los datos de la nueva.",
+      "Orden de trabajo para liquidar un mes: Legajos (con convenio, categoría y horas semanales) → Novedades (abrir el período y cargar o aprobar) → Liquidaciones (crear, calcular, revisar, cerrar el período y la liquidación) → Recibos en PDF. Para una cuenta rápida sin crear nada, usá el Simulador de costo.",
     ],
     quienPuede: "Equipo de VETRIA y superadmin.",
     modalidad: "Fijate en la etiqueta de arriba: si la empresa es de autogestión vas a ver el aviso de que solo podés mirar.",
@@ -86,9 +87,10 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
       "Buscá a la persona por nombre, DNI o número de legajo.",
       "Tocá una fila para abrir su ficha completa.",
       "Para sumar a alguien nuevo, tocá «Nuevo legajo» y completá los datos.",
+      "Dejá cargada la condición inicial con convenio, categoría, jornada y horas semanales (en Comercio, jornada completa = 48): sin eso la liquidación marca a la persona «Con error».",
     ],
     botones: [
-      { nombre: "Nuevo legajo", detalle: "Da de alta a una persona y su primer legajo. Después completás sus condiciones, familiares y cuenta bancaria." },
+      { nombre: "Nuevo legajo", detalle: "Da de alta a una persona y su primer legajo, con su condición inicial (convenio, categoría, jornada y horas). Después podés completar familiares y cuenta bancaria." },
       { nombre: "Buscador", detalle: "Filtra la lista mientras escribís." },
     ],
     quienPuede: "Ver: permiso «Legajos – ver». Crear y editar: permisos de legajos. El sueldo y los datos bancarios tienen su propio permiso.",
@@ -127,7 +129,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     quienPuede: "Ver: «Legajos – ver». Los datos de sueldo, de familiares y de cuentas se ven con permisos propios; si una pestaña no aparece, tu rol no la tiene.",
     modalidad: MODALIDAD_GENERAL,
     dudas: [
-      { pregunta: "La liquidación marca «Con error» a esta persona", respuesta: "Casi siempre falta algo en «Condiciones» (convenio, categoría o fecha de ingreso). Completalo y volvé a calcular." },
+      { pregunta: "La liquidación marca «Con error» a esta persona", respuesta: "Casi siempre falta algo en «Condiciones»: convenio, categoría, fecha de ingreso o las horas semanales (en Comercio, jornada completa = 48). Completalo y volvé a calcular." },
       { pregunta: "Cambió la categoría o el sueldo", respuesta: "Cargá una condición nueva con la fecha desde la que rige. No pises la anterior: así el historial queda correcto." },
     ],
     pestanas: {
@@ -141,7 +143,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
         titulo: "Condiciones de trabajo",
         resumen: "Cómo se le paga a la persona y desde cuándo: convenio, categoría, jornada, sueldo y demás. Es un historial: cada cambio tiene su fecha.",
         paraQueSirve: "El cálculo del sueldo toma la condición vigente en el mes que se liquida.",
-        pasos: ["Tocá «Nueva condición» para cargar un cambio.", "Indicá desde qué fecha rige.", "Guardá. La condición anterior queda en el historial."],
+        pasos: ["Tocá «Nueva condición» para cargar un cambio.", "Indicá desde qué fecha rige, el convenio, la categoría, la jornada y las horas semanales.", "Guardá. La condición anterior queda en el historial."],
         dudas: [{ pregunta: "¿Puedo corregir una condición vieja?", respuesta: "Sí, pero si ya hay liquidaciones cerradas con ella, esas no cambian. Para cambios nuevos, cargá otra condición con fecha." }],
       },
       familiares: {
@@ -165,7 +167,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     resumen: "Lo que pasó en el mes y cambia el sueldo: horas extras, ausencias, licencias, adicionales y descuentos.",
     paraQueSirve: "Las novedades son la entrada de la liquidación. Se cargan por período (mes), se revisan y se aprueban antes de liquidar.",
     pasos: [
-      "Elegí el período. Si no hay uno abierto, abrilo con «Abrir período».",
+      "Elegí el período. Si no hay uno abierto, abrilo con «Abrir período» (también se puede abrir desde Liquidaciones).",
       "Cargá las novedades una por una con «Nueva novedad», o importalas desde Excel (pantalla Importación).",
       "Revisá cada una: podés aprobarla, observarla (con un comentario) o borrarla.",
       "Cuando estén todas aprobadas, cerrá el período para dejarlas congeladas.",
@@ -338,18 +340,23 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     resumen: "Donde se calculan los sueldos de un mes, se revisan, se cierran y se generan los recibos.",
     paraQueSirve: "Es el resultado final: cuánto cobra cada persona y los recibos de sueldo.",
     pasos: [
+      "Si todavía no hay un período abierto, tocá «Abrir período» (por ejemplo, Diciembre 2026).",
       "Tocá «Nueva liquidación» y elegí el período.",
       "Entrá a la liquidación y tocá «Calcular».",
       "Revisá a cada persona; corregí lo que haga falta y volvé a calcular.",
       "Cerrá el período y después la liquidación: se numeran los recibos.",
       "Descargá los recibos en PDF.",
     ],
-    botones: [{ nombre: "Nueva liquidación", detalle: "Crea una liquidación vacía para un período. Después se calcula, se revisa y se cierra." }],
+    botones: [
+      { nombre: "Abrir período", detalle: "Habilita un mes para liquidar (es el mismo que se abre en Novedades). Hace falta antes de crear la primera liquidación." },
+      { nombre: "Nueva liquidación", detalle: "Crea una liquidación vacía para un período. Después se calcula, se revisa y se cierra." },
+    ],
     quienPuede: "Ver: «Liquidaciones – ver». Calcular, cerrar, reabrir, anular y bajar recibos tienen permisos separados.",
     modalidad: "En tercerizada liquida VETRIA y la empresa recibe el resultado. En autogestión liquida tu empresa; VETRIA solo mira.",
     dudas: [
       { pregunta: "Estados: ¿qué significan?", respuesta: "Preliquidada: se puede calcular y revisar. Cerrada: ya no cambia y tiene recibos. Reabierta: volvió a ser editable. Anulada: no vale, hay que crear otra." },
       { pregunta: "No veo la pantalla", respuesta: "Tu empresa tiene que tener contratado el módulo de liquidación y tu rol el permiso." },
+      { pregunta: "¿Cómo pruebo con el caso de Comercio?", respuesta: "Cargá un legajo Administrativo A (convenio 130-75, categoría ADM-A, 10 años de antigüedad, jornada completa de 48 horas), abrí Diciembre 2026, creá la liquidación y calculá. Tiene que dar neto 1.351.710,36 y costo total del empleador 2.152.138,61. Solo hay escala de diciembre 2026." },
     ],
   },
 
@@ -378,6 +385,8 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     dudas: [
       { pregunta: "«Cerrar liquidación» está apagado", respuesta: "Falta calcular o cerrar el período. Pasá el mouse por el botón: dice cuál es el paso pendiente." },
       { pregunta: "Dice «Los datos cambiaron desde el último cálculo»", respuesta: "Se modificó algo después de calcular. Volvé a calcular antes de cerrar." },
+      { pregunta: "Una persona figura «Con error: falta cargar las horas semanales»", respuesta: "Su condición laboral no tiene las horas semanales. Completalas en el legajo (en Comercio, jornada completa = 48) y volvé a calcular." },
+      { pregunta: "¿Cómo comparo con una calculadora externa?", respuesta: "Usá los mismos datos (categoría, mes, años de antigüedad, sin ausencias) y compará línea por línea abriendo a la persona. Si el neto no coincide, casi siempre es la base sobre la que se calcula un concepto. La calculadora agrupa la composición del costo distinto, pero el costo total tiene que coincidir." },
     ],
     pestanas: {
       costo: {
@@ -431,7 +440,8 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     dudas: [
       { pregunta: "¿Se crea un legajo o una liquidación?", respuesta: "No. Es solo una cuenta; al salir de la pantalla no queda nada guardado." },
       { pregunta: "¿Por qué no coincide con lo que paga una persona real?", respuesta: "El simulador supone una persona sin ausencias, con el mes completo y sin adicionales propios. Los datos reales de cada legajo pueden cambiar el resultado." },
-      { pregunta: "Me dice que falta la escala", respuesta: "Esa categoría no tiene escala cargada para el mes elegido. Probá con otro mes o pedí que la carguen en Convenios." },
+      { pregunta: "Me dice que falta la escala", respuesta: "Esa categoría no tiene escala cargada para el mes elegido. Hoy el convenio de Comercio (130-75) solo tiene la escala de diciembre 2026. Probá con ese mes o pedí que carguen el que falta en Convenios." },
+      { pregunta: "¿Cómo lo comparo con una calculadora de internet?", respuesta: "Elegí la misma categoría, los mismos años y el mismo mes, con jornada completa. Ejemplo de Comercio: ADM-A, 10 años, 48 horas, diciembre 2026 tiene que dar neto 1.351.710,36 y costo total 2.152.138,61. La calculadora agrupa distinto la composición del costo, pero el total coincide." },
     ],
   },
 

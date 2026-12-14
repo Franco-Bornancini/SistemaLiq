@@ -145,7 +145,7 @@
     <h1>Manual de pruebas para el equipo de Vetria</h1>
     <p class="sub">Cómo entrar al sistema, qué ves (y por qué), y un recorrido paso a paso para probar una liquidación de sueldos de punta a punta.</p>
     <div class="datos">
-      <b>Versión 1.0</b> · 14 de diciembre de 2026<br>
+      <b>Versión 1.1</b> · 14 de diciembre de 2026<br>
       Para: miembros del equipo de Vetria (no hace falta saber de sistemas)<br>
       Modalidad que se prueba a fondo: <b>tercerizada</b>
     </div>
@@ -166,6 +166,7 @@
       <ol><li><a href="#s3-1">Cartera y módulos</a></li><li><a href="#s3-2">Qué tiene que hacer el superadmin</a></li><li><a href="#s3-3">Qué tenés que pedirle vos</a></li></ol></li>
     <li><a href="#s4">Guía de prueba paso a paso (empresa tercerizada)</a>
       <ol class="dos-col">
+        <li><a href="#flujo"><b>Empezá acá: de cero a recibos (Comercio)</b></a></li>
         <li><a href="#p0">Antes de empezar: datos de prueba</a></li>
         <li><a href="#p1">Paso 1 · Grupo</a></li><li><a href="#p2">Paso 2 · Empresa y módulos</a></li>
         <li><a href="#p3">Paso 3 · Parámetros legales</a></li><li><a href="#p4">Paso 4 · Convenio</a></li>
@@ -182,7 +183,7 @@
 
   <div class="leer">
     <div><b>Si es tu primer día</b>Leé las secciones 1, 2 y 3. Con eso entendés qué ves y a quién pedirle lo que te falta.</div>
-    <div><b>Si ya tenés acceso</b>Andá directo a la sección 4 y seguí los pasos en orden. Cada paso dice quién lo hace.</div>
+    <div><b>Si ya tenés acceso</b>Andá a la sección 4, «Empezá acá», para llegar al recibo de Comercio. Si querés aprender a armar un convenio desde cero, seguí después los 13 pasos. Cada paso dice quién lo hace.</div>
     <div><b>Si algo falla</b>Sección 6: qué anotar y cómo avisar. Un buen reporte ahorra horas.</div>
   </div>
 
@@ -361,6 +362,132 @@
 
 <!-- ============================ 4 ============================ -->
 <h1 id="s4"><span class="n">4</span>Guía de prueba paso a paso</h1>
+<p>Esta sección tiene dos partes: primero <b>«Empezá acá»</b>, el flujo real para llegar al recibo de Comercio (simulación o liquidación completa); después la <b>guía de 13 pasos</b> que arma todo desde cero con un convenio inventado.</p>
+
+<!-- ======= EMPEZÁ ACÁ: DE CERO A RECIBOS (CASO COMERCIO) ======= -->
+<h2 id="flujo">Empezá acá: de cero a recibos con el caso Comercio</h2>
+<p>El recibo de referencia es el de una calculadora de internet (Ignacio Online): <b>Empleado de Comercio, CCT 130/75, Administrativo A, 10 años de antigüedad, diciembre 2026</b>, jornada completa. Vetria tiene que dar <b>el mismo resultado al centavo</b>. Hoy lo da: el motor reproduce las 23 líneas del recibo, el neto y el costo total (lo comprueba un test automático). Esta sección te dice cómo llegar a ese recibo <b>desde el sistema</b>, con los dos caminos posibles.</p>
+<table>
+  <tr><th></th><th>Simulación rápida</th><th>Liquidación completa</th></tr>
+  <tr><td><b>Para qué</b></td><td>«¿Cuánto cobra y cuánto cuesta una persona de la categoría X con N años?». Presupuestar y comparar con una calculadora externa.</td><td>Liquidar el mes de personas reales y entregar recibos numerados.</td></tr>
+  <tr><td><b>Pantallas</b></td><td><span class="menu">Sueldos → Simulador de costo</span></td><td><span class="menu">Legajos</span> → <span class="menu">Novedades</span> → <span class="menu">Liquidaciones</span></td></tr>
+  <tr><td><b>Crea datos</b></td><td>No. No queda legajo, período ni nada guardado.</td><td>Sí: legajo, período, liquidación y recibos. <b>Lo cerrado no se borra.</b></td></tr>
+  <tr><td><b>Quién</b></td><td>Cualquiera con «Liquidaciones – ver» en la empresa activa.</td><td>Tercerizada: el equipo de Vetria. Autogestión: la propia empresa (Vetria solo mira).</td></tr>
+  <tr><td><b>Tiempo</b></td><td>1 minuto</td><td>10 a 15 minutos la primera vez</td></tr>
+</table>
+<div class="caja tip"><b>Cómo conviene empezar</b><p>Primero la <b>simulación rápida</b> (confirma que el catálogo de Comercio está cargado y que el número coincide con la calculadora). Después la <b>liquidación completa</b> del mismo caso (confirma que el camino legajo → período → cálculo → recibo llega al mismo número).</p></div>
+
+<h3>Qué ya está hecho (no lo repitas)</h3>
+<p>El <b>catálogo de Comercio ya está cargado</b> en el sistema: convenio <b>130-75</b>, sus 21 categorías, la escala de <b>diciembre 2026</b>, los conceptos (básico, antigüedad, presentismo, sumas no remunerativas, aportes del sindicato, contribuciones del convenio) y los conceptos y parámetros de ley (jubilación, Ley 19.032, SIPA, FAL, obra social, ART). Por eso <b>para Comercio no hace falta hacer los pasos 1 a 6</b> de la guía de más abajo: esos sirven para aprender a armar un convenio desde cero con uno de mentira. Para probar Comercio alcanza con tener una <b>empresa tercerizada de prueba</b> con los módulos <b>Legajos, Presentismo, Liquidación y Reportes</b> (paso 2) y entrar a los pasos 7 en adelante, o directamente al simulador.</p>
+<div class="caja ojo"><b>Ojo · valores provisorios</b><p>Los parámetros legales (SIPA 15,5 %, FAL 2,5 %, detracción 7.003,68, ART 3 % más 2.010 fijos) y las fijas del convenio (INACAP, OSECAC, seguros) salieron del propio recibo de la calculadora y están marcados <b>«pendiente de validar por el contador»</b>. Sirven para probar el flujo, <b>no para pagar sueldos</b> hasta que el contador los confirme. Hoy solo está cargada la escala de <b>diciembre 2026</b>: simular o liquidar otro mes da «No hay escala cargada».</p></div>
+
+<h3>Camino A · Simulación rápida</h3>
+<ol>
+  <li>Elegí la empresa de prueba arriba, en «Operando».</li>
+  <li>Entrá a <span class="menu">Sueldos → Simulador de costo</span>.</li>
+  <li>Convenio <b>130-75</b> · Categoría <b>ADM-A (Administrativo · Categoría A)</b> · Antigüedad <b>10</b> años · Jornada <b>48</b> horas · Mes <b>diciembre 2026</b>.</li>
+  <li>Tocá <span class="btn">Calcular costo</span>. Abrí cada concepto para ver su fórmula, lo que leyó y sobre qué base calcula.</li>
+</ol>
+<table>
+  <tr><th>Tiene que dar</th><th class="num">Importe</th></tr>
+  <tr><td>Remunerativo</td><td class="num">1.539.252,00</td></tr>
+  <tr><td>No remunerativo</td><td class="num">119.166,66</td></tr>
+  <tr><td>Bruto</td><td class="num">1.658.418,66</td></tr>
+  <tr><td>Descuentos</td><td class="num">306.708,30</td></tr>
+  <tr class="total"><td>Neto</td><td class="num">1.351.710,36</td></tr>
+  <tr><td>Contribuciones del empleador</td><td class="num">493.719,95</td></tr>
+  <tr class="total"><td>Costo total del empleador</td><td class="num">2.152.138,61</td></tr>
+</table>
+<p>Los avisos que muestra («parámetros legales pendientes de validar», «mes completo y sin novedades») son correctos: leelos para no malinterpretar el número.</p>
+
+<h3>Camino B · Liquidación completa</h3>
+<div class="flujo">
+  <div class="nodo sa">Empresa<small>tercerizada (paso 2)</small></div><div class="flecha">→</div>
+  <div class="nodo">Legajo<small>con condición</small></div><div class="flecha">→</div>
+  <div class="nodo">Período<small>y novedades</small></div><div class="flecha">→</div>
+  <div class="nodo">Crear y<small>calcular</small></div><div class="flecha">→</div>
+  <div class="nodo">Revisar<small>traza y costo</small></div><div class="flecha">→</div>
+  <div class="nodo">Cerrar<small>período y liquidación</small></div><div class="flecha">→</div>
+  <div class="nodo fin">Recibos<small>PDF</small></div>
+</div>
+<h4>Datos mínimos del ejemplo</h4>
+<table class="campos">
+  <tr><th>Dato</th><th>Valor</th></tr>
+  <tr><td>Persona</td><td>Inventada: apellido, nombre, documento y CUIL (con dígito verificador válido)</td></tr>
+  <tr><td>Fecha de ingreso</td><td><b>01/03/2016</b> (a diciembre de 2026 son <b>10 años</b>). «Antigüedad desde» vacío.</td></tr>
+  <tr><td>Convenio y categoría</td><td><b>130-75</b> · <b>ADM-A</b></td></tr>
+  <tr><td>Jornada y horas semanales</td><td>Completa · <b>48</b> (¡no las dejes vacías!)</td></tr>
+  <tr><td>Remuneración</td><td>Vacía (usa la escala del convenio)</td></tr>
+  <tr><td>Cuenta bancaria</td><td>Opcional. Sin cuenta, el recibo no dice «acreditado en cuenta»</td></tr>
+  <tr><td>Período y novedades</td><td>Diciembre 2026 · ninguna</td></tr>
+</table>
+<table>
+  <tr><th>#</th><th>Qué se hace</th><th>Pantalla</th><th>Quién</th><th>Qué debería pasar</th></tr>
+  <tr><td>1</td><td>Elegir la empresa de prueba</td><td>Selector «Operando»</td><td>Equipo</td><td>Aparece el menú Sueldos</td></tr>
+  <tr><td>2</td><td>Alta del legajo con su condición inicial (convenio, categoría, jornada, horas)</td><td><span class="menu">Legajos</span> → <span class="btn">Nuevo legajo</span></td><td>Equipo (tercerizada) o el liquidador de la empresa</td><td>Legajo activo con condición vigente desde el ingreso</td></tr>
+  <tr><td>3</td><td>Abrir el período Diciembre 2026</td><td><span class="menu">Novedades</span> → <span class="btn sec">Abrir período</span> (o desde <span class="menu">Liquidaciones</span>)</td><td>Equipo / liquidador</td><td>Período «Abierto»</td></tr>
+  <tr><td>4</td><td>Cargar o importar novedades (acá, ninguna)</td><td><span class="menu">Novedades</span> o <span class="menu">Importación</span></td><td>Equipo / operador de novedades</td><td>Nada que aprobar</td></tr>
+  <tr><td>5</td><td>Crear la liquidación (Ordinaria mensual)</td><td><span class="menu">Liquidaciones</span> → <span class="btn">Nueva liquidación</span></td><td>Quien calcula</td><td>Queda «Preliquidada»</td></tr>
+  <tr><td>6</td><td>Calcular</td><td>Detalle → <span class="btn">Calcular</span></td><td>Quien calcula</td><td>1 legajo calculado, 0 con error</td></tr>
+  <tr><td>7</td><td>Revisar totales, «Costo laboral» y la traza de cada concepto</td><td>Detalle → pestañas; clic en la persona</td><td>Quien liquida</td><td>Los números de las tablas de abajo</td></tr>
+  <tr><td>8</td><td>Cerrar el período</td><td>Detalle → <span class="btn sec">Cerrar período Diciembre 2026</span></td><td>Quien cierra</td><td>Novedades congeladas</td></tr>
+  <tr><td>9</td><td>Cerrar la liquidación</td><td>Detalle → <span class="btn sec">Cerrar liquidación</span> (tildar la confirmación)</td><td>Quien cierra</td><td>«Liquidación cerrada» y recibo nº 1</td></tr>
+  <tr><td>10</td><td>Bajar los recibos</td><td><span class="btn">Recibos en PDF</span> o <span class="btn sec">Recibo en PDF</span> en la persona</td><td>Con permiso de recibos</td><td>PDF del recibo; la descarga queda auditada</td></tr>
+  <tr><td>11</td><td>Reportes (opcional)</td><td><span class="menu">Reportes</span> → <span class="btn sec">Exportar a Excel</span></td><td>Con permiso de reportes</td><td>Excel de tres hojas</td></tr>
+</table>
+<div class="caja ojo"><b>Ojo · «Horas semanales»</b><p>Es lo primero que hace tropezar. El formulario las deja vacías y el sueldo básico de Comercio las usa. Si faltan, la persona queda <b>«Con error: Falta cargar las horas semanales…»</b>. Se corrige en el legajo (condiciones) y se vuelve a calcular. En Comercio, jornada completa = <b>48</b>.</p></div>
+
+<h4>Qué tiene que dar el paso 7, línea por línea</h4>
+<table>
+  <tr><th>Concepto</th><th>Código</th><th class="num">Importe</th><th>Cuenta</th></tr>
+  <tr><td>Sueldo básico</td><td>1001</td><td class="num">1.291.680,00</td><td>30 días × 43.056</td></tr>
+  <tr><td>Antigüedad</td><td>1010</td><td class="num">129.168,00</td><td>1 % × 10 años × básico</td></tr>
+  <tr><td>Asistencia y puntualidad (Art. 40)</td><td>1020</td><td class="num">118.404,00</td><td>1/12 × (básico + antigüedad)</td></tr>
+  <tr><td>Recomposición Acuerdo Abril 2026 (no rem.)</td><td>1003</td><td class="num">20.000,00</td><td>fija</td></tr>
+  <tr><td>Antigüedad s/ Recomposición</td><td>1011</td><td class="num">2.000,00</td><td>1 % × 10 × 20.000</td></tr>
+  <tr><td>Presentismo s/ Recomposición</td><td>1021</td><td class="num">1.833,33</td><td>1/12 × 22.000</td></tr>
+  <tr><td>Incremento Acuerdo Abril 2026 (no rem.)</td><td>1002</td><td class="num">80.000,00</td><td>fija</td></tr>
+  <tr><td>Antigüedad s/ Incremento</td><td>1012</td><td class="num">8.000,00</td><td>1 % × 10 × 80.000</td></tr>
+  <tr><td>Presentismo s/ Incremento</td><td>1022</td><td class="num">7.333,33</td><td>1/12 × 88.000</td></tr>
+  <tr class="total"><td>Bruto</td><td></td><td class="num">1.658.418,66</td><td>1.539.252,00 rem. + 119.166,66 no rem.</td></tr>
+  <tr><td>Jubilación 11 %</td><td>6010</td><td class="num">169.317,72</td><td>sobre el remunerativo</td></tr>
+  <tr><td>Ley 19.032 3 %</td><td>6020</td><td class="num">46.177,56</td><td>sobre el remunerativo</td></tr>
+  <tr><td>Obra social OSECAC 3 %</td><td>2010</td><td class="num">49.752,56</td><td>sobre el bruto</td></tr>
+  <tr><td>Aporte solidario Art. 100 (2 %)</td><td>2020</td><td class="num">33.168,37</td><td>sobre el bruto</td></tr>
+  <tr><td>FAECyS Art. 100 (0,5 %)</td><td>2021</td><td class="num">8.292,09</td><td>sobre el bruto</td></tr>
+  <tr class="total"><td>Neto</td><td></td><td class="num">1.351.710,36</td><td>bruto − 306.708,30</td></tr>
+</table>
+<p>En la pestaña <b>«Costo laboral»</b> (contribuciones, 493.719,95): SIPA 237.498,49 · FAL 38.306,21 · obra social 99.505,12 · ART + FFEP 51.762,56 · SCVO 424,62 · INACAP 6.391,11 · OSECAC fija 28.000,00 · Seguro de Retiro 24.628,03 · Seguro de Vida CCT 7.203,81. <b>Costo total: 2.152.138,61.</b> Las contribuciones <b>no se imprimen</b> en el recibo del trabajador, a propósito.</p>
+
+<h3>Cómo comparar contra una calculadora externa</h3>
+<ol>
+  <li><b>Mismos datos.</b> Misma categoría, mes y <b>años de antigüedad</b> (la calculadora pide años, no fecha), jornada completa, sin ausencias ni adicionales de empresa.</li>
+  <li><b>Línea por línea, no solo el neto.</b> Usá la tabla de arriba. Si el neto no coincide, casi siempre es una <b>base</b>: jubilación y Ley 19.032 van sobre el remunerativo; obra social y sindicato, sobre el bruto con las sumas no remunerativas.</li>
+  <li><b>Centavos.</b> Vetria redondea <b>cada concepto</b> a 2 decimales y recién después suma (22.000 / 12 = 1.833,333… → 1.833,33).</li>
+  <li><b>«Composición salarial».</b> La calculadora la agrupa distinto, pero la suma da lo mismo (800.428,25 = costo total − neto):</li>
+</ol>
+<table>
+  <tr><th>La calculadora dice</th><th>Vetria lo muestra como</th><th>Cómo se concilia</th></tr>
+  <tr><td>Costo sindical 107.683,41</td><td>«Sindical» 41.460,46</td><td>Los 66.222,95 del empleador son INACAP + OSECAC fija (28.000) + Seguro de Retiro + Seguro de Vida CCT. Vetria pone la OSECAC fija en «Obra social» y los otros tres en «Otros del convenio» (38.222,95)</td></tr>
+  <tr><td>Seguridad social 385.824,41 e INSSJP 67.169,36</td><td>«SIPA» 406.816,21 e «INSSJP» 46.177,56</td><td>La calculadora parte los 237.498,49 de SIPA en 216.506,69 + 20.991,80 (INSSJP). Vetria no los parte</td></tr>
+  <tr><td>Obra social 149.257,68</td><td>«Obra social» 177.257,68</td><td>La diferencia es la OSECAC fija de 28.000</td></tr>
+  <tr><td>ART + FFEP, SCVO, FAL</td><td>Igual</td><td>—</td></tr>
+</table>
+<div class="caja info"><b>La calculadora no es oficial</b><p>Dice que sus resultados «no tienen valor probatorio». Sirve para detectar errores groseros y de fórmula; la validación contable formal es del contador.</p></div>
+<div class="caja pasa"><b>Qué anotar</b><p>Si algún importe difiere, anotá <b>concepto, importe de Vetria, importe de la calculadora y datos usados</b> (categoría, años, mes). Reportalo con la plantilla de la sección 6. El documento <code>docs/flujo-de-trabajo-liquidacion.md</code> tiene el mismo flujo con el relevamiento técnico y los pendientes.</p></div>
+
+<h3>Si algo no sale</h3>
+<table>
+  <tr><th>Mensaje</th><th>Qué hacer</th></tr>
+  <tr><td>«Falta cargar las horas semanales…»</td><td>Completalas (48) en las condiciones del legajo y volvé a calcular</td></tr>
+  <tr><td>«El legajo no tiene una condición laboral vigente»</td><td>Agregá una condición vigente desde el ingreso</td></tr>
+  <tr><td>«La condición laboral no tiene convenio y categoría»</td><td>Elegí 130-75 y la categoría (no «Fuera de convenio»)</td></tr>
+  <tr><td>«No hay una escala salarial vigente…»</td><td>Hoy solo hay diciembre 2026</td></tr>
+  <tr><td>«Primero cerrá el período»</td><td>Cerrá el período antes de cerrar la liquidación</td></tr>
+  <tr><td>«Los datos cambiaron desde el último cálculo»</td><td><span class="btn sec">Volver a calcular</span> y revisar de nuevo</td></tr>
+</table>
+
+<h2 id="guia13">La guía de 13 pasos, desde cero (convenio inventado)</h2>
 <p>Vas a armar desde cero una empresa de prueba <b>tercerizada</b> y liquidarle el sueldo a dos personas. Cada paso dice <b>dónde</b> se hace, <b>quién</b> puede hacerlo, <b>qué hacer</b> y <b>qué debería pasar</b>. Los números están pensados para poder comprobar el resultado a mano.</p>
 
 <div class="flujo">
@@ -375,8 +502,8 @@
 </div>
 <p class="leyenda">Los recuadros dorados son pasos de superadmin (o de quien tenga permiso de alta o catálogo «Ver y editar»). Los demás los hace el equipo.</p>
 
-<h2 id="p0">Antes de empezar: datos de prueba</h2>
-<p>Usá siempre estos datos, así todos prueban lo mismo y podemos comparar resultados. Son inventados.</p>
+<h2 id="p0">Antes de empezar: datos de prueba (convenio inventado)</h2>
+<p>Este recorrido arma <b>desde cero</b> un convenio de mentira para aprender el sistema (incluido el catálogo). Si lo que querés es probar Comercio, usá la sección de arriba. Usá siempre estos datos, así todos prueban lo mismo y podemos comparar resultados. Son inventados.</p>
 <table class="campos">
   <tr><th>Dato</th><th>Valor</th></tr>
   <tr><td>Grupo</td><td>PRUEBA - Grupo Manual</td></tr>

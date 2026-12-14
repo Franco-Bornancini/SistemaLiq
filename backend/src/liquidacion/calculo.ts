@@ -17,6 +17,7 @@ import {
   type ReglasSnapshot,
   type ResultadoLegajo,
 } from "../motor";
+import { mensajeErrorLegajo } from "./mensajes";
 
 // Cálculo de una liquidación EN MEMORIA: carga los datos de una vez (una consulta por
 // tabla, no por legajo: cada consulta es un viaje al pooler) y los pasa al motor puro.
@@ -201,7 +202,7 @@ export async function calcularLiquidacion(p: ParametrosCalculo): Promise<Liquida
       reglasOk.push(reglas);
       filas.push({ ...base, ...snapshots, entradas: aJson(entradas), estado: "CALCULADO", errores: [], resultado });
     } catch (e) {
-      if (e instanceof ErrorMotor) filas.push(fallar(e.codigo, e.message, e.detalle));
+      if (e instanceof ErrorMotor) filas.push(fallar(e.codigo, mensajeErrorLegajo(e.codigo, e.message, e.detalle), e.detalle));
       else throw e;
     }
   }
