@@ -44,19 +44,27 @@ export const COMO_AYUDAR = `CÓMO AYUDAR (según lo que pregunte la persona)
 - Si el rol no puede hacer el paso, decí qué rol sí puede (según los permisos) en lugar de mandarlo a una pantalla que no puede abrir.
 - Respuestas breves y con pasos numerados cuando son pasos.`;
 
+// Prefijo idéntico en todas las consultas: va primero para que el proveedor lo cachee (ver openrouter.ts).
+export const PREFIJO_ESTABLE = `${REGLAS}\n\n${COMO_AYUDAR}`;
+
+// Topes de texto del prompt (caracteres). Bajarlos reduce el costo por consulta: la información fina la traen las herramientas.
+export const TOPE_AYUDA_PANTALLA = 3000;
+export const TOPE_FRAGMENTO_MANUAL = 1500;
+export const MAX_FRAGMENTOS_MANUAL = 1;
+
 function lista(xs: string[]): string {
   return xs.length ? xs.join(", ") : "(ninguno)";
 }
 
 export function armarPromptSistema(d: DatosPrompt, k: Conocimiento = CONOCIMIENTO): string {
-  const partes: string[] = [REGLAS];
+  const partes: string[] = [PREFIJO_ESTABLE];
 
   const acceso =
     d.tipoAcceso === "superadmin" ? "superadmin de Vetria (ve todo)" : d.tipoAcceso === "equipo" ? "miembro del equipo de Vetria" : "usuario de la empresa";
   const modalidad =
     d.modalidad === "TERCERIZADA" ? "Tercerizada (el equipo de Vetria liquida por la empresa)" : d.modalidad === "AUTOGESTION" ? "Autogestión (la empresa liquida; el equipo de Vetria solo mira)" : "no informada";
   partes.push(
-    `USUARIO ACTUAL\n- Rol: ${limpiarTextoLibre(d.rol, 60)}\n- Tipo de acceso: ${acceso}\n- Modalidad de la empresa: ${modalidad}\n- Módulos habilitados: ${lista(d.modulos)}\n- Permisos efectivos: ${lista(d.permisos)}\n- Herramientas disponibles para este usuario: ${lista(d.herramientas)}\nSolo podés hablar de lo que esos permisos y módulos permiten ver.`
+    `USUARIO ACTUAL\n- Rol: ${limpiarTextoLibre(d.rol, 60)}\n- Tipo de acceso: ${acceso}\n- Modalidad de la empresa: ${modalidad}\n- Módulos habilitados: ${lista(d.modulos)}\n${d.capacidades ? "" : `- Permisos efectivos: ${lista(d.permisos)}\n`}- Herramientas disponibles para este usuario: ${lista(d.herramientas)}\nSolo podés hablar de lo que los permisos y módulos de esta persona permiten ver.`
   );
 
   if (d.empresa || d.capacidades) {
@@ -69,10 +77,9 @@ export function armarPromptSistema(d: DatosPrompt, k: Conocimiento = CONOCIMIENT
         "Adaptá la respuesta a ese rol: no mandes a hacer lo que no puede."
     );
   }
-  partes.push(COMO_AYUDAR);
 
   const ayuda = ayudaDePantalla(d.pantalla, k);
-  if (ayuda) partes.push(`PANTALLA ACTUAL: ${ayuda.clave}\nAyuda oficial de esta pantalla:\n${ayuda.texto.slice(0, 5000)}`);
+  if (ayuda) partes.push(`PANTALLA ACTUAL: ${ayuda.clave}\nAyuda oficial de esta pantalla:\n${ayuda.texto.slice(0, TOPE_AYUDA_PANTALLA)}`);
   else if (d.pantalla) partes.push(`PANTALLA ACTUAL: ${limpiarTextoLibre(d.pantalla, 80)} (sin ayuda cargada)`);
 
   const ids = d.contextoPantalla;
@@ -84,9 +91,9 @@ export function armarPromptSistema(d: DatosPrompt, k: Conocimiento = CONOCIMIENT
   }
 
   // Para «cómo hago X»: las secciones del manual más afines a la pregunta.
-  const manual = buscarEnManual(d.mensaje, 2, k);
+  const manual = buscarEnManual(d.mensaje, MAX_FRAGMENTOS_MANUAL, k);
   if (manual.length) {
-    partes.push("MANUAL (fragmentos relacionados con la pregunta):\n" + manual.map((s) => `## ${s.titulo}\n${s.texto.slice(0, 2000)}`).join("\n\n"));
+    partes.push("MANUAL (fragmentos relacionados con la pregunta):\n" + manual.map((s) => `## ${s.titulo}\n${s.texto.slice(0, TOPE_FRAGMENTO_MANUAL)}`).join("\n\n"));
   }
   return partes.join("\n\n");
 }

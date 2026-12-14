@@ -3,6 +3,13 @@
 
 export interface ConfigAsistente {
   modelo: string;
+  // Modelo fuerte para preguntas difíciles (fórmulas, diagnósticos). Vacío = no hay enrutado: todo va al modelo base.
+  modeloFuerte: string;
+  // Historial que se reenvía en cada consulta (lo más reciente primero hasta el tope).
+  historialMensajes: number;
+  historialCaracteres: number;
+  // Marca el prefijo estable del prompt para que el proveedor lo cachee (hoy: modelos anthropic/*).
+  cachePrompt: boolean;
   maxTokensSalida: number;
   timeoutMs: number;
   reintentos: number;
@@ -35,6 +42,10 @@ function decimal(nombre: string, def: number): number {
 export function leerConfig(): ConfigAsistente {
   return {
     modelo: (process.env.ASISTENTE_MODELO ?? "").trim() || MODELO_POR_DEFECTO,
+    modeloFuerte: (process.env.ASISTENTE_MODELO_FUERTE ?? "").trim(),
+    historialMensajes: entero("ASISTENTE_HISTORIAL_MENSAJES", 6),
+    historialCaracteres: entero("ASISTENTE_HISTORIAL_CARACTERES", 3000),
+    cachePrompt: (process.env.ASISTENTE_CACHE_PROMPT ?? "true").toLowerCase() !== "false",
     maxTokensSalida: entero("ASISTENTE_MAX_TOKENS_SALIDA", 700, 50),
     timeoutMs: entero("ASISTENTE_TIMEOUT_MS", 30_000, 1000),
     reintentos: entero("ASISTENTE_REINTENTOS", 1),

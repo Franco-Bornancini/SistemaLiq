@@ -4,6 +4,7 @@
 //  - tope de tokens de salida, timeout por intento y UN reintento corto ante red caída, 429 o 5xx.
 // El `fetch` es inyectable: los tests lo simulan y no tocan la red.
 import { limpiarClave, type ConfigAsistente } from "./config";
+import { PREFIJO_ESTABLE } from "./contexto";
 
 export interface LlamadaHerramienta {
   id: string;
@@ -27,6 +28,8 @@ export interface PedidoLLM {
   herramientas?: DefHerramienta[];
   // true: el modelo tiene que llamar a una herramienta antes de responder (tool_choice "required").
   exigirHerramienta?: boolean;
+  // Modelo de ESTE pedido (enrutado por dificultad). Por defecto config.modelo.
+  modelo?: string;
 }
 
 export interface RespuestaLLM {
@@ -63,15 +66,30 @@ export interface OpcionesCliente {
   esperaReintentoMs?: number;
 }
 
+// Prompt caching: los modelos anthropic/* lo piden explícito (cache_control en el bloque del sistema); los demás
+// (deepseek, openai, gemini 2.5…) cachean solos el prefijo repetido. El prompt arma primero lo estable
+// (reglas + cómo ayudar) y al final lo que cambia por pregunta, para que el prefijo coincida entre consultas.
+export function marcarPrefijoCacheable(mensajes: MensajeLLM[], modelo: string, activo: boolean): unknown[] {
+  if (!activo || !/^anthropic\//.test(modelo)) return mensajes;
+  return mensajes.map((m, i) => {
+    if (i !== 0 || m.role !== "system" || !m.content.startsWith(PREFIJO_ESTABLE)) return m;
+    const resto = m.content.slice(PREFIJO_ESTABLE.length);
+    const bloques: unknown[] = [{ type: "text", text: PREFIJO_ESTABLE, cache_control: { type: "ephemeral" } }];
+    if (resto.trim()) bloques.push({ type: "text", text: resto });
+    return { role: "system", content: bloques };
+  });
+}
+
 export function crearClienteOpenRouter(op: OpcionesCliente): ClienteLLM {
   const { config } = op;
   const fetchImpl = op.fetchImpl ?? fetch;
   const espera = op.esperaReintentoMs ?? ESPERA_REINTENTO_MS;
 
   async function intentar(pedido: PedidoLLM, clave: string): Promise<RespuestaLLM> {
+    const modelo = pedido.modelo || config.modelo;
     const cuerpo = {
-      model: config.modelo,
-      messages: pedido.mensajes,
+      model: modelo,
+      messages: marcarPrefijoCacheable(pedido.mensajes, modelo, config.cachePrompt),
       ...(pedido.herramientas?.length ? { tools: pedido.herramientas, tool_choice: pedido.exigirHerramienta ? "required" : "auto" } : {}),
       max_tokens: config.maxTokensSalida,
       temperature: 0.2,
@@ -109,7 +127,7 @@ export function crearClienteOpenRouter(op: OpcionesCliente): ClienteLLM {
     } catch {
       throw new ErrorLLM("El servicio de IA devolvió una respuesta ilegible.", 502, true);
     }
-    return interpretar(json, config.modelo);
+    return interpretar(json, modelo);
   }
 
   return {

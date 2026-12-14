@@ -255,6 +255,12 @@ export function herramientasDisponibles(ctx: ContextoUsuario): DefHerramienta[] 
   }));
 }
 
+// Tope del resultado de una herramienta que vuelve al modelo (caracteres ≈ 3,5 por token). Cada ronda lo reenvía:
+// un resultado enorme multiplica el costo. Configurable con ASISTENTE_MAX_CARACTERES_HERRAMIENTA.
+export function recortarResultado(json: string, tope = Number(process.env.ASISTENTE_MAX_CARACTERES_HERRAMIENTA) || 7000): string {
+  return json.length <= tope ? json : json.slice(0, tope) + '…[resultado recortado por tamaño]';
+}
+
 export interface EjecucionHerramienta {
   nombre: string;
   ok: boolean;
@@ -288,7 +294,7 @@ export async function ejecutarHerramienta(
     const datos = await h.ejecutar(ctx, parsed.data, f, k);
     // Los datos van marcados como DATO para el modelo (ver el prompt de sistema).
     const enlaces = enlacesDe(datos);
-    return { nombre, ok: true, contenido: JSON.stringify({ ok: true, datos: sanearParaModelo(datos) }), enlaces };
+    return { nombre, ok: true, contenido: recortarResultado(JSON.stringify({ ok: true, datos: sanearParaModelo(datos) })), enlaces };
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number((e as { statusCode: number }).statusCode) : 0;
     // Mensajes de ServiceError (404 "no encontrado", etc.) son seguros; el resto no se detalla.

@@ -7,9 +7,10 @@ import { type Conocimiento, CONOCIMIENTO } from "./conocimiento";
 import { armarPromptSistema } from "./contexto";
 import { capacidadesDe } from "./capacidades";
 import { ejecutarHerramienta, fuentesReales, herramientasDisponibles, type ContextoUsuario, type FuentesDatos } from "./herramientas";
-import { ErrorLLM, type ClienteLLM, type MensajeLLM } from "./openrouter";
+import { ErrorLLM, type ClienteLLM, type MensajeLLM, type RespuestaLLM } from "./openrouter";
 import { almacenReal, type AlmacenAsistente, type UsoDiario } from "./almacen";
 import type { Enlace } from "./herramientasTipos";
+import { elegirModelo, puedeEscalar } from "./enrutado";
 import { ocultarDatosPersonales } from "./privacidad";
 import type { EntradaMensaje } from "./validadores";
 
@@ -41,7 +42,6 @@ export interface RespuestaAsistente {
   uso: { mensajesHoy: number; limiteMensajesDia: number | null; mensajesRestantes: number | null };
 }
 
-const MAX_CARACTERES_HISTORIAL = 6000;
 const MAX_LLAMADAS_POR_RONDA = 4;
 const MAX_ENLACES = 4;
 
@@ -73,14 +73,14 @@ export function estimarCostoUsd(c: ConfigAsistente, tokensEntrada: number, token
   return (tokensEntrada * c.precioEntradaUsdPorMTok + tokensSalida * c.precioSalidaUsdPorMTok) / 1_000_000;
 }
 
-function historialAMensajes(h: EntradaMensaje["historial"]): MensajeLLM[] {
-  // Los más recientes primero hasta el tope de caracteres; después se da vuelta.
+export function historialAMensajes(h: EntradaMensaje["historial"], c: Pick<ConfigAsistente, "historialMensajes" | "historialCaracteres">): MensajeLLM[] {
+  // Los más recientes primero hasta el tope de mensajes y de caracteres; después se da vuelta.
   const out: MensajeLLM[] = [];
   let total = 0;
-  for (const m of [...h].reverse()) {
+  for (const m of [...h].reverse().slice(0, c.historialMensajes)) {
     const texto = ocultarDatosPersonales(m.texto);
     total += texto.length;
-    if (total > MAX_CARACTERES_HISTORIAL) break;
+    if (total > c.historialCaracteres) break;
     out.push(m.rol === "usuario" ? { role: "user", content: texto } : { role: "assistant", content: texto });
   }
   return out.reverse();
@@ -125,26 +125,39 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
     conocimiento
   ));
 
-  const mensajes: MensajeLLM[] = [{ role: "system", content: sistema }, ...historialAMensajes(entrada.historial), { role: "user", content: mensajeUsuario }];
+  const mensajes: MensajeLLM[] = [{ role: "system", content: sistema }, ...historialAMensajes(entrada.historial, config), { role: "user", content: mensajeUsuario }];
   const usadas: { nombre: string; ok: boolean }[] = [];
   const enlaces: Enlace[] = [];
   let tokensEntrada = 0;
   let tokensSalida = 0;
   let costo = 0;
-  let modelo = config.modelo;
+  // Enrutado por dificultad: barato por defecto, fuerte para fórmulas y diagnósticos (si hay ASISTENTE_MODELO_FUERTE).
+  let eleccion = elegirModelo(config, entrada.mensaje, entrada.pantalla, capacidadesDe(ctx).noPuede);
+  let modelo = eleccion.modelo;
   let respuesta = "";
   let ok = false;
 
   try {
     for (let ronda = 0; ; ronda++) {
       const ultima = ronda >= config.maxRondasHerramientas;
-      const r = await llm.completar({
+      const exigir = ronda === 0 && necesitaHerramienta(entrada.mensaje);
+      const pedido = {
         mensajes,
-        ...(!ultima && defs.length ? { herramientas: defs, ...(ronda === 0 && necesitaHerramienta(entrada.mensaje) ? { exigirHerramienta: true } : {}) } : {}),
-      });
-      tokensEntrada += r.tokensEntrada;
-      tokensSalida += r.tokensSalida;
-      costo += r.costoUsd ?? estimarCostoUsd(config, r.tokensEntrada, r.tokensSalida);
+        ...(!ultima && defs.length ? { herramientas: defs, ...(exigir ? { exigirHerramienta: true } : {}) } : {}),
+      };
+      const sumar = (x: RespuestaLLM) => {
+        tokensEntrada += x.tokensEntrada;
+        tokensSalida += x.tokensSalida;
+        costo += x.costoUsd ?? estimarCostoUsd(config, x.tokensEntrada, x.tokensSalida);
+      };
+      let r = await llm.completar({ ...pedido, modelo: eleccion.modelo });
+      sumar(r);
+      // El barato contestó de memoria cuando tenía que consultar una herramienta: se repite UNA vez con el fuerte.
+      if (exigir && defs.length && r.llamadas.length === 0 && eleccion.motivo === "base" && puedeEscalar(config, eleccion.modelo)) {
+        eleccion = { modelo: config.modeloFuerte, motivo: "escalado" };
+        r = await llm.completar({ ...pedido, modelo: eleccion.modelo });
+        sumar(r);
+      }
       modelo = r.modelo;
       if (r.llamadas.length === 0 || ultima) {
         respuesta = (r.contenido ?? "").trim();

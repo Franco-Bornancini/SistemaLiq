@@ -164,7 +164,24 @@ El costo sale de lo que informa OpenRouter (`usage.cost`); si no lo informa se e
 
 **Interruptores:** por **empresa o grupo**, el módulo `ASISTENTE` (como cualquier módulo: `PUT /modulos/activaciones`, solo superadmin); **global**, `ASISTENTE_ACTIVO=false`.
 
-**Modelo:** `ASISTENTE_MODELO`, por defecto `mistralai/mistral-small-3.2-24b-instruct` (el que quedó mejor en `backend/scripts/ia-banco-pruebas.ts`). Cambiarlo no requiere código; cualquier modelo de OpenRouter con tool-calling sirve.
+**Modelo:** `ASISTENTE_MODELO`, por defecto `mistralai/mistral-small-3.2-24b-instruct`. Cambiarlo no requiere código; cualquier modelo de OpenRouter con tool-calling sirve. La comparación de modelos, el costo proyectado y la configuración recomendada están en §4 bis.
+
+### 4 bis. Costo para volumen: enrutado, caché y topes de texto
+
+Todo se configura por entorno y **no cambia el contrato público**. Defaults entre paréntesis.
+
+| Variable | Qué hace |
+|---|---|
+| `ASISTENTE_MODELO_FUERTE` (vacío = sin enrutado) | Modelo que atiende solo lo difícil: fórmulas/importes, errores y diagnósticos, y preguntas sobre algo que el rol **no** puede hacer o «no veo el botón». Lo decide `enrutado.ts` (reglas puras, sin llamar al modelo). |
+| (automático) | **Escalado:** si el modelo barato no llamó a ninguna herramienta cuando era obligatorio (contestó de memoria), se repite UNA vez con el fuerte. Los costos de ambas llamadas se suman y se audita el modelo que respondió. |
+| `ASISTENTE_CACHE_PROMPT` (true) | Con modelos `anthropic/*` marca el prefijo estable del prompt (`PREFIJO_ESTABLE` = reglas + cómo ayudar, ≈ 1.000 tokens) con `cache_control`. Los demás proveedores (deepseek, openai, gemini 2.5) cachean solos el prefijo repetido; por eso el prompt arma primero lo estable y al final lo que cambia por pregunta. |
+| `ASISTENTE_HISTORIAL_MENSAJES` (6), `ASISTENTE_HISTORIAL_CARACTERES` (3000) | Historial que se reenvía (antes 10 turnos / 6000 caracteres). |
+| `ASISTENTE_MAX_CARACTERES_HERRAMIENTA` (7000) | Tope del resultado de una herramienta que vuelve al modelo (se reenvía en cada ronda). |
+| `ASISTENTE_MAX_TOKENS_SALIDA` (700), `ASISTENTE_MAX_RONDAS` (3) | Ya existían; bajarlos acota el peor caso. |
+
+Prompt: se sacó la lista cruda de permisos (queda PUEDE / NO PUEDE), la ayuda de pantalla pasó de 5000 a 3000 caracteres y el manual de 2 fragmentos de 2000 a 1 de 1500; el prompt por rol quedó en **1.470–2.480 tokens (media ≈ 2.070)**, más ≈ 1.700 de definiciones de herramientas. Lo que más pesa **no** es el prompt: cada consulta hace 2–3 rondas y reenvía prompt + herramientas + resultados, por eso se miden ≈ 10.000–14.000 tokens de entrada por consulta. Quedó medida la comparación completa **antes** de estos recortes; después solo se midió una muestra chica (ver el plan, §10).
+
+Medir: `npx ts-node scripts/asistente-modelos.ts --modelos=a/b,c/d [--fuerte=x/y] [--ids=F1,C2] [--tope=0.10]` (datos simulados, corta al llegar al tope, nunca imprime la clave). Tests sin red: `src/__tests__/asistenteCosto.test.ts`.
 
 ---
 

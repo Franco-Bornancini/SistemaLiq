@@ -163,3 +163,31 @@ Lo que **sigue siendo flojo con este modelo** (para decidir, D3): al pedir un pa
 | **D5** | **Texto de las consultas.** Hoy no se guarda (la auditoría es inmutable). Para medir calidad en F3 hace falta guardar *algo* | Mantener «sin texto»; medir con 👍/👎 y con el banco automático. Si se quiere guardar, tabla propia con retención de 30 días y aviso al usuario |
 | **D6** | **Parámetros legales provisorios.** El asistente los marca «no definitivos», pero hasta que el contador los valide (P1 del flujo de trabajo) cualquier respuesta sobre alícuotas es provisoria | Priorizar la validación del contador antes de ofrecer el asistente a clientes reales |
 | **D7** | **Topes de uso.** 40 mensajes por persona y día, 400 por empresa; la respuesta máxima es de 700 tokens | Subir la respuesta máxima a 900 si se quieren explicaciones de fórmulas más largas (`ASISTENTE_MAX_TOKENS_SALIDA`); los topes alcanzan |
+
+
+---
+
+## 10. Comparación de modelos y costo para volumen (decisión del modelo aprobada por el dueño, 2026-12-14)
+
+**Método.** 14 preguntas del banco con datos simulados (sin personas): 9 «flojas» (pasos inventados, decir «no» a roles sin permiso, contestar de memoria) y 5 de control. Criterios objetivos por pregunta (`scripts/asistente-modelos.ts`): usó una herramienta esperada; no nombra pantallas/botones que no estén en el prompt ni en los datos leídos; si el rol NO puede, dice que no puede y no da los pasos como si pudiera; sin URLs ni datos personales. Calidad = puntos cumplidos / puntos aplicables. Se descartaron los modelos sin soporte de herramientas según el catálogo de OpenRouter.
+
+| Modelo (USD por M tokens, in/out) | Calidad | Uso de herramienta | Latencia media | Costo por consulta | 1.000 / mes | 10.000 / mes | 100.000 / mes |
+|---|---|---|---|---|---|---|---|
+| mistral-small-3.2 (0,075 / 0,20) — actual | 0,81 (flojas 0,76) | 86 % | 5,1 s | US$ 0,00080 | 0,80 | 8,0 | 80 |
+| deepseek-v4-flash (0,09 / 0,18) | 0,92 (flojas 0,89) | 86 % | 8,5 s | US$ 0,00103 | 1,03 | 10,3 | 103 |
+| gemini-2.5-flash-lite (0,10 / 0,40) | 0,82 | 89 % | 2,2 s | US$ 0,00123 | — | — | — |
+| claude-haiku-5.5 (0,10 / 0,50) | **0,96** (flojas 0,95) | **100 %** | 4,6 s | US$ 0,00212 | 2,12 | 21,2 | 212 |
+| **Enrutado: mistral base + haiku fuerte** | 0,88 (8 preguntas) | 88 % | 5,7 s | US$ 0,00122 | 1,22 | 12,2 | 122 |
+
+- **gemini-2.5-flash-lite se descarta:** 5 de 14 consultas fallaron en el proveedor («no pudo responder»), no es confiable con herramientas.
+- **deepseek-v4-flash:** buen puntaje, pero el más lento y dijo «vos podés reabrir» a un rol sin ese permiso.
+- **haiku-5.5:** el único que dijo «no» donde correspondía y no inventó pantallas; cuesta ≈ 2,6 × el actual.
+- Costos medidos antes de los recortes de prompt (salvo el enrutado). En una muestra chica posterior, las consultas de haiku bajaron ≈ 20 % (0,0021 → 0,0017); no se aisló el efecto del caché.
+- **Enrutado (8 preguntas, ya con la regla «toca un límite del rol»):** las preguntas de fórmula, diagnóstico y las que tocan un permiso que la persona no tiene van al fuerte; el resto al barato. Falló todavía F5 («¿por qué no veo el botón de calcular?», 3/5) porque el barato igual la resolvió con una herramienta de guía sin decir «no»; es la pregunta típica a vigilar. Muestra chica: repetir con más preguntas antes de darlo por cerrado.
+- **Gasto real de toda la tanda: US$ 0,0888** (tope US$ 0,10): comparación 0,0662, primer enrutado 0,0129 (cortado por un error de la terminal), enrutado ajustado 0,0097.
+
+**Recomendación.**
+1. `ASISTENTE_MODELO=mistralai/mistral-small-3.2-24b-instruct` y `ASISTENTE_MODELO_FUERTE=anthropic/claude-haiku-5.5` (enrutado). ≈ US$ 12 por 10.000 consultas/mes, con la calidad del fuerte donde más se nota. Si el dueño prioriza calidad pareja sobre costo: `ASISTENTE_MODELO=anthropic/claude-haiku-5.5` solo (≈ US$ 17–21 por 10.000).
+2. Con el volumen esperado de un SaaS de sueldos (decenas a cientos de consultas por empresa y mes) el costo de IA es marginal frente al precio de una suscripción; el riesgo no es el gasto sino una respuesta inventada, por eso conviene pagar el fuerte donde hay permisos o importes.
+3. **Topes (D5), propuestos, no cambiados:** con ≈ US$ 0,0012–0,002 por consulta y 40 mensajes/día por persona, el gasto máximo es ≈ US$ 0,08 por persona y día, así que el tope actual de US$ 0,5 nunca corta. Propuesta: `ASISTENTE_LIMITE_USD_USUARIO=0.15`, `ASISTENTE_LIMITE_USD_EMPRESA=2` (400 mensajes ≈ US$ 0,5–0,8) y mantener 40 y 400 mensajes. Si se apaga el enrutado y se usa haiku solo, subir a 0,25 y 3.
+4. Seguir midiendo con `asistente-modelos.ts` cuando salgan modelos nuevos (el catálogo de OpenRouter cambia seguido) y con 30–50 preguntas antes de fijar el modelo en producción.
