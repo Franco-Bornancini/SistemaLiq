@@ -1,0 +1,103 @@
+{
+ "variablesDeEntrada": {
+  "anios_antiguedad": {
+   "tipo": "estructural",
+   "descripcion": "Años completos de antigüedad a la fecha de reglas"
+  },
+  "meses_antiguedad": {
+   "tipo": "estructural",
+   "descripcion": "Meses completos de antigüedad a la fecha de reglas"
+  },
+  "dias_periodo": {
+   "tipo": "estructural",
+   "descripcion": "Días corridos del período liquidado (28 a 31; informativo, no prorratea)"
+  },
+  "dias_vinculo": {
+   "tipo": "estructural",
+   "descripcion": "Días del vínculo dentro del período en base 30 (ingreso/egreso a mitad de mes)"
+  },
+  "dias_liquidados": {
+   "tipo": "estructural",
+   "descripcion": "Días a pagar en base 30: dias_vinculo menos ausencias injustificadas (mín. 0)"
+  },
+  "horas_semanales": {
+   "tipo": "estructural",
+   "descripcion": "Horas semanales de la condición vigente del legajo"
+  },
+  "dias_trabajados": {
+   "tipo": "novedad",
+   "descripcion": "Días trabajados"
+  },
+  "horas_extra_50": {
+   "tipo": "novedad",
+   "descripcion": "Horas extra al 50 %"
+  },
+  "horas_extra_100": {
+   "tipo": "novedad",
+   "descripcion": "Horas extra al 100 %"
+  },
+  "ausencias_injustificadas": {
+   "tipo": "novedad",
+   "descripcion": "Ausencias injustificadas (días)"
+  },
+  "ausencias_justificadas": {
+   "tipo": "novedad",
+   "descripcion": "Ausencias justificadas (días)"
+  },
+  "dias_licencia_enfermedad": {
+   "tipo": "novedad",
+   "descripcion": "Días de licencia por enfermedad"
+  },
+  "dias_licencia_especial": {
+   "tipo": "novedad",
+   "descripcion": "Días de licencia especial"
+  },
+  "dias_vacaciones": {
+   "tipo": "novedad",
+   "descripcion": "Días de vacaciones"
+  },
+  "llegadas_tarde": {
+   "tipo": "novedad",
+   "descripcion": "Cantidad de llegadas tarde"
+  },
+  "adelantos": {
+   "tipo": "novedad",
+   "descripcion": "Importe de adelantos"
+  },
+  "descuentos_varios": {
+   "tipo": "novedad",
+   "descripcion": "Importe de descuentos varios"
+  },
+  "adicionales_importe": {
+   "tipo": "novedad",
+   "descripcion": "Importe de adicionales por novedad"
+  }
+ },
+ "funciones": [
+  "redondear",
+  "tope",
+  "minimo",
+  "maximo",
+  "si",
+  "abs"
+ ],
+ "bases": {
+  "JUBILACION": "Base aportes jubilatorios (SIPA)",
+  "INSSJP": "Base Ley 19.032 (INSSJP)",
+  "OBRA_SOCIAL": "Base obra social",
+  "CONTRIBUCIONES": "Base contribuciones patronales",
+  "ART": "Base ART",
+  "SINDICAL": "Base sindical",
+  "SAC": "Base SAC",
+  "GANANCIAS": "Base impuesto a las ganancias"
+ },
+ "prefijos": {
+  "c<codigo>": "Importe (ya redondeado) de otro concepto del recibo; vale 0 si ese concepto no aplicó.",
+  "param.<clave>": "Parámetro del propio concepto: el del convenio, pisado por el de la empresa si lo hay.",
+  "legal.<clave>": "Parámetro legal vigente a la fecha de las reglas (topes, alícuotas, detracción).",
+  "escala.basico": "Básico de la escala salarial vigente de la categoría del legajo (alias: basico_escala).",
+  "escala.<clave>": "Adicional de la escala salarial de la categoría.",
+  "base.<CODIGO>": "Total acumulado de una base (jubilación, obra social, etc.) con los conceptos que la integran.",
+  "cantidad": "Resultado de la «fórmula de cantidad» del mismo concepto."
+ }
+}

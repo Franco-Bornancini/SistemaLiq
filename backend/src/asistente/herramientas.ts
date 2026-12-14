@@ -6,64 +6,111 @@
 import { z } from "zod";
 import * as liq from "../services/liquidaciones.service";
 import * as periodos from "../services/periodos.service";
+import * as conceptosSrv from "../services/conceptos.service";
+import * as conveniosSrv from "../services/convenios.service";
+import * as parametrosSrv from "../services/parametros.service";
+import { vistaDe } from "../services/vigencias";
 import { prisma } from "../services/prisma";
 import type { DefHerramienta } from "./openrouter";
 import { ayudaDePantalla, buscarEnAyudas, buscarEnManual, claveDePantalla, CONOCIMIENTO, type Conocimiento } from "./conocimiento";
 import { sanearParaModelo } from "./privacidad";
+import { idComoTexto, type ContextoUsuario, type Enlace, type FuentesDatos, type Herramienta, type ResultadoHerramienta } from "./herramientasTipos";
+import { HERRAMIENTAS_F1 } from "./herramientasF1";
+import { enlaceValido } from "./rutas";
 
-export interface ContextoUsuario {
-  idusuario: number;
-  idempresa: number;
-  esSuperadmin: boolean;
-  permisos: ReadonlySet<string>;
-  modulos: ReadonlySet<string>;
-}
+export type { ContextoUsuario, FuentesDatos, ResultadoHerramienta, Enlace };
 
-// Acceso a datos, inyectable. Las implementaciones por defecto usan los MISMOS servicios que las rutas.
-export interface FuentesDatos {
-  listarLiquidaciones(idempresa: number, idperiodo?: bigint): Promise<Array<Record<string, unknown>>>;
-  buscarLegajoLiquidado(idempresa: number, idliquidacion: bigint, nrolegajo: number): Promise<bigint | null>;
-  detalleLegajoLiquidado(idempresa: number, idliquidacion: bigint, idll: bigint): Promise<Record<string, unknown>>;
-  listarPeriodos(idempresa: number): Promise<Array<Record<string, unknown>>>;
-}
+type Fila = Record<string, unknown>;
 
+// Implementaciones por defecto: los MISMOS servicios que las rutas, siempre con la empresa activa. Solo lectura.
 export const fuentesReales: FuentesDatos = {
   async listarLiquidaciones(idempresa, idperiodo) {
-    return liq.listarLiquidaciones(idempresa, idperiodo) as unknown as Array<Record<string, unknown>>;
+    return liq.listarLiquidaciones(idempresa, idperiodo) as unknown as Fila[];
   },
   async buscarLegajoLiquidado(idempresa, idliquidacion, nrolegajo) {
     const f = await prisma.liquidacionLegajo.findFirst({ where: { idempresa, idliquidacion, nrolegajo }, select: { idliquidacionlegajo: true } });
     return f?.idliquidacionlegajo ?? null;
   },
   async detalleLegajoLiquidado(idempresa, idliquidacion, idll) {
-    return liq.detalleLegajoLiquidado(idempresa, idliquidacion, idll) as unknown as Record<string, unknown>;
+    return liq.detalleLegajoLiquidado(idempresa, idliquidacion, idll) as unknown as Fila;
   },
   async listarPeriodos(idempresa) {
-    return periodos.listarPeriodos(idempresa) as unknown as Array<Record<string, unknown>>;
+    return periodos.listarPeriodos(idempresa) as unknown as Fila[];
+  },
+  async empresaBasica(idempresa) {
+    const e = await prisma.empresa.findUnique({ where: { idempresa }, select: { nmempresa: true, modalidad: true } });
+    return { nombre: e?.nmempresa ?? "", modalidad: e?.modalidad ?? null };
+  },
+  async obtenerLiquidacion(idempresa, idliquidacion) {
+    return liq.obtenerLiquidacion(idempresa, idliquidacion) as unknown as Fila;
+  },
+  async snapshotLiquidacion(idempresa, idliquidacion) {
+    return liq.obtenerSnapshot(idempresa, idliquidacion) as unknown as Fila;
+  },
+  async legajosLiquidadosConError(idempresa, idliquidacion) {
+    const r = await liq.listarLegajosLiquidados(idempresa, idliquidacion, { estado: "CON_ERROR", limite: 100 });
+    // Solo lo necesario para diagnosticar: sin nombre ni CUIL.
+    return r.items.map((i) => ({ idlegajo: i.idlegajo, nrolegajo: i.nrolegajo, errores: i.errores }));
+  },
+  async conceptosVigentes(idempresa, esSuperadmin, codigo, fecha) {
+    const filas = await conceptosSrv.listarConceptos(await vistaDe(idempresa, esSuperadmin), { q: codigo || undefined, fecha });
+    return filas as unknown as Fila[];
+  },
+  async detalleConcepto(idempresa, esSuperadmin, idconcepto) {
+    return conceptosSrv.obtenerConcepto(await vistaDe(idempresa, esSuperadmin), idconcepto) as unknown as Fila;
+  },
+  async listarConvenios(idempresa, esSuperadmin) {
+    return conveniosSrv.listarConvenios(await vistaDe(idempresa, esSuperadmin)) as unknown as Fila[];
+  },
+  async detalleConvenio(idempresa, esSuperadmin, idconvenio, fecha) {
+    return conveniosSrv.obtenerConvenio(await vistaDe(idempresa, esSuperadmin), idconvenio, fecha) as unknown as Fila;
+  },
+  async parametrosLegales(idempresa, esSuperadmin, fecha) {
+    return parametrosSrv.listarParametros(await vistaDe(idempresa, esSuperadmin), { fecha }) as unknown as Fila[];
+  },
+  async resumenLegajos(idempresa, fecha) {
+    const vigente = { vigenteDesde: { lte: fecha }, OR: [{ vigenteHasta: null }, { vigenteHasta: { gte: fecha } }], deletedAt: null };
+    const activos = { idempresa, deletedAt: null, fechaIngreso: { lte: fecha }, OR: [{ fechaEgreso: null }, { fechaEgreso: { gte: fecha } }] };
+    const [total, sinCond, conds] = await Promise.all([
+      prisma.legajo.count({ where: activos }),
+      prisma.legajo.count({ where: { ...activos, condiciones: { none: vigente } } }),
+      prisma.legajoCondicion.findMany({ where: { idempresa, ...vigente, legajo: { is: activos }, idconvenio: { not: null } }, select: { convenio: { select: { codigo: true, nmconvenio: true } } } }),
+    ]);
+    const porConvenio = new Map<string, { convenio: string; nombre: string; legajos: number }>();
+    for (const c of conds) {
+      if (!c.convenio) continue;
+      const x = porConvenio.get(c.convenio.codigo) ?? { convenio: c.convenio.codigo, nombre: c.convenio.nmconvenio, legajos: 0 };
+      x.legajos++;
+      porConvenio.set(c.convenio.codigo, x);
+    }
+    return { activos: total, sinCondicionVigente: sinCond, porConvenio: [...porConvenio.values()] };
+  },
+  async datosLegajoParaDiagnostico(idempresa, ref, fecha) {
+    const l = await prisma.legajo.findFirst({
+      where: { idempresa, deletedAt: null, ...(ref.idlegajo ? { idlegajo: ref.idlegajo } : { nrolegajo: ref.nrolegajo }) },
+      select: {
+        idlegajo: true, nrolegajo: true, fechaIngreso: true, fechaEgreso: true, fechaAntiguedad: true,
+        condiciones: {
+          where: { vigenteDesde: { lte: fecha }, OR: [{ vigenteHasta: null }, { vigenteHasta: { gte: fecha } }], deletedAt: null },
+          take: 1,
+          orderBy: { vigenteDesde: "desc" },
+          select: { idconvenio: true, idcategoria: true, jornada: true, horasSemanales: true, remuneracion: true, convenio: { select: { codigo: true } }, categoria: { select: { codigo: true, nmcategoria: true } } },
+        },
+      },
+    });
+    if (!l) return null;
+    const c = l.condiciones[0];
+    let escalaVigente: boolean | null = null;
+    if (c?.idcategoria) {
+      escalaVigente = (await prisma.convenioEscala.count({ where: { idcategoria: c.idcategoria, deletedAt: null, vigenteDesde: { lte: fecha }, OR: [{ vigenteHasta: null }, { vigenteHasta: { gte: fecha } }] } })) > 0;
+    }
+    return {
+      idlegajo: l.idlegajo, nrolegajo: l.nrolegajo, fechaIngreso: l.fechaIngreso, fechaEgreso: l.fechaEgreso, fechaAntiguedad: l.fechaAntiguedad,
+      // La remuneración pactada no se informa (permiso aparte): solo si existe.
+      condicion: c ? { idconvenio: c.idconvenio, idcategoria: c.idcategoria, jornada: c.jornada, horasSemanales: c.horasSemanales, remuneracionPactada: c.remuneracion !== null, convenio: c.convenio?.codigo ?? null, categoria: c.categoria ? `${c.categoria.codigo} ${c.categoria.nmcategoria}` : null, escalaVigente } : null,
+    };
   },
 };
-
-export interface ResultadoHerramienta {
-  ok: boolean;
-  // Lo que se le entrega al modelo (ya saneado).
-  datos?: unknown;
-  error?: string;
-}
-
-interface Herramienta<A> {
-  nombre: string;
-  descripcion: string;
-  parametros: Record<string, unknown>;
-  esquema: z.ZodType<A>;
-  // Módulos: alcanza con tener AL MENOS UNO (como requireAlgunModulo). Vacío = no depende de un módulo.
-  modulos: string[];
-  // Permiso de la ruta equivalente; null = ninguno (ayuda).
-  permiso: string | null;
-  ejecutar(ctx: ContextoUsuario, args: A, f: FuentesDatos, k: Conocimiento): Promise<unknown>;
-}
-
-const idTexto = z.string().regex(/^\d{1,18}$/, "id inválido");
-const idComoTexto = z.union([idTexto, z.number().int().positive().transform(String)]);
 
 const ayudaModulo: Herramienta<{ pantalla?: string; buscar?: string }> = {
   nombre: "ayuda_modulo",
@@ -190,13 +237,13 @@ const estadoPeriodos: Herramienta<Record<string, never>> = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const HERRAMIENTAS: Herramienta<any>[] = [ayudaModulo, listarMisLiquidaciones, explicarTraza, estadoPeriodos];
+export const HERRAMIENTAS: Herramienta<any>[] = [ayudaModulo, listarMisLiquidaciones, explicarTraza, estadoPeriodos, ...HERRAMIENTAS_F1];
 
 // ¿Puede el usuario usar esta herramienta? Mismo criterio que la ruta: algún módulo activo + permiso (el superadmin
 // bypassea permisos pero no módulos, como requireModulo).
-export function puedeUsar(ctx: ContextoUsuario, h: Pick<Herramienta<unknown>, "modulos" | "permiso">): { ok: true } | { ok: false; motivo: string } {
+export function puedeUsar(ctx: ContextoUsuario, h: Pick<Herramienta<unknown>, "modulos" | "permiso" | "permisosAlternos">): { ok: true } | { ok: false; motivo: string } {
   if (h.modulos.length > 0 && !h.modulos.some((m) => ctx.modulos.has(m))) return { ok: false, motivo: "El módulo no está habilitado para esta empresa." };
-  if (h.permiso && !ctx.esSuperadmin && !ctx.permisos.has(h.permiso)) return { ok: false, motivo: "El rol del usuario no tiene permiso para ver esto." };
+  if (h.permiso && !ctx.esSuperadmin && ![h.permiso, ...(h.permisosAlternos ?? [])].some((p) => ctx.permisos.has(p))) return { ok: false, motivo: "El rol del usuario no tiene permiso para ver esto." };
   return { ok: true };
 }
 
@@ -213,6 +260,8 @@ export interface EjecucionHerramienta {
   ok: boolean;
   // JSON listo para el mensaje `tool`.
   contenido: string;
+  // Enlaces internos para el panel (ya validados: ruta cerrada, ids numéricos, la persona puede abrirla).
+  enlaces: Enlace[];
 }
 
 export async function ejecutarHerramienta(
@@ -222,7 +271,7 @@ export async function ejecutarHerramienta(
   f: FuentesDatos = fuentesReales,
   k: Conocimiento = CONOCIMIENTO
 ): Promise<EjecucionHerramienta> {
-  const falla = (error: string): EjecucionHerramienta => ({ nombre, ok: false, contenido: JSON.stringify({ ok: false, error }) });
+  const falla = (error: string): EjecucionHerramienta => ({ nombre, ok: false, contenido: JSON.stringify({ ok: false, error }), enlaces: [] });
   const h = HERRAMIENTAS.find((x) => x.nombre === nombre);
   if (!h) return falla("Herramienta desconocida.");
   const permitido = puedeUsar(ctx, h);
@@ -238,12 +287,19 @@ export async function ejecutarHerramienta(
   try {
     const datos = await h.ejecutar(ctx, parsed.data, f, k);
     // Los datos van marcados como DATO para el modelo (ver el prompt de sistema).
-    return { nombre, ok: true, contenido: JSON.stringify({ ok: true, datos: sanearParaModelo(datos) }) };
+    const enlaces = enlacesDe(datos);
+    return { nombre, ok: true, contenido: JSON.stringify({ ok: true, datos: sanearParaModelo(datos) }), enlaces };
   } catch (e) {
     const status = e && typeof e === "object" && "statusCode" in e ? Number((e as { statusCode: number }).statusCode) : 0;
     // Mensajes de ServiceError (404 "no encontrado", etc.) son seguros; el resto no se detalla.
     return falla(status >= 400 && status < 500 && e instanceof Error ? e.message : "No se pudo leer ese dato.");
   }
+}
+
+// Los enlaces los arman las herramientas con rutas.ts; acá se vuelven a validar antes de salir hacia el panel.
+function enlacesDe(datos: unknown): Enlace[] {
+  const e = datos && typeof datos === "object" ? (datos as { enlaces?: unknown }).enlaces : undefined;
+  return Array.isArray(e) ? e.filter(enlaceValido).slice(0, 5).map((x) => ({ texto: x.texto, ruta: x.ruta })) : [];
 }
 
 export { claveDePantalla };

@@ -31,7 +31,7 @@ export interface RegistroConsulta {
 export interface AlmacenAsistente {
   usoDeHoy(idusuario: number, idempresa: number, ahora: Date): Promise<UsoDiario>;
   registrarConsulta(actor: Usuario, idempresa: number, r: RegistroConsulta): Promise<void>;
-  rolYModalidad(idrol: number, idempresa: number): Promise<{ rol: string | null; modalidad: "TERCERIZADA" | "AUTOGESTION" | null }>;
+  rolYModalidad(idrol: number, idempresa: number): Promise<{ rol: string | null; modalidad: "TERCERIZADA" | "AUTOGESTION" | null; empresa?: string | null }>;
 }
 
 // Inicio del día calendario en Argentina (UTC-3 todo el año), como instante UTC.
@@ -74,8 +74,8 @@ export const almacenReal: AlmacenAsistente = {
   async rolYModalidad(idrol, idempresa) {
     const [rol, emp] = await Promise.all([
       idrol > 0 ? prisma.rol.findUnique({ where: { idrol }, select: { nmrol: true } }) : null,
-      prisma.empresa.findUnique({ where: { idempresa }, select: { modalidad: true } }),
+      prisma.empresa.findUnique({ where: { idempresa }, select: { modalidad: true, nmempresa: true } }),
     ]);
-    return { rol: rol?.nmrol ?? null, modalidad: emp?.modalidad ?? null };
+    return { rol: rol?.nmrol ?? null, modalidad: emp?.modalidad ?? null, empresa: emp?.nmempresa ?? null };
   },
 };

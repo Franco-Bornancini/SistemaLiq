@@ -25,6 +25,8 @@ export interface DefHerramienta {
 export interface PedidoLLM {
   mensajes: MensajeLLM[];
   herramientas?: DefHerramienta[];
+  // true: el modelo tiene que llamar a una herramienta antes de responder (tool_choice "required").
+  exigirHerramienta?: boolean;
 }
 
 export interface RespuestaLLM {
@@ -70,7 +72,7 @@ export function crearClienteOpenRouter(op: OpcionesCliente): ClienteLLM {
     const cuerpo = {
       model: config.modelo,
       messages: pedido.mensajes,
-      ...(pedido.herramientas?.length ? { tools: pedido.herramientas, tool_choice: "auto" } : {}),
+      ...(pedido.herramientas?.length ? { tools: pedido.herramientas, tool_choice: pedido.exigirHerramienta ? "required" : "auto" } : {}),
       max_tokens: config.maxTokensSalida,
       temperature: 0.2,
       usage: { include: true },

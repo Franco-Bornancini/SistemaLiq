@@ -30,6 +30,14 @@ export function limpiarTextoLibre(texto: unknown, max = 120): string {
   return ocultarDatosPersonales(s.length > max ? `${s.slice(0, max)}…` : s);
 }
 
+// Fórmulas y condiciones del motor: llevan «<», «>» y «>=» (comparaciones) que limpiarTextoLibre se come. Se conservan,
+// sin saltos ni caracteres de control, con tope de largo. Siguen siendo DATO para el modelo.
+const CAMPO_FORMULA = /^(formula|formulaCantidad|condicion)$/;
+export function limpiarFormula(texto: unknown, max = 600): string {
+  const s = String(texto ?? "").replace(/[\u0000-\u001f\u007f`]/g, " ").replace(/\s+/g, " ").trim();
+  return ocultarDatosPersonales(s.length > max ? `${s.slice(0, max)}…` : s);
+}
+
 // Recorre un valor JSON: descarta las claves de datos personales y limpia los textos.
 export function sanearParaModelo(valor: unknown, profundidad = 0): unknown {
   if (profundidad > 8) return null;
@@ -44,7 +52,7 @@ export function sanearParaModelo(valor: unknown, profundidad = 0): unknown {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(valor as Record<string, unknown>)) {
       if (CAMPO_PROHIBIDO.test(k)) continue;
-      out[k] = sanearParaModelo(v, profundidad + 1);
+      out[k] = CAMPO_FORMULA.test(k) && typeof v === "string" ? limpiarFormula(v) : sanearParaModelo(v, profundidad + 1);
     }
     return out;
   }

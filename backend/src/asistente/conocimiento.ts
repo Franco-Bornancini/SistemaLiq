@@ -4,6 +4,9 @@
 // `tsc` los copie a dist/.
 import ayudaJson from "./conocimiento/ayuda.json";
 import manualJson from "./conocimiento/manual.json";
+import guiasJson from "./conocimiento/guias.json";
+import problemasJson from "./conocimiento/problemas.json";
+import glosarioJson from "./conocimiento/glosario.json";
 
 interface Ayuda {
   titulo: string;
@@ -18,12 +21,32 @@ interface Ayuda {
 }
 interface SeccionManual { fuente: string; titulo: string; texto: string }
 
+export interface GuiaTarea { paso: number; tarea: string; pantalla: string; quien: string; resultado: string }
+export interface ProblemaConocido { mensaje: string; quePasa: string; queHacer: string }
+export interface Glosario {
+  variablesDeEntrada: Record<string, { tipo: string; descripcion: string }>;
+  funciones: string[];
+  bases: Record<string, string>;
+  prefijos: Record<string, string>;
+}
+
 export interface Conocimiento {
   ayudas: Record<string, Ayuda>;
   manual: SeccionManual[];
+  // F1 (generados desde docs/flujo-de-trabajo-liquidacion.md y el código del motor). Opcionales: un conocimiento de
+  // prueba puede no traerlos.
+  guias?: GuiaTarea[];
+  problemas?: ProblemaConocido[];
+  glosario?: Glosario;
 }
 
-export const CONOCIMIENTO: Conocimiento = { ayudas: ayudaJson as unknown as Record<string, Ayuda>, manual: manualJson as SeccionManual[] };
+export const CONOCIMIENTO: Conocimiento = {
+  ayudas: ayudaJson as unknown as Record<string, Ayuda>,
+  manual: manualJson as SeccionManual[],
+  guias: guiasJson as GuiaTarea[],
+  problemas: problemasJson as ProblemaConocido[],
+  glosario: glosarioJson as Glosario,
+};
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -95,4 +118,25 @@ export function buscarEnAyudas(consulta: string, max = 2, k: Conocimiento = CONO
     .filter((x) => x.puntos >= 3)
     .sort((a, b) => b.puntos - a.puntos)
     .slice(0, max);
+}
+
+// Guía de tarea: pasos del flujo de trabajo cuyo texto se parece a lo pedido (para «cómo hago X paso a paso»).
+export function buscarGuias(consulta: string, max = 3, k: Conocimiento = CONOCIMIENTO): GuiaTarea[] {
+  const ws = palabras(consulta);
+  if (ws.length === 0 || !k.guias) return [];
+  return k.guias
+    .map((g) => {
+      const t = sinTildes(`${g.tarea} ${g.pantalla}`);
+      return { g, puntos: ws.reduce((p, w) => p + (t.includes(w) ? 1 : 0), 0) };
+    })
+    .filter((x) => x.puntos >= 1)
+    .sort((a, b) => b.puntos - a.puntos)
+    .slice(0, max)
+    .map((x) => x.g);
+}
+
+// Problema conocido a partir del mensaje de error de un legajo: coincide por el comienzo del texto.
+export function buscarProblema(mensaje: string, k: Conocimiento = CONOCIMIENTO): ProblemaConocido | null {
+  const m = sinTildes(mensaje);
+  return (k.problemas ?? []).find((p) => m.startsWith(sinTildes(p.mensaje).replace(/[….]+$/, "").trim())) ?? null;
 }

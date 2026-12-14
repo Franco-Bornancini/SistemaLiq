@@ -1,14 +1,14 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { CircleHelp, RotateCcw, SendHorizontal, Sparkles, TriangleAlert, X } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AyudaPanel } from "@/ayuda/AyudaModulo";
 import { Mascota } from "./Mascota";
-import { enviarMensaje, obtenerEstado, type EstadoAsistente, type TurnoHistorial, type UsoAsistente } from "./api";
-import { contextoDeRuta, nombreHerramienta, sugerenciasPara, tieneDatoReservado } from "./contexto";
+import { enviarMensaje, obtenerEstado, type EnlaceAsistente, type EstadoAsistente, type TurnoHistorial, type UsoAsistente } from "./api";
+import { contextoDeRuta, esRutaInterna, nombreHerramienta, sugerenciasPara, tieneDatoReservado } from "./contexto";
 
 // Panel de chat del asistente de IA (F0: ayuda y lectura). Todo va por el backend: acá no hay claves ni
 // llamadas a terceros, y la conversación vive solo en memoria (no se guarda en el navegador).
@@ -22,6 +22,7 @@ interface Turno {
   rol: "usuario" | "asistente";
   texto: string;
   herramientas?: string[];
+  enlaces?: EnlaceAsistente[];
 }
 
 interface Fallo {
@@ -74,6 +75,17 @@ function Burbuja({ turno }: { turno: Turno }) {
         <p className="break-words whitespace-pre-wrap">{turno.texto}</p>
         {!esUsuario && (
           <>
+            {turno.enlaces && turno.enlaces.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Accesos directos">
+                {turno.enlaces.filter((e) => esRutaInterna(e.ruta)).map((e) => (
+                  <li key={e.ruta}>
+                    <Link to={e.ruta} className="inline-flex rounded-full border border-brand-primary/30 bg-brand-primary/5 px-2.5 py-1 text-xs font-medium text-brand-primary hover:bg-brand-primary/10">
+                      {e.texto}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
             {turno.herramientas && turno.herramientas.length > 0 && <p className="mt-1.5 text-xs text-text-secondary">Consulté: {turno.herramientas.join(", ")}.</p>}
             <Marca />
           </>
@@ -134,7 +146,7 @@ function PanelChat({ abierto, onAyuda }: { abierto: boolean; onAyuda: () => void
     try {
       const r = await enviarMensaje({ mensaje: texto, pantalla, contexto, historial: historial.length ? historial : undefined });
       if (mia !== generacion.current) return;
-      setTurnos((t) => [...t, { id: sigId.current++, rol: "asistente", texto: r.respuesta, herramientas: [...new Set(r.herramientas.filter((h) => h.ok).map((h) => nombreHerramienta(h.nombre)))] }]);
+      setTurnos((t) => [...t, { id: sigId.current++, rol: "asistente", texto: r.respuesta, herramientas: [...new Set(r.herramientas.filter((h) => h.ok).map((h) => nombreHerramienta(h.nombre)))], enlaces: r.enlaces }]);
       setUso(r.uso);
     } catch (e) {
       if (mia !== generacion.current) return;

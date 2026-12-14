@@ -26,12 +26,12 @@ const POR_RUTA: Record<string, string[]> = {
   "/novedades": ["¿Cómo cargo una novedad de horas extra?", "¿Cómo se aprueban las novedades?", "¿Qué pasa si me equivoco en una novedad?"],
   "/importacion": ["¿Cómo importo una planilla de novedades?", "¿Qué columnas necesita el archivo?", "¿Qué hago si la importación da errores?"],
   "/liquidaciones": ["¿Cómo creo la preliquidación del mes?", "¿Cuál es la diferencia entre preliquidar y cerrar?", "¿Cómo bajo los recibos?"],
-  "/liquidaciones/:id": ["¿Qué tengo que revisar antes de cerrar?", "¿Qué significan las novedades pendientes?", "¿Cómo se cierra una liquidación?"],
-  "/liquidaciones/:id/legajos/:idll": ["¿Cómo se calculó cada concepto de este recibo?", "¿Por qué el presentismo da ese importe?", "¿Qué es la base de cálculo?"],
+  "/liquidaciones/:id": ["¿Qué falta para poder cerrar esta liquidación?", "¿Por qué hay legajos con error?", "¿Cómo se cierra una liquidación?"],
+  "/liquidaciones/:id/legajos/:idll": ["¿Cómo se calculó cada concepto de este recibo?", "¿Por qué el presentismo da ese importe?", "¿Por qué falta un concepto en este recibo?"],
   "/simulador": ["¿Qué calcula el simulador?", "¿El simulador crea un legajo?", "¿Por qué el costo es mayor que el sueldo?"],
   "/reportes": ["¿Qué reportes puedo bajar?", "¿Cómo exporto a Excel?"],
-  "/conceptos": ["¿Qué es un concepto?", "¿Cómo se escribe una fórmula?"],
-  "/convenios": ["¿Qué es una escala salarial?", "¿Quién mantiene los convenios?"],
+  "/conceptos": ["¿Qué es un concepto?", "¿Cómo se escribe una fórmula?", "¿De dónde sale la antigüedad?"],
+  "/convenios": ["¿Qué escala salarial rige este mes?", "¿Quién mantiene los convenios?"],
   "/usuarios": ["¿Cómo invito a una persona?", "¿Qué diferencia hay entre los roles?"],
   "/roles": ["¿Qué puede hacer cada rol?", "¿Cómo cambio los permisos de un rol?"],
   "/auditoria": ["¿Qué queda registrado en la auditoría?", "¿Cómo busco lo que hizo una persona?"],
@@ -47,7 +47,17 @@ const HERRAMIENTAS: Record<string, string> = {
   listar_liquidaciones: "liquidaciones",
   explicar_traza_concepto: "el detalle de un recibo",
   estado_periodos: "períodos",
+  explicar_formula_concepto: "la fórmula de un concepto",
+  ver_escala_convenio: "la escala del convenio",
+  parametros_legales_vigentes: "parámetros legales",
+  resumen_empresa: "el estado de la empresa",
+  diagnosticar_liquidacion: "el diagnóstico de la liquidación",
+  diagnosticar_legajo: "el diagnóstico del legajo",
+  guia_paso_a_paso: "la guía paso a paso",
 };
+
+/** Solo rutas internas del propio sitio: el servidor ya las valida, esto es la segunda barrera. */
+export const esRutaInterna = (ruta: string) => /^\/(?!\/)[\w\-/]*$/.test(ruta);
 
 export const nombreHerramienta = (nombre: string) => HERRAMIENTAS[nombre] ?? "datos del sistema";
 

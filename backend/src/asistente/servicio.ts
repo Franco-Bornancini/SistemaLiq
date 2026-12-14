@@ -5,9 +5,11 @@ import { ServiceError } from "../utils/errores";
 import type { ConfigAsistente } from "./config";
 import { type Conocimiento, CONOCIMIENTO } from "./conocimiento";
 import { armarPromptSistema } from "./contexto";
+import { capacidadesDe } from "./capacidades";
 import { ejecutarHerramienta, fuentesReales, herramientasDisponibles, type ContextoUsuario, type FuentesDatos } from "./herramientas";
 import { ErrorLLM, type ClienteLLM, type MensajeLLM } from "./openrouter";
 import { almacenReal, type AlmacenAsistente, type UsoDiario } from "./almacen";
+import type { Enlace } from "./herramientasTipos";
 import { ocultarDatosPersonales } from "./privacidad";
 import type { EntradaMensaje } from "./validadores";
 
@@ -34,11 +36,29 @@ export interface RespuestaAsistente {
   respuesta: string;
   asistidoPorIA: true;
   herramientas: { nombre: string; ok: boolean }[];
+  // Accesos directos propuestos (ya validados por el servidor: ruta cerrada y pantalla que la persona puede abrir).
+  enlaces: Enlace[];
   uso: { mensajesHoy: number; limiteMensajesDia: number | null; mensajesRestantes: number | null };
 }
 
 const MAX_CARACTERES_HISTORIAL = 6000;
 const MAX_LLAMADAS_POR_RONDA = 4;
+const MAX_ENLACES = 4;
+
+// Saludos y agradecimientos: no hace falta consultar nada. Todo lo demás se responde después de leer una herramienta
+// (con modelos chicos, dejarlo librado hace que describan pantallas de memoria).
+const SOLO_CORTESIA = /^[\s¡!.]*(hola|buen[oa]s?( d[ií]as| tardes| noches)?|gracias|muchas gracias|chau|ok|dale|listo|perfecto)[\s!.¡]*$/i;
+export const necesitaHerramienta = (mensaje: string) => !SOLO_CORTESIA.test(mensaje);
+
+// El asistente no escribe direcciones: los accesos directos los agrega el servidor. Si el modelo inventa un enlace
+// (ej. https://…), se deja el texto y se quita la dirección.
+export function quitarDirecciones(texto: string): string {
+  return texto
+    .replace(/\[([^\]]+)\]\((?:https?:)?\/\/[^)\s]*\)/gi, "$1")
+    .replace(/\bhttps?:\/\/[^\s)>\]]+/gi, "")
+    .replace(/\bwww\.[^\s)>\]]+/gi, "")
+    .replace(/[ \t]+\n/g, "\n");
+}
 
 // Límites diarios por usuario y por empresa (mensajes y gasto). 0 = sin tope. Pura, para probarla sola.
 export function verificarLimites(uso: UsoDiario, c: ConfigAsistente): void {
@@ -83,7 +103,7 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
     permisos: sol.permisos,
     modulos: sol.modulos,
   };
-  const { rol, modalidad } = await almacen.rolYModalidad(sol.idrol, sol.idempresa);
+  const { rol, modalidad, empresa } = await almacen.rolYModalidad(sol.idrol, sol.idempresa);
   const defs = herramientasDisponibles(ctx);
   const mensajeUsuario = ocultarDatosPersonales(entrada.mensaje);
 
@@ -99,12 +119,15 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
       modulos: [...sol.modulos].sort(),
       permisos: sol.usuario.esSuperadmin ? ["(todos)"] : [...sol.permisos].sort(),
       herramientas: defs.map((d) => d.function.name),
+      empresa: empresa ?? null,
+      capacidades: capacidadesDe(ctx),
     },
     conocimiento
   ));
 
   const mensajes: MensajeLLM[] = [{ role: "system", content: sistema }, ...historialAMensajes(entrada.historial), { role: "user", content: mensajeUsuario }];
   const usadas: { nombre: string; ok: boolean }[] = [];
+  const enlaces: Enlace[] = [];
   let tokensEntrada = 0;
   let tokensSalida = 0;
   let costo = 0;
@@ -115,7 +138,10 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
   try {
     for (let ronda = 0; ; ronda++) {
       const ultima = ronda >= config.maxRondasHerramientas;
-      const r = await llm.completar({ mensajes, ...(!ultima && defs.length ? { herramientas: defs } : {}) });
+      const r = await llm.completar({
+        mensajes,
+        ...(!ultima && defs.length ? { herramientas: defs, ...(ronda === 0 && necesitaHerramienta(entrada.mensaje) ? { exigirHerramienta: true } : {}) } : {}),
+      });
       tokensEntrada += r.tokensEntrada;
       tokensSalida += r.tokensSalida;
       costo += r.costoUsd ?? estimarCostoUsd(config, r.tokensEntrada, r.tokensSalida);
@@ -128,6 +154,7 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
       for (const llamada of r.llamadas.slice(0, MAX_LLAMADAS_POR_RONDA)) {
         const e = await ejecutarHerramienta(ctx, llamada.function.name, llamada.function.arguments, fuentes, conocimiento);
         usadas.push({ nombre: e.nombre, ok: e.ok });
+        for (const x of e.enlaces) if (!enlaces.some((y) => y.ruta === x.ruta)) enlaces.push(x);
         mensajes.push({ role: "tool", tool_call_id: llamada.id, content: e.contenido });
       }
     }
@@ -154,9 +181,10 @@ export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: 
   const hoy = uso.mensajesUsuario + 1;
   const limite = config.limiteMensajesUsuario > 0 ? config.limiteMensajesUsuario : null;
   return {
-    respuesta: ocultarDatosPersonales(respuesta) || "No pude armar una respuesta. Probá reformular la pregunta.",
+    respuesta: ocultarDatosPersonales(quitarDirecciones(respuesta)).trim() || "No pude armar una respuesta. Probá reformular la pregunta.",
     asistidoPorIA: true,
     herramientas: usadas,
+    enlaces: enlaces.slice(0, MAX_ENLACES),
     uso: { mensajesHoy: hoy, limiteMensajesDia: limite, mensajesRestantes: limite === null ? null : Math.max(limite - hoy, 0) },
   };
 }

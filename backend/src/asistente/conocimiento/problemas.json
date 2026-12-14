@@ -1,0 +1,37 @@
+[
+ {
+  "mensaje": "Falta cargar las horas semanales…",
+  "quePasa": "La condición del legajo no tiene horas",
+  "queHacer": "Legajo → condiciones → completar «Horas semanales» (48) → recalcular"
+ },
+ {
+  "mensaje": "El legajo no tiene una condición laboral vigente",
+  "quePasa": "No cargaste condición, o empieza después del período",
+  "queHacer": "Agregar condición vigente desde el ingreso"
+ },
+ {
+  "mensaje": "La condición laboral no tiene convenio y categoría",
+  "quePasa": "Quedó «Fuera de convenio»",
+  "queHacer": "Elegir 130-75 y la categoría"
+ },
+ {
+  "mensaje": "No hay una escala salarial vigente…",
+  "quePasa": "Esa categoría no tiene escala en el mes",
+  "queHacer": "Hoy solo hay diciembre 2026: liquidá diciembre"
+ },
+ {
+  "mensaje": "Hay novedades sin aprobar",
+  "quePasa": "Pendientes, cargadas u observadas",
+  "queHacer": "Aprobarlas en Novedades"
+ },
+ {
+  "mensaje": "Primero cerrá el período",
+  "quePasa": "Para cerrar la liquidación el período tiene que estar cerrado",
+  "queHacer": "Cerrar período"
+ },
+ {
+  "mensaje": "Los datos cambiaron desde el último cálculo",
+  "quePasa": "Cambió algo después de calcular",
+  "queHacer": "Volver a calcular y revisar de nuevo"
+ }
+]

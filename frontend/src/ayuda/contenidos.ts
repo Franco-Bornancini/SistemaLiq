@@ -538,22 +538,25 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     titulo: "Asistente de IA",
     resumen: "Un asistente al que le preguntás en lenguaje común cómo se hace algo o cómo se armó un recibo. Lo abrís con el botón redondo con la carita, abajo a la derecha.",
     paraQueSirve:
-      "Para resolver dudas sin buscar en manuales: «¿cómo cargo una novedad?», «¿qué falta para cerrar?», «¿por qué el presentismo da este importe?». Responde según la pantalla en la que estás y, si estás en el detalle de una liquidación o de un recibo, puede leer ese recibo para explicártelo.",
+      "Para resolver dudas sin buscar en manuales: «¿cómo cargo una novedad?», «¿qué falta para cerrar?», «¿por qué el presentismo da este importe?», «¿de dónde sale la antigüedad?», «¿por qué este legajo da error?». Responde según la pantalla en la que estás, tu rol y la empresa que operás: explica fórmulas (qué variable, base y escala usó cada concepto), revisa qué le falta a una liquidación o a un legajo, dice cómo se hace una tarea paso a paso y, cuando corresponde, te deja botones para abrir la pantalla indicada.",
     pasos: [
       "Tocá el botón del asistente (abajo a la derecha).",
       "Elegí una de las preguntas sugeridas para tu pantalla o escribí la tuya y apretá Enter.",
       "Esperá unos segundos: mientras piensa se ve «Pensando…».",
       "Seguí preguntando: recuerda lo que hablaron mientras el panel esté abierto. «Conversación nueva» (la flecha circular) empieza de cero.",
+      "Si la respuesta trae botones de acceso directo (por ejemplo «Abrir el legajo n.º 12»), tocalos para ir a la pantalla donde se arregla. El asistente propone el paso; lo hacés vos.",
     ],
     botones: [
       { nombre: "Generada por IA", detalle: "Cada respuesta lleva esta marca: la escribió una inteligencia artificial y puede equivocarse. Confirmá lo importante en la pantalla o con tu contacto de Vetria." },
+      { nombre: "Botones de acceso directo", detalle: "Aparecen bajo la respuesta cuando hay una pantalla donde resolver lo que se habló. Solo se ofrecen pantallas a las que tu rol puede entrar." },
       { nombre: "Consulté: …", detalle: "Indica qué miró el asistente para responder (por ejemplo, liquidaciones o el detalle de un recibo). Solo lee; nunca modifica nada." },
       { nombre: "Te quedan N mensajes hoy", detalle: "Cada persona tiene un tope diario de mensajes. Si se agota, vuelve a estar disponible al día siguiente." },
     ],
     quienPuede:
-      "Solo lo ven las empresas que tienen el módulo «Asistente de IA» activo y las personas con el permiso «Usar el asistente». Si no aparece el botón, tu empresa o tu rol no lo tienen: pedile a Vetria que lo habilite. El asistente ve lo mismo que vos: si tu rol no puede ver las liquidaciones, tampoco las lee por vos.",
+      "Solo lo ven las empresas que tienen el módulo «Asistente de IA» activo y las personas con el permiso «Usar el asistente». Si no aparece el botón, tu empresa o tu rol no lo tienen: pedile a Vetria que lo habilite. El asistente ve lo mismo que vos: si tu rol no puede ver las liquidaciones, el catálogo o los parámetros, tampoco los lee por vos, y te dice qué rol sí puede hacer lo que pedís. Los roles Consulta, Operador de novedades y Contador no traen el permiso por defecto: el administrador de la empresa se lo puede dar desde Roles y permisos.",
     modalidad: "Funciona igual en tercerizada y en autogestión. Solo lee y explica: no carga, no liquida ni cambia datos en ninguna modalidad.",
     dudas: [
+      { pregunta: "¿Puede hacer el cambio por mí (cargar una novedad, completar un legajo)?", respuesta: "No. Te explica qué corregir y te lleva a la pantalla, pero el cambio lo hacés vos con tu usuario, así queda registrado a tu nombre." },
       { pregunta: "¿Puede calcular o corregir un sueldo?", respuesta: "No. Los importes los calcula siempre el motor del sistema. El asistente los explica a partir del recibo; si algo no cierra, revisá el detalle del recibo." },
       { pregunta: "¿Se guardan mis conversaciones?", respuesta: "No. La conversación vive solo en el panel: al cerrar la sesión o recargar la página se pierde. Del lado del sistema solo queda un registro de que se usó (quién, cuándo y desde qué pantalla), sin el texto." },
       { pregunta: "¿Qué datos no tengo que escribirle?", respuesta: "DNI, CUIL/CUIT, CBU ni claves. No los necesita, y el panel no deja enviarlos." },

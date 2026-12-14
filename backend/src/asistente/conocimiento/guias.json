@@ -1,0 +1,79 @@
+[
+ {
+  "paso": 1,
+  "tarea": "Entrar a la empresa de prueba",
+  "pantalla": "Selector «Operando»",
+  "quien": "Equipo",
+  "resultado": "Aparece el menú Sueldos"
+ },
+ {
+  "paso": 2,
+  "tarea": "Dar de alta el legajo con su condición inicial",
+  "pantalla": "Legajos → Nuevo legajo",
+  "quien": "Equipo (tercerizada) o liquidador de la empresa",
+  "resultado": "El legajo figura activo, con condición vigente desde el ingreso"
+ },
+ {
+  "paso": 3,
+  "tarea": "Abrir el período",
+  "pantalla": "Novedades → Abrir período, o Liquidaciones → Abrir período",
+  "quien": "Equipo o liquidador",
+  "resultado": "Período Diciembre 2026 «Abierto»"
+ },
+ {
+  "paso": 4,
+  "tarea": "Cargar novedades (en el ejemplo, ninguna)",
+  "pantalla": "Novedades o Importación (planilla)",
+  "quien": "Equipo u operador de novedades",
+  "resultado": "Sin novedades no hay nada que aprobar"
+ },
+ {
+  "paso": 5,
+  "tarea": "Crear la liquidación",
+  "pantalla": "Liquidaciones → Nueva liquidación (Ordinaria mensual)",
+  "quien": "Quien calcula",
+  "resultado": "Queda «Preliquidada», vacía"
+ },
+ {
+  "paso": 6,
+  "tarea": "Calcular",
+  "pantalla": "Detalle de la liquidación → Calcular",
+  "quien": "ídem",
+  "resultado": "1 legajo calculado, 0 con error"
+ },
+ {
+  "paso": 7,
+  "tarea": "Revisar: totales, costo laboral, traza de cada concepto",
+  "pantalla": "Detalle → pestañas «Legajos liquidados», «Costo laboral»; clic en la persona",
+  "quien": "Quien liquida",
+  "resultado": "Los números de la tabla de abajo"
+ },
+ {
+  "paso": 8,
+  "tarea": "Cerrar el período",
+  "pantalla": "Detalle → Cerrar período Diciembre 2026",
+  "quien": "Quien cierra",
+  "resultado": "Novedades congeladas"
+ },
+ {
+  "paso": 9,
+  "tarea": "Cerrar la liquidación",
+  "pantalla": "Detalle → Cerrar liquidación (tildar la confirmación)",
+  "quien": "ídem",
+  "resultado": "Cartel «Liquidación cerrada»; recibo nº 1"
+ },
+ {
+  "paso": 10,
+  "tarea": "Bajar los recibos",
+  "pantalla": "Recibos en PDF (lote) o Recibo en PDF en la persona",
+  "quien": "Quien tenga «recibos – ver/exportar»",
+  "resultado": "PDF con el recibo; cada descarga queda auditada"
+ },
+ {
+  "paso": 11,
+  "tarea": "Reportes (opcional)",
+  "pantalla": "Reportes → Exportar a Excel",
+  "quien": "Quien tenga «reportes»",
+  "resultado": "Excel con legajos, conceptos y centros de costo"
+ }
+]

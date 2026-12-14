@@ -27,10 +27,17 @@ export interface ContextoAsistente {
   idperiodo?: string;
 }
 
+/** Acceso directo que propone el asistente: ruta interna validada por el servidor (solo pantallas que la persona puede abrir). */
+export interface EnlaceAsistente {
+  texto: string;
+  ruta: string;
+}
+
 export interface RespuestaAsistente {
   respuesta: string;
   asistidoPorIA: true;
   herramientas: { nombre: string; ok: boolean }[];
+  enlaces?: EnlaceAsistente[];
   uso: UsoAsistente;
 }
 
