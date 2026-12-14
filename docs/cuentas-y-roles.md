@@ -212,3 +212,17 @@ Si necesitás un rol que no existe (por ejemplo, un Liquidador que además arme 
 | Lo que ve un miembro del equipo en tercerizada y en autogestión | `equipo.vetria` |
 | Una administración de empresa: usuarios, roles, módulos apagados | `admin.estudio` y `admin.comercio` |
 | Un liquidador | `liquidador.norte` |
+
+## Mi cuenta y login con DNI
+
+**Login.** El campo de ingreso acepta email o DNI. Sin `@` se trata como DNI: se quitan puntos y espacios y se busca `usuarios.dni`; con el email resuelto se autentica contra Supabase Auth. Usuario inexistente y contraseña incorrecta devuelven el mismo mensaje genérico. Quien no tiene DNI cargado entra solo por email.
+
+**DNI en altas.** `POST /usuarios` (empresa) y `POST /equipo` exigen DNI (7–8 dígitos, con o sin puntos; se guarda solo con dígitos, `dniSchema` en `validators/comunes.ts`). `Usuario.dni` es único.
+
+**Perfil propio** (cualquier rol, solo sobre el usuario logueado):
+- `PATCH /auth/me` — `nombreCompleto`, `email`, `dni`, `telefono`, `fotoUrl` (URL http/https, opcional; la pantalla todavía no la expone). Nunca toca `esSuperadmin`, `activo`, roles ni permisos. Email y DNI únicos (error 409 genérico). El email se sincroniza con Supabase Auth (si falla la base, se revierte). Auditoría: módulo Usuarios, MODIFICACION, con el diff de campos.
+- `POST /auth/me/password` — `{ actual, nueva }` (mínimo 10). Verifica la actual contra Auth, con rate limit. La auditoría registra el cambio sin guardar contraseñas.
+
+Frontend: menú del avatar en la cabecera → «Mi cuenta» y «Cambiar contraseña» (`features/auth/MiCuentaModal.tsx`).
+
+**Email opcional (acceso solo por DNI).** En `POST /equipo` y `POST /usuarios` el email es opcional; el DNI sigue siendo obligatorio. Sin email, Supabase Auth recibe uno interno `<dni>@vetria-interno.invalid` (`utils/emailInterno.ts`; el dominio `.invalid` nunca existe, es único por DNI). La UI lo muestra como «sin email» (`emailVisible` en `lib/format.ts`). El usuario puede cargar un email real desde «Mi cuenta»: se sincroniza con Auth y desde entonces ingresa también con él. Si cambia el DNI de una cuenta solo-DNI, el email interno se actualiza con él. **La recuperación de contraseña por email no aplica a estas cuentas** (el correo no existe): un administrador debe restablecerles la contraseña o ellas cargar un email real.

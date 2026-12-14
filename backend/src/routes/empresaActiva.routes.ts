@@ -7,7 +7,7 @@ import * as usuarios from "../services/usuarios.service";
 import * as roles from "../services/roles.service";
 import { requireSuperadmin } from "../middleware/auth.middleware";
 import { requirePermiso } from "../middleware/permisos.middleware";
-import { idParam } from "../validators/comunes";
+import { dniSchema, idParam } from "../validators/comunes";
 import { TipoPermisoOverride } from "@prisma/client";
 
 // Recursos de la EMPRESA ACTIVA (X-Empresa-Id): usuarios, roles, permisos y
@@ -24,8 +24,9 @@ router.get("/usuarios/:id", requirePermiso("usuarios.ver"), async (req, res) =>
 const usuarioNuevoSchema = z.object({
   nmusuario: z.string().trim().min(3),
   nombreCompleto: z.string().trim().min(1),
-  email: z.email(),
-  dni: z.string().trim().regex(/^[0-9]{7,8}$/, "DNI inválido").nullish(),
+  // Opcional: sin email el acceso es solo por DNI (se genera un email interno).
+  email: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.email().nullish()),
+  dni: dniSchema,
   telefono: z.string().trim().nullish(),
   idrol: z.number().int().positive(),
   password: z.string().min(10, "La contraseña inicial tiene que tener al menos 10 caracteres"),

@@ -1,3 +1,4 @@
+import { emailVisible } from "@/lib/format";
 import * as React from "react";
 import { Building2, KeyRound, Lock, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export default function UsuariosPage() {
                             {nombre}
                             {soyYo && <span className="ml-2 text-xs font-medium text-text-3">(vos)</span>}
                           </span>
-                          <span className="block text-xs break-all text-text-secondary">{u.email}</span>
+                          <span className="block text-xs break-all text-text-secondary">{emailVisible(u.email)}</span>
                           <span className="mt-1 block text-xs text-text-3 sm:hidden">
                             {u.nmrol}
                           </span>

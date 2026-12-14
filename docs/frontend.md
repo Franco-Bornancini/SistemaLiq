@@ -197,3 +197,37 @@ Cosas que el frontend esquiva hoy:
 11. Las liquidaciones no devuelven cuántas novedades quedaron sin aprobar: el frontend lo calcula con `GET /periodos` (necesita permiso de períodos).
 12. Los ciclos entre conceptos no se detectan al guardar (ver arriba): el frontend solo avisa.
 13. Backend: no existe aplicación de conceptos por categoría (solo por convenio); un concepto SISTEMA no se liquida hasta aplicarse a un convenio y no hay forma de aplicarlo a quien está fuera de convenio; los conceptos de convenio solo los escribe el superadmin (una empresa autogestionada solo agrega conceptos propios y sobrescrituras).
+
+## Botón de ayuda («Ayuda») en cada pantalla
+
+Cada pantalla tiene un botón **Ayuda** al lado del título. Abre un panel lateral (pantalla completa en el celular) con: qué hace, para qué sirve, cómo se usa paso a paso, qué hace cada botón, permisos, qué cambia según la modalidad y dudas frecuentes. Si la pantalla tiene pestañas, el panel muestra primero la ayuda de la pestaña activa y un botón para pasar a la ayuda de toda la pantalla.
+
+**Todo el texto está en un solo archivo: `frontend/src/ayuda/contenidos.ts`.** No hace falta tocar nada más para editar o agregar una ayuda.
+
+### Editar una ayuda
+
+Buscá la pantalla por su ruta (`"/legajos"`, `"/liquidaciones/:id"`…) y cambiá el texto entre comillas. Escribí en lenguaje simple y con «vos». Los campos son opcionales salvo `titulo` y `resumen`; lo que no pongas, no se muestra:
+
+| Campo | Qué es |
+|---|---|
+| `titulo`, `resumen` | Título del panel y qué hace la pantalla. |
+| `paraQueSirve` | Para qué se usa en el trabajo diario. |
+| `pasos` | Lista del paso a paso, en orden. |
+| `botones` | Lista de `{ nombre, detalle }` de botones o campos. |
+| `quienPuede` | Permiso o rol necesario. |
+| `modalidad` | Qué cambia entre tercerizada y autogestión. |
+| `dudas` | Lista de `{ pregunta, respuesta }`; se despliegan al tocar. |
+| `pestanas` | Ayuda propia por pestaña (ver abajo). |
+
+### Ayuda por pestaña
+
+Dentro de la pantalla agregá `pestanas: { <id>: { ...mismos campos } }`. El `<id>` es el `id` de la pestaña en su pantalla (por ejemplo `{ id: "condiciones", label: "Condiciones" }` en `LegajoDetallePage.tsx`). Las pestañas (`components/ui/Tabs`) avisan solas cuál está activa; no hay que cablear nada. Una pestaña sin entrada usa la ayuda general.
+
+### Agregar la ayuda de una pantalla nueva
+
+1. Después de sumar la pantalla en `app/pantallas.ts` (ver arriba), agregá en `AYUDAS` una entrada con **la misma `ruta`** que usaste ahí (por ejemplo `"/vacaciones"`).
+2. Listo: el `Layout` pone el botón en el encabezado solo, para toda pantalla del registro que tenga ayuda. Sin entrada, el botón no aparece.
+
+### Ayuda fuera de una pantalla del registro
+
+`AyudaPanel` también se puede usar directo (`<AyudaPanel clave="mi-cuenta" abierto={...} onCambiar={...} />`). Así se usa «Mi cuenta», desde el menú de la cuenta en la barra de arriba. El componente está en `src/ayuda/AyudaModulo.tsx`.

@@ -58,7 +58,7 @@ export function LoginPage() {
           {sesionExpirada && <Aviso tono="aviso">Tu sesión expiró. Ingresá de nuevo para seguir.</Aviso>}
 
           <form onSubmit={enviar} className="flex flex-col gap-4">
-            <Campo label="DNI o email">
+            <Campo label="DNI o email" ayuda="El DNI, con o sin puntos.">
               {(p) => (
                 <Input {...p} type="text" autoComplete="username" autoCapitalize="none" required value={identificador} onChange={(e) => setIdentificador(e.target.value)} />
               )}

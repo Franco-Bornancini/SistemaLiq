@@ -22,8 +22,8 @@ export interface ConfigMiembro {
 export interface MiembroNuevo extends ConfigMiembro {
   nmusuario: string;
   nombreCompleto: string;
-  email: string;
-  dni: string | null;
+  email: string | null;
+  dni: string;
   telefono: string | null;
   password: string;
 }

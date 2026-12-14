@@ -1,3 +1,4 @@
+import { emailVisible } from "@/lib/format";
 import * as React from "react";
 import { FormModal } from "@/components/ui/form-modal";
 import { Campo } from "@/components/ui/campo";
@@ -36,14 +37,14 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
     if (!f.idrol) throw new ApiError("Elegí un rol", 400);
     const comunes = { nombreCompleto: f.nombreCompleto.trim(), telefono: f.telefono.trim() || null, idrol: Number(f.idrol) };
     if (usuario) await editarUsuario(usuario.idusuario, comunes);
-    else await crearUsuario({ ...comunes, nmusuario: f.nmusuario.trim(), email: f.email.trim(), dni: f.dni.trim() || null, password: f.password });
+    else await crearUsuario({ ...comunes, nmusuario: f.nmusuario.trim(), email: f.email.trim() || null, dni: f.dni.trim(), password: f.password });
     onGuardado();
   }
 
   return (
     <FormModal
       titulo={usuario ? "Editar usuario" : "Nuevo usuario"}
-      descripcion={usuario ? usuario.email : `Va a poder entrar a ${empresaActiva?.nmempresa}.`}
+      descripcion={usuario ? emailVisible(usuario.email) : `Va a poder entrar a ${empresaActiva?.nmempresa}.`}
       textoGuardar={usuario ? "Guardar" : "Crear usuario"}
       onGuardar={guardar}
       onCerrar={onCerrar}
@@ -57,12 +58,12 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
             <Campo label="Nombre de usuario" requerido ayuda="Mínimo 3 caracteres.">
               {(p) => <Input {...p} required minLength={3} autoComplete="off" autoCapitalize="none" {...campo("nmusuario")} />}
             </Campo>
-            <Campo label="DNI" ayuda="Sirve para ingresar. Sin puntos.">
-              {(p) => <Input {...p} inputMode="numeric" pattern="[0-9]{7,8}" title="7 u 8 números" autoComplete="off" {...campo("dni")} />}
+            <Campo label="DNI" requerido ayuda="Sirve para ingresar. Con o sin puntos.">
+              {(p) => <Input {...p} required inputMode="numeric" pattern="[0-9.]{7,10}" title="7 u 8 números" autoComplete="off" {...campo("dni")} />}
             </Campo>
           </div>
-          <Campo label="Email" requerido>
-            {(p) => <Input {...p} type="email" required autoComplete="off" {...campo("email")} />}
+          <Campo label="Email" ayuda="Opcional. Sin email, ingresa solo con el DNI.">
+            {(p) => <Input {...p} type="email" autoComplete="off" {...campo("email")} />}
           </Campo>
         </>
       )}

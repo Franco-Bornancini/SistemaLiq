@@ -7,6 +7,8 @@ import { EncabezadoPagina, ProveedorAccionPagina } from "@/components/ui/encabez
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { useAuth } from "@/contexts/AuthContext";
 import { PANTALLAS } from "@/app/pantallas";
+import { AyudaModulo } from "@/ayuda/AyudaModulo";
+import { ProveedorAyuda } from "@/ayuda/contexto";
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -31,8 +33,9 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onAbrirMenu={() => setNavAbierto(true)} />
         <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 [&>*]:shrink-0">
+          <ProveedorAyuda>
           <ProveedorAccionPagina slot={slotAccion}>
-            <EncabezadoPagina titulo={titulo} apoyo={pantalla?.descripcion} slotRef={setSlotAccion} />
+            <EncabezadoPagina titulo={titulo} apoyo={pantalla?.descripcion} slotRef={setSlotAccion} ayuda={pantalla && <AyudaModulo clave={pantalla.ruta} />} />
             {soloLectura && (
               <p role="status" className="flex items-start gap-2 rounded-lg bg-info-bg px-4 py-3 text-sm text-info">
                 <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -52,6 +55,7 @@ export function Layout() {
               </React.Suspense>
             </div>
           </ProveedorAccionPagina>
+          </ProveedorAyuda>
         </main>
       </div>
     </div>

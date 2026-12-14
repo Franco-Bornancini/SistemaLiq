@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Building2, LogOut, Menu } from "lucide-react";
+import { AyudaPanel } from "@/ayuda/AyudaModulo";
+import { Building2, CircleHelp, KeyRound, LogOut, Menu, UserRound } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ConfirmarModal } from "@/components/ui/confirmar-modal";
@@ -7,7 +8,8 @@ import { ModalidadBadge } from "@/components/ui/modalidad-badge";
 import { Isotipo } from "@/components/layout/Isotipo";
 import { useAuth } from "@/contexts/AuthContext";
 import { MODALIDADES, type EmpresaAcceso } from "@/types/api";
-import { iniciales } from "@/lib/format";
+import { emailVisible, iniciales } from "@/lib/format";
+import { CambiarPasswordModal, MiCuentaModal } from "@/features/auth/MiCuentaModal";
 
 /** Cómo se entra a la empresa: como miembro de ella o por la cartera del equipo de Vetria. */
 function etiquetaAcceso(e: EmpresaAcceso, esSuperadmin: boolean) {
@@ -18,6 +20,8 @@ function etiquetaAcceso(e: EmpresaAcceso, esSuperadmin: boolean) {
 export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
   const { usuario, empresas, empresaActiva, empresaActivaId, setEmpresaActivaId, logout } = useAuth();
   const [confirmarSalida, setConfirmarSalida] = React.useState(false);
+  const [dialogo, setDialogo] = React.useState<"cuenta" | "password" | null>(null);
+  const [ayudaCuenta, setAyudaCuenta] = React.useState(false);
 
   if (!usuario) return null;
 
@@ -84,8 +88,21 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>
               {usuario.nombreCompleto || usuario.nmusuario}
-              <span className="block text-xs font-normal text-text-secondary">{usuario.email}</span>
+              <span className="block text-xs font-normal text-text-secondary">{emailVisible(usuario.email)}</span>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="min-h-10" onSelect={() => setDialogo("cuenta")}>
+              <UserRound className="size-4" />
+              Mi cuenta
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-10" onSelect={() => setDialogo("password")}>
+              <KeyRound className="size-4" />
+              Cambiar contraseña
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-10" onSelect={() => setAyudaCuenta(true)}>
+              <CircleHelp className="size-4" />
+              Ayuda sobre mi cuenta
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="min-h-10 text-destructive data-highlighted:bg-destructive/10" onSelect={() => setConfirmarSalida(true)}>
               <LogOut className="size-4" />
@@ -95,6 +112,9 @@ export function Topbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
         </DropdownMenu>
       </div>
 
+      <AyudaPanel clave="mi-cuenta" abierto={ayudaCuenta} onCambiar={setAyudaCuenta} />
+      {dialogo === "cuenta" &&<MiCuentaModal onCerrar={() => setDialogo(null)} />}
+      {dialogo === "password" && <CambiarPasswordModal onCerrar={() => setDialogo(null)} />}
       {confirmarSalida && (
         <ConfirmarModal
           titulo="¿Cerrar sesión?"

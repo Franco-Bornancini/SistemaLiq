@@ -1,3 +1,6 @@
+/** Las cuentas dadas de alta solo con DNI tienen un email interno que no se muestra. */
+export const emailVisible = (email: string | null | undefined) => (!email || email.toLowerCase().endsWith("@vetria-interno.invalid") ? "sin email" : email);
+
 export function iniciales(nombreCompleto: string | null | undefined, nmusuario: string) {
   const partes = (nombreCompleto || nmusuario).trim().split(/[\s.]+/).filter(Boolean);
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase();

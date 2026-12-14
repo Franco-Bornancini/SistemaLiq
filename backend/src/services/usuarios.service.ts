@@ -3,12 +3,13 @@ import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { diffCampos, registrarActividad } from "./auditoria.service";
 import { resolverEmpresaYPermisos } from "./permisos.service";
+import { emailInterno } from "../utils/emailInterno";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
 export interface UsuarioNuevo {
   nmusuario: string;
   nombreCompleto: string;
-  email: string;
+  email?: string | null;
   dni?: string | null;
   telefono?: string | null;
   idrol: number;
@@ -60,7 +61,8 @@ export async function crearUsuario(actor: Usuario, idempresa: number, input: Usu
   const rol = await rolDeEmpresa(input.idrol, idempresa);
   exigirSubconjunto(await permisosDelActor(actor, idempresa), rol.rolPermisos.map((rp) => rp.permiso.clave));
 
-  const email = input.email.toLowerCase();
+  if (!input.email && !input.dni) throw new ServiceError("Cargá el DNI o el email", 400);
+  const email = input.email ? input.email.toLowerCase() : emailInterno(input.dni!);
   const existente = await prisma.usuario.findFirst({
     where: { OR: [{ email }, ...(input.dni ? [{ dni: input.dni }] : []), { nmusuario: input.nmusuario }] },
   });

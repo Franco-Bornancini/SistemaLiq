@@ -18,3 +18,11 @@ export const cuitSchema = z
   .refine(cuitValido, "CUIT inválido");
 
 export const idParam = z.coerce.number().int().positive();
+
+// DNI: se acepta con o sin puntos/espacios ("12.345.678") y se guarda solo con
+// dígitos (7 u 8). Es lo que se usa para ingresar, así que siempre se normaliza.
+export const normalizarDni = (v: string) => v.replace(/[.\s]/g, "");
+export const dniSchema = z
+  .string()
+  .transform(normalizarDni)
+  .refine((v) => /^[0-9]{7,8}$/.test(v), "DNI inválido: 7 u 8 números");

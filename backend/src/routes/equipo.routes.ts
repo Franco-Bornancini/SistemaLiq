@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireSuperadmin } from "../middleware/auth.middleware";
 import * as equipo from "../services/equipo.service";
-import { idParam } from "../validators/comunes";
+import { dniSchema, idParam } from "../validators/comunes";
 
 const router = Router();
 router.use(requireAuth, requireSuperadmin);
@@ -18,8 +18,9 @@ const configSchema = z.object({
 const nuevoSchema = configSchema.extend({
   nmusuario: z.string().trim().min(3),
   nombreCompleto: z.string().trim().min(1),
-  email: z.email(),
-  dni: z.string().trim().regex(/^[0-9]{7,8}$/, "DNI inválido").nullish(),
+  // Opcional: sin email el acceso es solo por DNI (se genera un email interno).
+  email: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.email().nullish()),
+  dni: dniSchema,
   telefono: z.string().trim().nullish(),
   password: z.string().min(10, "La contraseña inicial tiene que tener al menos 10 caracteres"),
 });

@@ -26,17 +26,23 @@ export function EncabezadoPagina({
   titulo,
   apoyo,
   slotRef,
+  ayuda,
   className,
 }: {
   titulo: string;
   apoyo?: string | null;
   slotRef?: React.Ref<HTMLDivElement>;
+  /** Botón de ayuda (AyudaModulo), a la derecha del título. */
+  ayuda?: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6", className)}>
       <div className="min-w-0">
-        <h1 className="font-heading text-xl font-bold text-brand-navy sm:text-titulo">{titulo}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="font-heading text-xl font-bold text-brand-navy sm:text-titulo">{titulo}</h1>
+          {ayuda}
+        </div>
         {apoyo && <p className="mt-1 max-w-3xl text-base text-text-3">{apoyo}</p>}
       </div>
       {/* Vacío = no ocupa lugar: solo se ve cuando una pantalla declara su acción. */}

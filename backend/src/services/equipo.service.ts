@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { registrarActividad } from "./auditoria.service";
 import { recortarParaSoporte, recortarPorModulos } from "./modulosPermisos";
+import { emailInterno } from "../utils/emailInterno";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
 // Rama 1 (equipo de Vetria): miembros, cartera y módulos por miembro. Ver docs/modelo-dos-ramas.md.
@@ -165,7 +166,7 @@ export interface ConfigMiembro {
 export interface MiembroNuevo extends ConfigMiembro {
   nmusuario: string;
   nombreCompleto: string;
-  email: string;
+  email?: string | null;
   dni?: string | null;
   telefono?: string | null;
   password: string;
@@ -269,7 +270,8 @@ async function aplicarConfig(
 // no se toca su cuenta: solo se lo suma al equipo.
 export async function crearMiembro(actor: Usuario, input: MiembroNuevo) {
   const v = await validarConfig(input);
-  const email = input.email.toLowerCase();
+  if (!input.email && !input.dni) throw new ServiceError("Cargá el DNI o el email", 400);
+  const email = input.email ? input.email.toLowerCase() : emailInterno(input.dni!);
   const existente = await prisma.usuario.findFirst({ where: { OR: [{ email }, { nmusuario: input.nmusuario }, ...(input.dni ? [{ dni: input.dni }] : [])], deletedAt: null } });
   if (existente) {
     if (existente.esSuperadmin) throw new ServiceError("Un superadmin ya ve todo: no hace falta sumarlo al equipo", 400);

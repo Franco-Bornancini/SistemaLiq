@@ -1,3 +1,4 @@
+import { emailVisible } from "@/lib/format";
 import * as React from "react";
 import { Aviso } from "@/components/ui/aviso";
 import { Campo } from "@/components/ui/campo";
@@ -51,14 +52,14 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
       puedeGestionarGrupos: gestionaGrupos,
     };
     if (miembro) await configurarMiembro(miembro.idusuario, config);
-    else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim(), dni: f.dni.trim() || null, telefono: f.telefono.trim() || null, password: f.password });
+    else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim() || null, dni: f.dni.trim(), telefono: f.telefono.trim() || null, password: f.password });
     onGuardado();
   }
 
   return (
     <FormModal
       titulo={miembro ? "Editar miembro del equipo" : "Nuevo miembro del equipo"}
-      descripcion={miembro ? (miembro.nombreCompleto ?? miembro.nmusuario) + " · " + miembro.email : "Se crea su cuenta. Va a ver solo las empresas y los módulos que le asignes acá."}
+      descripcion={miembro ? (miembro.nombreCompleto ?? miembro.nmusuario) + " · " + emailVisible(miembro.email) : "Se crea su cuenta. Va a ver solo las empresas y los módulos que le asignes acá."}
       textoGuardar={miembro ? "Guardar" : "Crear miembro"}
       onGuardar={guardar}
       onCerrar={onCerrar}
@@ -74,10 +75,10 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
               {(p) => <Input {...p} required minLength={3} autoComplete="off" autoCapitalize="none" {...campo("nmusuario")} />}
             </Campo>
             <Campo label="Email" requerido>
-              {(p) => <Input {...p} type="email" required autoComplete="off" {...campo("email")} />}
+              {(p) => <Input {...p} type="email" autoComplete="off" {...campo("email")} />}
             </Campo>
-            <Campo label="DNI" ayuda="Sirve para ingresar. Sin puntos.">
-              {(p) => <Input {...p} inputMode="numeric" pattern="[0-9]{7,8}" title="7 u 8 números" autoComplete="off" {...campo("dni")} />}
+            <Campo label="DNI" requerido ayuda="Sirve para ingresar. Con o sin puntos.">
+              {(p) => <Input {...p} required inputMode="numeric" pattern="[0-9.]{7,10}" title="7 u 8 números" autoComplete="off" {...campo("dni")} />}
             </Campo>
             <Campo label="Teléfono">{(p) => <Input {...p} type="tel" autoComplete="off" {...campo("telefono")} />}</Campo>
           </div>

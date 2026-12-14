@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useRegistrarPestana } from "@/ayuda/contexto";
 
 // Pestañas accesibles: role tablist/tab, flechas izquierda/derecha (y Inicio/
 // Fin) para moverse y un solo tab en el orden de tabulación. El contenido de
@@ -19,6 +20,7 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   const refs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  useRegistrarPestana(activa); // la ayuda de la pantalla se adapta a la pestaña activa
 
   function irA(destino: number) {
     const p = pestanias[destino];

@@ -29,8 +29,8 @@ export interface Excepcion {
 export interface UsuarioNuevo {
   nmusuario: string;
   nombreCompleto: string;
-  email: string;
-  dni: string | null;
+  email: string | null;
+  dni: string;
   telefono: string | null;
   idrol: number;
   password: string;

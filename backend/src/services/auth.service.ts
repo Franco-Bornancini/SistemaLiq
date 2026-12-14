@@ -4,6 +4,10 @@ import type { Usuario } from "@prisma/client";
 import { resolverPermisosDeEmpresas, resolverPermisosDeGrupos } from "./permisos.service";
 import { modulosActivosDeEmpresas } from "./modulos.service";
 import { perfilDeEquipo } from "./equipo.service";
+import { normalizarDni } from "../validators/comunes";
+import { diffCampos, registrarActividad } from "./auditoria.service";
+import { ServiceError } from "../utils/errores";
+import { emailInterno, esEmailInterno } from "../utils/emailInterno";
 
 export class AuthError extends Error {
   constructor(
@@ -19,8 +23,9 @@ export class AuthError extends Error {
 // no existe o si la contraseña es incorrecta: no revela cuál de las dos falló.
 export async function login(identificador: string, password: string) {
   const esEmail = identificador.includes("@");
+  // El DNI se acepta con o sin puntos ("12.345.678"): se guarda solo con dígitos.
   const porIdentificador = await prisma.usuario.findFirst({
-    where: esEmail ? { email: identificador.toLowerCase() } : { dni: identificador },
+    where: esEmail ? { email: identificador.toLowerCase() } : { dni: normalizarDni(identificador) },
   });
   if (!porIdentificador || porIdentificador.deletedAt) throw new AuthError("Usuario o contraseña incorrectos", 401);
 
@@ -149,4 +154,77 @@ export async function serializeUsuario(usuario: Usuario) {
     // para mostrar el alta y la edición de empresas). No son permisos dentro de una empresa.
     grupos: [...grupos.values()].map((g) => ({ ...g, permisos: [...(permisosGrupo.get(g.idgrupo) ?? [])].sort() })),
   };
+}
+
+export interface PerfilEdicion {
+  nombreCompleto: string;
+  // Vacío = no cambia el email (una cuenta solo-DNI queda con su email interno, que sigue al DNI).
+  email?: string | null;
+  dni: string;
+  telefono?: string | null;
+  fotoUrl?: string | null;
+}
+
+// Cada usuario edita SOLO sus datos básicos. No toca esSuperadmin, activo, roles
+// ni permisos: el input es una lista cerrada de campos. El email vive también
+// en Supabase Auth, así que se cambia allá primero y, si la base falla, se revierte.
+export async function editarPerfil(actor: Usuario, input: PerfilEdicion) {
+  if (!actor.authId) throw new ServiceError("Tu cuenta no está vinculada a Auth", 409);
+  const email = input.email
+    ? input.email.toLowerCase()
+    : esEmailInterno(actor.email)
+      ? emailInterno(input.dni)
+      : actor.email;
+  const choque = await prisma.usuario.findFirst({
+    where: { idusuario: { not: actor.idusuario }, OR: [{ email }, { dni: input.dni }] },
+    select: { email: true },
+  });
+  if (choque) {
+    // Mismo mensaje para ambos casos: no se confirma qué dato de otra persona existe.
+    throw new ServiceError("Ya existe otra cuenta con ese email o DNI", 409);
+  }
+
+  const nuevo = {
+    nombreCompleto: input.nombreCompleto,
+    email,
+    dni: input.dni,
+    telefono: input.telefono || null,
+    fotoUrl: input.fotoUrl === undefined ? actor.fotoUrl : input.fotoUrl || null,
+  };
+  const cambios = diffCampos(actor as unknown as Record<string, unknown>, nuevo, ["nombreCompleto", "email", "dni", "telefono", "fotoUrl"]);
+  if (cambios.length === 0) return actor;
+
+  const cambiaEmail = email !== actor.email;
+  if (cambiaEmail) {
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(actor.authId, { email, email_confirm: true });
+    if (error) throw new ServiceError(`No se pudo cambiar el email: ${error.message}`, 400);
+  }
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const u = await tx.usuario.update({ where: { idusuario: actor.idusuario }, data: nuevo });
+      await registrarActividad(tx, actor, "MODIFICACION", "Usuarios", actor.idusuario, {
+        entidadNombre: u.nombreCompleto ?? u.nmusuario,
+        cambios,
+      });
+      return u;
+    });
+  } catch (e) {
+    if (cambiaEmail) await supabaseAdmin().auth.admin.updateUserById(actor.authId, { email: actor.email, email_confirm: true }).catch(() => undefined);
+    throw e;
+  }
+}
+
+// Pide la contraseña actual (se comprueba contra Auth) antes de fijar la nueva.
+// La auditoría deja constancia del cambio, nunca de las contraseñas.
+export async function cambiarPassword(actor: Usuario, actual: string, nueva: string) {
+  if (!actor.authId) throw new ServiceError("Tu cuenta no está vinculada a Auth", 409);
+  const { error: errActual } = await supabaseAuth().auth.signInWithPassword({ email: actor.email, password: actual });
+  if (errActual) throw new ServiceError("La contraseña actual es incorrecta", 400);
+  if (actual === nueva) throw new ServiceError("La contraseña nueva tiene que ser distinta de la actual", 400);
+  const { error } = await supabaseAdmin().auth.admin.updateUserById(actor.authId, { password: nueva });
+  if (error) throw new ServiceError(`No se pudo cambiar la contraseña: ${error.message}`, 400);
+  await registrarActividad(prisma, actor, "MODIFICACION", "Usuarios", actor.idusuario, {
+    entidadNombre: actor.nombreCompleto ?? actor.nmusuario,
+    cambios: [{ campo: "contraseña", anterior: null, nuevo: "(cambiada)" }],
+  });
 }

@@ -10,7 +10,7 @@ import { FilaVacia } from "@/components/ui/estado-pantalla";
 import { AccionFila, CeldaAcciones, ThAcciones } from "@/components/ui/tabla";
 import { listarEmpresas } from "@/features/empresas/api";
 import { listarGrupos, listarModulos } from "@/features/grupos/api";
-import { formatearFechaHora } from "@/lib/format";
+import { emailVisible, formatearFechaHora } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
 import { listarEquipo, quitarMiembro, type MiembroEquipo } from "./api";
 import { EquipoModal } from "./EquipoModal";
@@ -60,7 +60,7 @@ export default function EquipoPage() {
                   <tr key={m.idusuario}>
                     <td>
                       <span className="block text-sm font-semibold text-text-primary">{m.nombreCompleto ?? m.nmusuario}</span>
-                      <span className="block text-xs text-text-secondary">{m.email}</span>
+                      <span className="block text-xs text-text-secondary">{emailVisible(m.email)}</span>
                       {!m.activo && <EstadoBadge tono="aviso">Cuenta inactiva</EstadoBadge>}
                     </td>
                     <td className="text-sm max-lg:hidden">
