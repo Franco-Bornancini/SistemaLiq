@@ -198,6 +198,17 @@ Cosas que el frontend esquiva hoy:
 12. Los ciclos entre conceptos no se detectan al guardar (ver arriba): el frontend solo avisa.
 13. Backend: no existe aplicación de conceptos por categoría (solo por convenio); un concepto SISTEMA no se liquida hasta aplicarse a un convenio y no hay forma de aplicarlo a quien está fuera de convenio; los conceptos de convenio solo los escribe el superadmin (una empresa autogestionada solo agrega conceptos propios y sobrescrituras).
 
+## Asistente de IA (panel de chat con mascota)
+
+Código en `src/features/asistente/`, montado una sola vez en `components/layout/Layout.tsx` (`<Asistente />`). Contrato del backend: `docs/asistente.md`.
+
+- **Quién lo ve:** `tieneModulo("ASISTENTE") && puede("asistente.usar")`. Si no, no se renderiza nada (ni botón bloqueado).
+- **Archivos:** `Asistente.tsx` (botón flotante + panel lateral, Radix Dialog no modal: no oscurece la pantalla), `Mascota.tsx` (SVG propio; estados `reposo` / `pensando`), `api.ts` (`GET /asistente/estado`, `POST /asistente/mensajes`), `contexto.ts` (ruta actual → `pantalla` + ids numéricos de `/liquidaciones/:id/legajos/:idll`, sugerencias por pantalla, aviso de CBU/CUIL/DNI).
+- **Conversación:** solo en memoria del panel (sin `localStorage`); se manda el historial corto (hasta 10 turnos) y se pierde al recargar o cerrar sesión. Cambiar de empresa la reinicia (`key` por empresa activa).
+- **Respuestas:** texto plano (`whitespace-pre-wrap`, nunca HTML), cada una con «Generada por IA» y el aviso de que los importes los calcula el sistema. Sin streaming (el backend no lo tiene): se muestra «Pensando…».
+- **Errores:** 429/403/400 muestran el mensaje del servidor; 502/504 y red caída permiten «Reintentar»; 503 y `disponible:false` muestran «apagado por ahora»; tope diario agotado deshabilita el envío.
+- **Ayuda:** clave `asistente` en `ayuda/contenidos.ts` (se abre con «?» desde el panel). Al cambiar ese texto hay que regenerar el conocimiento del backend (`docs/asistente.md`, sección 2).
+
 ## Botón de ayuda («Ayuda») en cada pantalla
 
 Cada pantalla tiene un botón **Ayuda** al lado del título. Abre un panel lateral (pantalla completa en el celular) con: qué hace, para qué sirve, cómo se usa paso a paso, qué hace cada botón, permisos, qué cambia según la modalidad y dudas frecuentes. Si la pantalla tiene pestañas, el panel muestra primero la ayuda de la pestaña activa y un botón para pasar a la ayuda de toda la pantalla.

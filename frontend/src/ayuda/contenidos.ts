@@ -523,6 +523,35 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     dudas: [{ pregunta: "Sacar a alguien del equipo", respuesta: "Se lo quita del equipo pero su usuario sigue existiendo." }],
   },
 
+  // ───────────────────────────── Asistente ─────────────────────────────
+  asistente: {
+    titulo: "Asistente de IA",
+    resumen: "Un asistente al que le preguntás en lenguaje común cómo se hace algo o cómo se armó un recibo. Lo abrís con el botón redondo con la carita, abajo a la derecha.",
+    paraQueSirve:
+      "Para resolver dudas sin buscar en manuales: «¿cómo cargo una novedad?», «¿qué falta para cerrar?», «¿por qué el presentismo da este importe?». Responde según la pantalla en la que estás y, si estás en el detalle de una liquidación o de un recibo, puede leer ese recibo para explicártelo.",
+    pasos: [
+      "Tocá el botón del asistente (abajo a la derecha).",
+      "Elegí una de las preguntas sugeridas para tu pantalla o escribí la tuya y apretá Enter.",
+      "Esperá unos segundos: mientras piensa se ve «Pensando…».",
+      "Seguí preguntando: recuerda lo que hablaron mientras el panel esté abierto. «Conversación nueva» (la flecha circular) empieza de cero.",
+    ],
+    botones: [
+      { nombre: "Generada por IA", detalle: "Cada respuesta lleva esta marca: la escribió una inteligencia artificial y puede equivocarse. Confirmá lo importante en la pantalla o con tu contacto de Vetria." },
+      { nombre: "Consulté: …", detalle: "Indica qué miró el asistente para responder (por ejemplo, liquidaciones o el detalle de un recibo). Solo lee; nunca modifica nada." },
+      { nombre: "Te quedan N mensajes hoy", detalle: "Cada persona tiene un tope diario de mensajes. Si se agota, vuelve a estar disponible al día siguiente." },
+    ],
+    quienPuede:
+      "Solo lo ven las empresas que tienen el módulo «Asistente de IA» activo y las personas con el permiso «Usar el asistente». Si no aparece el botón, tu empresa o tu rol no lo tienen: pedile a Vetria que lo habilite. El asistente ve lo mismo que vos: si tu rol no puede ver las liquidaciones, tampoco las lee por vos.",
+    modalidad: "Funciona igual en tercerizada y en autogestión. Solo lee y explica: no carga, no liquida ni cambia datos en ninguna modalidad.",
+    dudas: [
+      { pregunta: "¿Puede calcular o corregir un sueldo?", respuesta: "No. Los importes los calcula siempre el motor del sistema. El asistente los explica a partir del recibo; si algo no cierra, revisá el detalle del recibo." },
+      { pregunta: "¿Se guardan mis conversaciones?", respuesta: "No. La conversación vive solo en el panel: al cerrar la sesión o recargar la página se pierde. Del lado del sistema solo queda un registro de que se usó (quién, cuándo y desde qué pantalla), sin el texto." },
+      { pregunta: "¿Qué datos no tengo que escribirle?", respuesta: "DNI, CUIL/CUIT, CBU ni claves. No los necesita, y el panel no deja enviarlos." },
+      { pregunta: "¿Puede equivocarse?", respuesta: "Sí. Es una inteligencia artificial: puede malinterpretar la pregunta o dar un paso incompleto. Por eso cada respuesta está marcada y los importes siempre se revisan en el recibo." },
+      { pregunta: "Me dice que alcancé el límite o que no está disponible", respuesta: "El límite es diario y se renueva solo. Si está apagado, el resto del sistema funciona igual: probá más tarde o consultá a tu contacto de Vetria." },
+    ],
+  },
+
   // ───────────────────────────── Mi cuenta ─────────────────────────────
   "mi-cuenta": {
     titulo: "Mi cuenta",
@@ -534,5 +563,5 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
   },
 };
 
-/** Clave de una ayuda: la ruta de la pantalla (como en app/pantallas.ts) o «mi-cuenta». */
+/** Clave de una ayuda: la ruta de la pantalla (como en app/pantallas.ts), «mi-cuenta» o «asistente». */
 export type ClaveAyuda = string;

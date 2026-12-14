@@ -10,6 +10,7 @@ import { PANTALLAS } from "@/app/pantallas";
 import { ambitoDe, quienUsa } from "@/app/menu";
 import { AyudaModulo } from "@/ayuda/AyudaModulo";
 import { ProveedorAyuda } from "@/ayuda/contexto";
+import { Asistente } from "@/features/asistente/Asistente";
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -79,6 +80,7 @@ export function Layout() {
           </ProveedorAyuda>
         </main>
       </div>
+      <Asistente />
     </div>
   );
 }

@@ -161,7 +161,7 @@
     <li><a href="#s1">Qué es Vetria y cómo se trabaja</a>
       <ol><li><a href="#s1-1">Las dos modalidades</a></li><li><a href="#s1-2">Qué puede hacer el equipo en cada una</a></li></ol></li>
     <li><a href="#s2">Cómo ingresar</a>
-      <ol><li><a href="#s2-1">Primer ingreso</a></li><li><a href="#s2-2">Mi cuenta y cambio de contraseña</a></li><li><a href="#s2-3">El botón Ayuda y cerrar sesión</a></li></ol></li>
+      <ol><li><a href="#s2-1">Primer ingreso</a></li><li><a href="#s2-2">Mi cuenta y cambio de contraseña</a></li><li><a href="#s2-3">El botón Ayuda y cerrar sesión</a></li><li><a href="#s2-4">El asistente de IA</a></li></ol></li>
     <li><a href="#s3">Por qué ves tan pocas pantallas</a>
       <ol><li><a href="#s3-1">Cartera y módulos</a></li><li><a href="#s3-2">Qué tiene que hacer el superadmin</a></li><li><a href="#s3-3">Qué tenés que pedirle vos</a></li></ol></li>
     <li><a href="#s4">Guía de prueba paso a paso (empresa tercerizada)</a>
@@ -266,6 +266,17 @@
 
 <h2 id="s2-3">2.3 El botón Ayuda y cerrar sesión</h2>
 <p>Al lado del título de <b>cada pantalla</b> hay un botón <span class="btn sec">Ayuda</span>. Abre un panel lateral con qué hace la pantalla, el paso a paso, qué hace cada botón, qué permiso hace falta, qué cambia según la modalidad y las dudas frecuentes. Si la pantalla tiene pestañas, muestra primero la ayuda de la pestaña en la que estás. Este manual y esa ayuda se complementan: <b>ante la duda, abrí la Ayuda de la pantalla</b>.</p>
+
+<h2 id="s2-4">2.4 El asistente de IA (botón redondo con la carita)</h2>
+<p>Si tu empresa tiene el módulo <b>«Asistente de IA»</b> y tu rol el permiso <b>«Usar el asistente»</b>, abajo a la derecha aparece un botón redondo con una carita. Abre un chat lateral donde preguntás en lenguaje común: «¿cómo cargo una novedad?», «¿por qué el presentismo da este importe?». Responde según la pantalla en la que estás y, en el detalle de una liquidación o de un recibo, puede leer ese recibo para explicártelo.</p>
+<ul>
+  <li><b>Qué hace:</b> explica pantallas, orienta paso a paso y explica cómo se armó un recibo ya liquidado. <b>Solo lee</b>: no carga, no calcula ni cambia nada, y ve únicamente lo que tu rol puede ver.</li>
+  <li><b>Qué no hace:</b> no calcula importes (los calcula siempre el sistema), no da asesoramiento legal y no recibe DNI, CUIL/CUIT ni CBU (el chat no deja enviarlos).</li>
+  <li><b>Cada respuesta</b> lleva la marca <b>«Generada por IA»</b> y el aviso de que puede equivocarse: los importes se revisan siempre en el recibo.</li>
+  <li><b>Límite diario:</b> el chat muestra cuántos mensajes te quedan hoy; al agotarlos se renueva al día siguiente.</li>
+  <li><b>Privacidad:</b> la conversación vive solo en el panel (se pierde al cerrar sesión o recargar). Del lado del sistema queda un registro de que se usó (quién, cuándo y desde qué pantalla), sin el texto.</li>
+  <li><b>Quién lo ve:</b> solo quien tiene módulo y permiso. Si no aparece el botón, no es una falla: pedile al superadmin que habilite el módulo y volvé a ingresar para que se actualicen tus permisos.</li>
+</ul>
 
 <!-- ============================ 3 ============================ -->
 <h1 id="s3"><span class="n">3</span>Por qué ves tan pocas pantallas</h1>
@@ -820,6 +831,7 @@
   <tr><td>P8</td><td>Nadie da más de lo que tiene</td><td>Crear un usuario en <span class="menu">Usuarios</span> con un rol que incluya permisos que vos no tenés.</td><td>Ese rol aparece apagado o el sistema no deja asignarlo.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P10</td><td>Catálogo «Ver y editar»</td><td>Con un miembro con catálogo «Puede verlo, cargarlo y mantenerlo» (o el perfil «Administrador de Vetria»), abrí Convenios y creá uno.</td><td>Aparecen los botones de alta y se guarda. Con «Solo ver», no. Con ninguno de los dos, solo ves lo de las empresas que atendés. En ningún nivel se abren los legajos o liquidaciones de una empresa fuera de tu cartera.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P11</td><td>Administrador de empresa y catálogo</td><td>Con un administrador de la empresa de prueba, intentá crear un convenio o un parámetro legal.</td><td>No puede: lo global no se escribe desde una cuenta de empresa, aunque tenga permisos de convenios.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P12</td><td>Asistente de IA</td><td>Con el módulo «Asistente de IA» activo y el permiso «Usar el asistente», tocá el botón de la carita, elegí una pregunta sugerida y esperá la respuesta. Después, con un rol sin el permiso (o una empresa sin el módulo), entrá de nuevo.</td><td>Con permiso: responde en unos segundos, marca «Generada por IA» y muestra cuántos mensajes quedan. Sin permiso o sin módulo: el botón no aparece.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P9</td><td>Dar de baja un grupo con empresas</td><td>(Solo superadmin) intentá dar de baja o suspender la empresa de prueba al final.</td><td>«Suspender» no borra nada; «Dar de baja» pide confirmación.</td><td class="c">☐ ☐</td></tr>
 </table>
 

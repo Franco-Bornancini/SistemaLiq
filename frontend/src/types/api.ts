@@ -71,4 +71,4 @@ export interface UsuarioSesion {
   grupos: { idgrupo: number; nmgrupo: string; idrol: number; nmrol: string; permisos: string[] }[];
 }
 
-export type CodigoModulo = "LIQUIDACION" | "IMPORTACION" | "LEGAJOS" | "PRESENTISMO" | "REPORTES" | "RRHH" | "PORTAL" | "BENEFICIOS" | "DOCUMENTOS";
+export type CodigoModulo = "LIQUIDACION" | "IMPORTACION" | "LEGAJOS" | "PRESENTISMO" | "REPORTES" | "RRHH" | "PORTAL" | "BENEFICIOS" | "DOCUMENTOS" | "ASISTENTE";
