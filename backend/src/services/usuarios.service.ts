@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { diffCampos, registrarActividad } from "./auditoria.service";
 import { resolverEmpresaYPermisos } from "./permisos.service";
+import { esMiembroDelEquipo } from "./equipo.service";
 import { emailInterno } from "../utils/emailInterno";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
@@ -53,8 +54,10 @@ async function membresia(idempresa: number, idusuario: number) {
 }
 
 // Un superadmin es de la plataforma: ningún admin de empresa lo ve ni lo toca.
-function exigirNoSuperadmin(actor: Usuario, objetivo: Usuario) {
-  if (objetivo.esSuperadmin && !actor.esSuperadmin) throw noEncontrado("Usuario");
+// Tampoco toca a un miembro del equipo de Vetria: al equipo solo lo administra el superadmin.
+async function exigirNoSuperadmin(actor: Usuario, objetivo: Usuario) {
+  if (actor.esSuperadmin) return;
+  if (objetivo.esSuperadmin || (await esMiembroDelEquipo(objetivo.idusuario))) throw noEncontrado("Usuario");
 }
 
 export async function crearUsuario(actor: Usuario, idempresa: number, input: UsuarioNuevo) {
@@ -135,7 +138,7 @@ export interface UsuarioEdicion {
 
 export async function editarUsuario(actor: Usuario, idempresa: number, idusuario: number, input: UsuarioEdicion) {
   const m = await membresia(idempresa, idusuario);
-  exigirNoSuperadmin(actor, m.usuario);
+  await exigirNoSuperadmin(actor, m.usuario);
   const rol = await rolDeEmpresa(input.idrol, idempresa);
   if (rol.idrol !== m.idrol) {
     exigirSubconjunto(await permisosDelActor(actor, idempresa), rol.rolPermisos.map((rp) => rp.permiso.clave));
@@ -176,7 +179,7 @@ export async function editarUsuario(actor: Usuario, idempresa: number, idusuario
 // empresas, así que solo se saca su membresía (y sus excepciones en esta empresa).
 export async function quitarUsuarioDeEmpresa(actor: Usuario, idempresa: number, idusuario: number) {
   const m = await membresia(idempresa, idusuario);
-  exigirNoSuperadmin(actor, m.usuario);
+  await exigirNoSuperadmin(actor, m.usuario);
   if (actor.idusuario === idusuario) throw new ServiceError("No podés quitarte a vos mismo de la empresa", 403);
 
   await prisma.$transaction(async (tx) => {
@@ -193,6 +196,7 @@ export async function quitarUsuarioDeEmpresa(actor: Usuario, idempresa: number, 
 
 // Activar o desactivar la CUENTA (global: afecta a todas sus empresas). Solo superadmin.
 export async function cambiarEstadoCuenta(actor: Usuario, idusuario: number, activo: boolean) {
+  if (!actor.esSuperadmin) throw new ServiceError("Solo un superadmin puede activar o desactivar una cuenta", 403);
   const u = await prisma.usuario.findFirst({ where: { idusuario, deletedAt: null } });
   if (!u) throw noEncontrado("Usuario");
   if (u.activo === activo) return;
@@ -215,7 +219,9 @@ export async function fijarExcepcionPermiso(
   tipo: TipoPermisoOverride | null
 ) {
   const m = await membresia(idempresa, idusuario);
-  exigirNoSuperadmin(actor, m.usuario);
+  await exigirNoSuperadmin(actor, m.usuario);
+  // Nadie (salvo el superadmin) se cambia a sí mismo los permisos: ni por la puerta de atrás.
+  if (actor.idusuario === idusuario && !actor.esSuperadmin) throw new ServiceError("No podés cambiarte tus propios permisos", 403);
   const permiso = await prisma.permiso.findFirst({ where: { clave, deletedAt: null } });
   if (!permiso) throw new ServiceError("Permiso inexistente", 400);
   if (tipo === "ALLOW") exigirSubconjunto(await permisosDelActor(actor, idempresa), [clave]);

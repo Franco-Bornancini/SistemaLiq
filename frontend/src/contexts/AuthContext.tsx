@@ -60,6 +60,7 @@ interface EmpresaListada {
   logoUrl: string | null;
   activa: boolean;
   modalidad?: Modalidad;
+  interna?: boolean;
   grupo: { nmgrupo: string } | null;
 }
 
@@ -82,6 +83,7 @@ async function empresasDe(usuario: UsuarioSesion): Promise<EmpresaAcceso[]> {
         acceso: "equipo",
         soloLectura: false,
         fueraDeCartera: false,
+        interna: e.interna ?? false,
         permisos: [],
         modulos: null,
       }
@@ -109,7 +111,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const habiaSesion = React.useRef(false);
 
   const empresas = React.useMemo(() => sesion?.empresas ?? [], [sesion]);
-  const base = empresas.find((e) => e.idempresa === elegida) ?? empresas[0] ?? null;
+  // Sin elección previa se arranca en una empresa cliente: la «de la casa» de Vetria no es el punto de partida.
+  const base = empresas.find((e) => e.idempresa === elegida) ?? empresas.find((e) => !e.interna) ?? empresas[0] ?? null;
   const empresaActivaId = base?.idempresa ?? null;
   // Se fija durante el render (y no en un efecto) para que los efectos de las
   // pantallas hijas, que corren antes, ya manden la empresa correcta.

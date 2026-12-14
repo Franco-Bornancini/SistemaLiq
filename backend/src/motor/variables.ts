@@ -13,7 +13,9 @@ export const VARIABLES_ENTRADA: Readonly<Record<string, VariableEntrada>> = {
   // estructurales (las calcula quien arma las entradas)
   anios_antiguedad: { tipo: "estructural", descripcion: "Años completos de antigüedad a la fecha de reglas" },
   meses_antiguedad: { tipo: "estructural", descripcion: "Meses completos de antigüedad a la fecha de reglas" },
-  dias_periodo: { tipo: "estructural", descripcion: "Días corridos del período liquidado" },
+  dias_periodo: { tipo: "estructural", descripcion: "Días corridos del período liquidado (28 a 31; informativo, no prorratea)" },
+  dias_vinculo: { tipo: "estructural", descripcion: "Días del vínculo dentro del período en base 30 (ingreso/egreso a mitad de mes)" },
+  dias_liquidados: { tipo: "estructural", descripcion: "Días a pagar en base 30: dias_vinculo menos ausencias injustificadas (mín. 0)" },
   horas_semanales: { tipo: "estructural", descripcion: "Horas semanales de la condición vigente del legajo" },
   // de novedades (claves de tipos_novedad.clave_regla)
   dias_trabajados: { tipo: "novedad", descripcion: "Días trabajados" },

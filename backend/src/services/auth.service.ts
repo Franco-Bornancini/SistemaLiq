@@ -6,6 +6,7 @@ import { modulosActivosDeEmpresas } from "./modulos.service";
 import { perfilDeEquipo } from "./equipo.service";
 import { normalizarDni } from "../validators/comunes";
 import { diffCampos, registrarActividad } from "./auditoria.service";
+import { esEmpresaInterna } from "./plataforma";
 import { ServiceError } from "../utils/errores";
 import { emailInterno, esEmailInterno } from "../utils/emailInterno";
 
@@ -144,6 +145,8 @@ export async function serializeUsuario(usuario: Usuario) {
       const modulosEmpresa = [...modulos.get(e.idempresa)!].filter((c) => !r?.equipo || r.equipo.modulosPermitidos.has(c));
       return {
         ...e,
+        // Empresa «de la casa» de Vetria (no es un cliente): el frontend la separa de las empresas cliente.
+        interna: esEmpresaInterna(e),
         // 'membresia': es miembro de la empresa. 'equipo': entra por su cartera (equipo de Vetria).
         acceso: r?.equipo ? ("equipo" as const) : ("membresia" as const),
         // En una empresa en autogestión el equipo solo mira.

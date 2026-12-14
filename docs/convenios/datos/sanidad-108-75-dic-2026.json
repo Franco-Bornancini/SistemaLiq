@@ -1,0 +1,20 @@
+{
+  "_estado": "BORRADOR NEUTRO, INCOMPLETO. A VALIDAR contra fuente oficial. Solo diciembre 2026, una consulta por categoría. No es el formato Excel de T7 porque faltan fórmulas y bases de los adicionales.",
+  "fuente": "ignacioonline.com.ar/calculadora-sanidad-cct-108-75/ (calculadora «en etapa de prueba» según el propio sitio; sin valor probatorio). Leído el 2026-12-14 con jornada de 48 hs.",
+  "convenio": { "cct": "108/75", "nombre": "Sanidad (FATSA)", "sindicato": "FATSA" },
+  "basico_mensual_diciembre_2026": { "PRIMERA CATEGORIA": 1474624.58, "SEGUNDA CATEGORIA": 1410003.08, "TERCERA CATEGORIA": 1371408.90, "CUARTA CATEGORIA": 1281656.17, "QUINTA CATEGORIA": 1179342.87, "PROFESIONALES BIOQUIMICOS, NUTRICIONISTAS Y KINESIOLOGOS": 1621684.03 },
+  "suma_no_remunerativa": 70000,
+  "aportes_trabajador": { "jubilacion": 0.11, "ley_19032": 0.03, "obra_social": "3% «sobre jornada completa»", "sindicato": 0.01 },
+  "adicionales_observados_en_la_web": ["Habitación", "Comida", "PC", "Electricista", "Título universitario", "Zona", "Seguro de fidelidad", "Sala maternal", "Día de la Sanidad"],
+  "adicionales_observados_importes_con_primera_categoria_y_5_anios": {
+    "antiguedad": "147462,46 = 2% por año sobre el básico",
+    "habitacion": "11793,43 = 1% del básico de la quinta categoría (a confirmar)",
+    "comida": "11793,43 (ídem habitación)",
+    "electricista": "294924,92 = 20% del básico",
+    "titulo_universitario": "221193,69 = 15% del básico",
+    "seguro_fidelidad": "279796,68 (importe fijo, remunerativo)",
+    "sala_maternal": "361878,52 (importe fijo, no remunerativo)",
+    "zona": "862040,31 (porcentaje y base no deducidos; a confirmar)"
+  },
+  "_nota": "La calculadora no muestra aportes patronales ni indica meses publicados; el selector de mes es anual (enero a diciembre) con año libre."
+}

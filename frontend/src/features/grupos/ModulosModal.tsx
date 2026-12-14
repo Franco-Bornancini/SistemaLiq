@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Aviso } from "@/components/ui/aviso";
 import { EstadoCarga } from "@/components/ui/estado-carga";
+import { INFO_MODULOS } from "@/app/modulos";
 import { mensajeDeError } from "@/lib/api";
 import { formatearFecha } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
@@ -51,7 +52,7 @@ export function ModulosModal({ idgrupo, idempresa, nombre, onCerrar, onCambio }:
         <ModalEncabezado>
           <ModalTitulo>Módulos de {nombre}</ModalTitulo>
           <ModalDescripcion>
-            {idempresa
+            Un módulo es una parte del sistema que Vetria habilita para el cliente: si no está activo, nadie de esa empresa lo ve. {idempresa
               ? "Lo que definas acá pisa al grupo: ese módulo deja de seguir lo que diga el grupo."
               : "Vale para todas las empresas del grupo que no tengan una definición propia."}
           </ModalDescripcion>
@@ -72,7 +73,12 @@ export function ModulosModal({ idgrupo, idempresa, nombre, onCerrar, onCambio }:
                         <span id={`modulo-${m.codigo}`} className="text-sm font-semibold text-text-primary">
                           {m.nmmodulo}
                         </span>
-                        {m.descripcion && <span className="text-xs text-text-secondary">{m.descripcion}</span>}
+                        <span className="text-xs text-text-secondary">{INFO_MODULOS[m.codigo]?.queSirve ?? m.descripcion}</span>
+                        {INFO_MODULOS[m.codigo] && (
+                          <span className="text-xs text-text-3">
+                            <strong className="font-semibold">Lo usa:</strong> {INFO_MODULOS[m.codigo].quienUsa} <strong className="font-semibold">Cómo:</strong> {INFO_MODULOS[m.codigo].comoSeUsa}
+                          </span>
+                        )}
                         <span className="text-xs text-text-3">
                           {[origen, aplicable?.desde && `desde ${formatearFecha(aplicable.desde)}`, aplicable?.hasta && `hasta ${formatearFecha(aplicable.hasta)}`]
                             .filter(Boolean)

@@ -35,6 +35,9 @@ novedades aprobadas  →  cerrar período  →  crear liquidación  →  calcula
 | `GET /liquidaciones/:id/legajos/:idll/recibo.pdf` | `recibos.ver` | Recibo individual |
 | `GET /liquidaciones/:id/recibos.pdf` | `recibos.exportar` | Lote en un solo PDF (hasta 300 recibos) |
 | `GET /liquidaciones/:id/resumen` | `reportes.ver` | Totales, por concepto y por centro de costo |
+| `GET /liquidaciones/:id/costo` | `reportes.ver` | **Costo laboral** de la liquidación: totales (remunerativo, no remunerativo, bruto, descuentos, neto, contribuciones, costo total), apertura por grupo y una fila por legajo. `CONSULTA_SENSIBLE`, `no-store` |
+| `GET /liquidaciones/:id/legajos/:idll/costo` | `reportes.ver` | Lo mismo para un legajo, con el detalle por concepto (lado trabajador/empleador y grupo) |
+| `GET /liquidaciones/:id/costo.xlsx` | `reportes.exportar` | Excel del costo: Resumen, Legajos y Detalle |
 | `GET /liquidaciones/:id/exportar.xlsx` | `reportes.exportar` | Excel con 3 hojas: Legajos, Conceptos y Centros de costo |
 
 ## Cómo se calcula
@@ -60,6 +63,19 @@ novedades aprobadas  →  cerrar período  →  crear liquidación  →  calcula
 3. Se recalcula **en el lugar**: cada legajo conserva su fila, así que su **recibo conserva el número**.
 4. Al cerrar de nuevo, los recibos vuelven a `GENERADO` con el mismo número; no se emiten nuevos.
 5. Queda en la auditoría (`REAPERTURA` con el motivo, sin importes).
+
+## Costo laboral
+
+Archivos: `src/liquidacion/costo.ts` (cálculo puro), `src/services/costo.service.ts`, `src/routes/costo.routes.ts`. Pide los módulos LIQUIDACION y REPORTES y respeta la empresa activa (otra empresa: 404). Solo cuenta legajos `CALCULADO`. El recibo PDF del trabajador **no cambia**: no imprime contribuciones.
+
+Fórmulas (todo sale de los totales e ítems congelados, con decimales exactos): `bruto = remunerativo + no remunerativo`; `neto` y `descuentos` tal como se guardaron; `costoTotal = bruto + contribuciones`. Cada respuesta incluye `diferencias` (suma de ítems menos total congelado, debe ser `"0"`).
+
+**Cómo se agrupa** (nada por código de concepto en el programa). Cada ítem APORTE, DESCUENTO o CONTRIBUCION va a un grupo según, en orden:
+1. la etiqueta `costo:CLAVE` escrita en las **observaciones** de la versión del concepto (ej. `costo:SIPA`);
+2. el mapa configurable `MAPA_CODIGO_A_GRUPO` (código → clave, en `costo.ts`; vacío por defecto);
+3. si no hay: `OTROS_CCT` (contribución) u `OTROS_TRABAJADOR` (aporte/descuento).
+
+Claves: `SIPA`, `SINDICAL`, `OBRA_SOCIAL`, `INSSJP`, `ART`, `FAL`, `SCVO`, `OTROS_CCT`, `OTROS_TRABAJADOR`. **Concepto nuevo:** agregar `costo:CLAVE` en sus observaciones; sin etiqueta no se pierde, aparece en "otros" y la suma sigue cerrando. Cada grupo muestra `trabajador`, `empleador` y `total`. La etiqueta se lee de la versión viva del concepto (solo agrupa, no cambia importes). Tests: `src/__tests__/costo.test.ts` (recibo de referencia: costo total 2.152.138,61).
 
 ## Recibos
 

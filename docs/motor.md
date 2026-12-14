@@ -56,7 +56,7 @@ tope(base.JUBILACION, legal.demo.tope_base_a) * legal.demo.alicuota_aporte_a
 | `basico_escala` | Alias de `escala.basico`. | idem |
 | `base.<CODIGO>` | Total acumulado de la base (JUBILACION, INSSJP, OBRA_SOCIAL, CONTRIBUCIONES, ART, SINDICAL, SAC, GANANCIAS), con los importes ya redondeados y el signo de cada concepto. | Cálculo |
 | `cantidad` | Resultado de `formula_cantidad` del mismo concepto (solo en su `formula`). | Cálculo |
-| Entradas estructurales | `anios_antiguedad`, `meses_antiguedad`, `dias_periodo`, `horas_semanales`. Si la fórmula las usa y no se informaron: `ENTRADA_FALTANTE`. | `entradas` |
+| Entradas estructurales | `anios_antiguedad`, `meses_antiguedad`, `dias_periodo`, `dias_vinculo`, `dias_liquidados`, `horas_semanales`. Si la fórmula las usa y no se informaron: `ENTRADA_FALTANTE`. | `entradas` |
 | Entradas de novedades (valen 0 si no hay novedad) | `dias_trabajados`, `horas_extra_50`, `horas_extra_100`, `ausencias_injustificadas`, `ausencias_justificadas`, `dias_licencia_enfermedad`, `dias_licencia_especial`, `dias_vacaciones`, `llegadas_tarde`, `adelantos`, `descuentos_varios`, `adicionales_importe` | `entradas` (por `tipos_novedad.clave_regla`) |
 
 Agregar una variable de entrada nueva = agregarla a `VARIABLES_ENTRADA` (`variables.ts`); una clave de `entradas` que no esté en la lista falla con `ENTRADA_DESCONOCIDA` (atrapa errores de tipeo).
@@ -115,3 +115,39 @@ Forma de un caso (la que el runner espera en `casos_referencia`):
 ```
 
 Los tests (`npx vitest run`) incluyen la liquidación demo de Transporte Norte (3 legajos, importes escritos literalmente), ciclos, variables inexistentes, redondeo, condiciones, vigencias, precedencia convenio/empresa, snapshot y hash.
+
+## 7. Mes parcial, bases con detracción y antigüedad (Comercio, T1)
+
+### 7.1 Base 30 días: `dias_vinculo` y `dias_liquidados`
+
+Regla de Comercio (CCT 130/75): el mes vale **30 días** (también febrero y los meses de 31) y el básico diario es `escala / 30`. El armado de entradas (`entradasCalendario`, `motor/entradas.ts`; lo usa `liquidacion/calculo.ts`) agrega tres variables estructurales:
+
+| Variable | Qué es |
+|----------|--------|
+| `dias_periodo` | Días **corridos** del período (28 a 31). **No cambió** y no prorratea: es informativo. |
+| `dias_vinculo` | Días del vínculo dentro del período en base 30. Mes completo = 30. Ingreso el día *d*: `30 - (d - 1)` (ingreso el 16 → 15; el 31 → 1). Egreso el día *d* (si no es el último del mes): `min(d, 30)` (egreso el 15 → 15; egreso el último día → 30). Ingreso y egreso en el mismo mes: `egreso - ingreso + 1` con esas reglas. Sin vínculo en el período: 0. Si el período no es un mes calendario completo (quincena): días corridos del tramo con tope 30. |
+| `dias_liquidados` | `max(0, dias_vinculo - ausencias_injustificadas)`. Es lo que se paga. Solo las ausencias **injustificadas** descuentan; otras (licencia sin goce, etc.) se restan en la fórmula del concepto. |
+
+`dias_trabajados` sigue siendo la novedad de siempre (no se pisa ni se usa para derivar nada), así que las fórmulas y liquidaciones existentes no cambian.
+
+Fórmula de básico recomendada (multiplicar **antes** de dividir, para no perder centavos con `/ 30`):
+
+```
+basico_escala * dias_liquidados / 30        # 30 días: 1.291.680 · 15 días: 645.840 · 29 días: 1.248.624
+```
+
+El resto de los haberes cuelga del básico ya prorrateado (`c0100 * 0.01 * anios_antiguedad`, `(c0100 + c0110) / 12`), así que se prorratean solos. Las sumas fijas no remunerativas **no** se prorratean salvo que su fórmula use `dias_liquidados / 30`.
+
+`ejecutarCasoReferencia`: con `entrada.derivarDias: true` (y `fechaIngreso`, `fechaEgreso` opcional) deriva las tres variables tomando como período el mes de `fechaReglas`. Sin el flag no agrega nada (los casos existentes no cambian).
+
+### 7.2 Bases con detracción y contribuciones
+
+`maximo(base.JUBILACION - legal.detraccion_sipa, 0) * 0.155` funciona sin cambios en el motor: `base.X` depende de todos los conceptos que integran X, así que la contribución se calcula después de los haberes y sin ciclo. El ítem muestra en `base` el valor de `base.JUBILACION` leído (no el restado). Si la detracción supera la base, da 0 y el ítem queda omitido (`IMPORTE_CERO`). Una contribución puede integrar `CONTRIBUCIONES` y otro concepto leerla después; **leer una base que el mismo concepto integra es `CICLO_DEPENDENCIAS`** (también por un par de conceptos que se leen mutuamente). La detracción se resta entera, no se prorratea por días ni jornada (a confirmar con el contador).
+
+### 7.3 Antigüedad en fronteras
+
+`anios_antiguedad` / `meses_antiguedad` = meses completos desde `fecha_antiguedad` (o ingreso) hasta la fecha de reglas, que por defecto es el **fin del período**. Consecuencias, todas testeadas:
+
+- El aniversario a mitad del período cuenta para **todo** el período (cumple el 20/12 → diciembre paga 10 años). Con una fecha de reglas anterior al aniversario, no cuenta.
+- El mes se completa el mismo día-del-mes del ingreso; si ese día no existe (ingreso el 31 o el 29/02) se completa el 1.º del mes siguiente.
+- Quien **egresa** antes del aniversario no lo suma: la antigüedad se mide a `min(fecha de reglas, egreso)` (`fechaReferenciaAntiguedad`). Antes se medía siempre a la fecha de reglas.

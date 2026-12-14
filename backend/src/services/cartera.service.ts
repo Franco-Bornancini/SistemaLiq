@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { resolverAccesoEmpresas } from "./permisos.service";
 import { modulosActivosDeEmpresas } from "./modulos.service";
 import { modulosDeMiembro, perfilDeEquipo } from "./equipo.service";
+import { esEmpresaInterna } from "./plataforma";
 import { ServiceError } from "../utils/errores";
 
 // Panel de cartera: por empresa, el estado y las señales de actividad. SOLO datos agregados (contadores y
@@ -32,11 +33,13 @@ export async function panelDeCartera(usuario: Usuario, filtros: { idgrupo?: numb
     permitidos = await modulosDeMiembro(usuario.idusuario);
   }
   const acceso = await resolverAccesoEmpresas(usuario.idusuario, usuario.esSuperadmin);
-  const empresas = acceso.size === 0 ? [] : await prisma.empresa.findMany({
+  const candidatas = acceso.size === 0 ? [] : await prisma.empresa.findMany({
     where: { idempresa: { in: [...acceso.keys()] }, deletedAt: null, ...(filtros.idgrupo ? { idgrupo: filtros.idgrupo } : {}), ...(filtros.modalidad ? { modalidad: filtros.modalidad } : {}) },
     include: { grupo: { select: { nmgrupo: true } } },
     orderBy: [{ idgrupo: "asc" }, { nmempresa: "asc" }],
   });
+  // Vetria es la plataforma, no un cliente: una empresa interna (la «de la casa») no figura en la cartera.
+  const empresas = candidatas.filter((e) => !esEmpresaInterna(e));
   const ids = empresas.map((e) => e.idempresa);
   if (ids.length === 0) return { empresas: [] as FilaCartera[], totales: totalizar([]) };
 

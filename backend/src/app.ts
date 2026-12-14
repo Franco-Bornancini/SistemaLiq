@@ -14,14 +14,19 @@ import empresasRoutes from "./routes/empresas.routes";
 import gruposRoutes from "./routes/grupos.routes";
 import modulosRoutes from "./routes/modulos.routes";
 import equipoRoutes from "./routes/equipo.routes";
+import tableroRoutes from "./routes/tablero.routes";
 import carteraRoutes from "./routes/cartera.routes";
 import empresaActivaRoutes from "./routes/empresaActiva.routes";
 import legajosRoutes from "./routes/legajos.routes";
 import presentismoRoutes from "./routes/presentismo.routes";
 import importacionesRoutes from "./routes/importaciones.routes";
 import liquidacionesRoutes from "./routes/liquidaciones.routes";
+import costoRoutes from "./routes/costo.routes";
+import simulacionesRoutes from "./routes/simulaciones.routes";
 import catalogosGeneralesRoutes from "./routes/catalogosGenerales.routes";
 import reglasRoutes, { reglasCatalogoRouter } from "./routes/reglas.routes";
+import conveniosExcelRoutes from "./routes/conveniosExcel.routes";
+import asistenteRoutes from "./asistente/asistente.routes";
 import multer from "multer";
 
 // Fábrica de la app (sin listen): index.ts la levanta y los tests la importan.
@@ -72,8 +77,11 @@ export function crearApp() {
   app.use("/modulos", modulosRoutes);
   app.use("/equipo", equipoRoutes);
   app.use("/cartera", carteraRoutes);
+  app.use("/tablero", tableroRoutes);
   // Catálogos generales (sindicatos, obras sociales, bancos, provincias, motivos de egreso, tipos de novedad): sin empresa activa.
   app.use("/catalogos-generales", catalogosGeneralesRoutes);
+  // Planilla Excel de convenios (plantilla, exportar, vista previa e importar): catálogo global, sin empresa activa.
+  app.use("/convenios-excel", conveniosExcelRoutes);
   // Escrituras del catálogo global (convenios, escalas, parámetros legales): sin empresa activa.
   app.use("/", reglasCatalogoRouter);
   // Todo lo que cuelga de la empresa activa (X-Empresa-Id). El guard corre UNA vez
@@ -85,6 +93,9 @@ export function crearApp() {
   deEmpresa.use(presentismoRoutes);
   deEmpresa.use(importacionesRoutes);
   deEmpresa.use(liquidacionesRoutes);
+  deEmpresa.use(costoRoutes);
+  deEmpresa.use(simulacionesRoutes);
+  deEmpresa.use(asistenteRoutes);
   deEmpresa.use(reglasRoutes);
   app.use("/", deEmpresa);
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Eye } from "lucide-react";
+import { Eye, Info } from "lucide-react";
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -7,16 +7,20 @@ import { EncabezadoPagina, ProveedorAccionPagina } from "@/components/ui/encabez
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { useAuth } from "@/contexts/AuthContext";
 import { PANTALLAS } from "@/app/pantallas";
+import { ambitoDe, quienUsa } from "@/app/menu";
 import { AyudaModulo } from "@/ayuda/AyudaModulo";
 import { ProveedorAyuda } from "@/ayuda/contexto";
 
 export function Layout() {
   const { pathname } = useLocation();
-  const { empresaActiva, empresaActivaId, usuario, soloLectura } = useAuth();
+  const { empresaActiva, empresaActivaId, usuario, soloLectura, esEquipo } = useAuth();
   const [navAbierto, setNavAbierto] = React.useState(false);
   const [slotAccion, setSlotAccion] = React.useState<HTMLDivElement | null>(null);
   const pantalla = PANTALLAS.find((p) => matchPath(p.ruta, pathname));
   const titulo = pantalla?.titulo ?? "Página no encontrada";
+  const ambito = pantalla ? ambitoDe(pantalla.ruta, esEquipo) : "empresa";
+  // El aviso de solo lectura habla de UNA empresa: solo corresponde en pantallas de empresa, no en las de la plataforma.
+  const avisoSoloLectura = soloLectura && ambito === "empresa";
 
   React.useEffect(() => {
     document.title = `VETRIA - ${titulo}`;
@@ -36,14 +40,28 @@ export function Layout() {
           <ProveedorAyuda>
           <ProveedorAccionPagina slot={slotAccion}>
             <EncabezadoPagina titulo={titulo} apoyo={pantalla?.descripcion} slotRef={setSlotAccion} ayuda={pantalla && <AyudaModulo clave={pantalla.ruta} />} />
-            {soloLectura && (
+            {esEquipo && pantalla && (
+              <p className="flex items-start gap-2 text-sm text-text-secondary">
+                <Info className="mt-0.5 size-4 shrink-0 text-text-3" aria-hidden="true" />
+                <span>
+                  {ambito === "empresa" && empresaActiva ? (
+                    <>
+                      Estás operando la empresa <strong className="font-semibold text-text-primary">{empresaActiva.nmempresa}</strong>. {quienUsa(ambito)}
+                    </>
+                  ) : (
+                    quienUsa(ambito)
+                  )}
+                </span>
+              </p>
+            )}
+            {avisoSoloLectura && empresaActiva && (
               <p role="status" className="flex items-start gap-2 rounded-lg bg-info-bg px-4 py-3 text-sm text-info">
                 <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <strong className="font-semibold">Modo soporte: solo lectura.</strong>{" "}
-                  {empresaActiva?.fueraDeCartera
-                    ? `${empresaActiva.nmempresa} no está en tu cartera: con tu alcance de «todas las empresas en solo lectura» podés mirarla, no modificarla. Tu entrada queda registrada.`
-                    : `${empresaActiva?.nmempresa} es de autogestión: como equipo de Vetria podés mirar, no modificar.`}
+                  <strong className="font-semibold">Solo podés mirar esta empresa.</strong>{" "}
+                  {empresaActiva.fueraDeCartera
+                    ? `${empresaActiva.nmempresa} no está en tu cartera: con tu alcance «todas las empresas en solo lectura» la podés ver, pero no modificar. Tu entrada queda registrada en su auditoría.`
+                    : `${empresaActiva.nmempresa} liquida por su cuenta (autogestión): el equipo de Vetria acompaña y mira, pero no modifica sus datos.`}
                 </span>
               </p>
             )}

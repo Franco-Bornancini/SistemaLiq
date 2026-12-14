@@ -58,14 +58,15 @@ El superadmin le define cuatro cosas desde la pantalla **Equipo**:
 3. **Qué puede dar de alta**: si puede crear y editar empresas (dentro de los grupos que atiende) y/o crear y editar grupos (el grupo que cree queda en su cartera). Suspender, dar de baja y activar módulos nunca: eso es del superadmin.
 4. **Catálogo general** (permisos `catalogo.ver` y `catalogo.editar`): tres niveles. **Sin acceso propio** (solo ve convenios, conceptos y parámetros dentro de las empresas que atiende), **Puede verlo** (los ve aunque no tenga ninguna empresa en su cartera) o **Puede verlo, cargarlo y mantenerlo** (convenios, categorías, escalas, conceptos de sistema y de convenio y parámetros legales, que comparten todas las empresas; sirve para armar una sola vez un convenio como Comercio y sus fórmulas generales). Solo existe para miembros del equipo: un administrador de empresa cliente nunca puede escribir lo global, aunque tenga permisos de convenios o conceptos. Estos permisos **no dan acceso a los datos de ninguna empresa**: legajos, novedades y liquidaciones siguen dependiendo de su cartera, sus módulos y la modalidad de la empresa (autogestión = solo lectura). Cada cambio al catálogo queda en la auditoría con quien lo hizo. Las personalizaciones de cada empresa (sobrescrituras) siguen siendo privadas de esa empresa.
 
-**Alcance de empresas.** Cada miembro tiene un selector en su ficha de Equipo, que solo cambia el superadmin:
+**Alcance de empresas.** Cada miembro tiene un selector en su ficha de Equipo, que solo cambia el superadmin. El alcance define **qué empresas ve**; lo que puede **hacer** en ellas lo definen su rol y sus módulos (y la modalidad de la empresa):
 
 - **Solo su cartera** (por defecto): ve y opera únicamente lo que se le asignó.
-- **Todas las empresas, en solo lectura**: además puede **mirar** (nunca modificar) cualquier empresa y grupo, también las que no están en su cartera, con los módulos que tenga asignados. Cada vez que entra a una empresa que no es suya queda registrado en la auditoría de esa empresa («acceso del equipo de Vetria»), así que el cliente ve quién entró. En las empresas fuera de su cartera no ve recibos (PDF), la auditoría del cliente, datos bancarios ni documentos, igual que en el modo soporte. **Cargar o modificar** (legajos, novedades, liquidaciones) sigue limitado a las empresas de su cartera que son **tercerizadas**.
+- **Todas las empresas**: además entra a cualquier empresa y grupo, también a los que no están en su cartera, con los módulos que tenga asignados. En las **tercerizadas** opera igual que en su cartera (según su rol y módulos); en las de **autogestión** solo mira. Cada entrada a una empresa que no es suya queda registrada en la auditoría de esa empresa («acceso del equipo de Vetria»), así que el cliente ve quién entró. Lo reservado al superadmin sigue siéndolo: armar el equipo, dar de baja empresas, activar módulos, y editar los datos de una empresa o grupo que no está en su cartera.
+- Un «solo lectura» explícito por miembro (elegido por el superadmin) todavía no existe: necesita un valor nuevo en la base (ver «Pendiente» más abajo).
 
-**Por qué un miembro «no ve ni carga legajos».** Los legajos, las novedades y las liquidaciones son datos de una empresa, y el equipo entra a una empresa solo por su cartera. Si el miembro no tiene ninguna empresa en su cartera (el perfil «Administrador de Vetria» le da catálogo y módulos pero no cartera), el menú de esas pantallas queda vacío y dice «Tu usuario no tiene ninguna empresa asignada». Los permisos del rol «Equipo de Vetria» sí incluyen legajos (ver, crear, editar). Para cargar legajos tiene que tener la empresa en su cartera y esa empresa ser tercerizada; para solo mirarlos alcanza con el alcance «todas en solo lectura».
+**Por qué un miembro «no ve ni carga legajos».** Los legajos, las novedades y las liquidaciones son datos de una empresa, y el equipo entra a una empresa solo por su cartera. Si el miembro no tiene ninguna empresa en su cartera (el perfil «Administrador de Vetria» le da catálogo y módulos pero no cartera), el menú de esas pantallas queda vacío y dice «Tu usuario no tiene ninguna empresa asignada». Los permisos del rol «Equipo de Vetria» sí incluyen legajos (ver, crear, editar). Para cargar legajos tiene que tener la empresa en su cartera y esa empresa ser tercerizada; para verlos y operar en cualquier empresa tercerizada alcanza con el alcance «todas las empresas» y el módulo Legajos.
 
-**Perfil «Administrador de Vetria».** Es un atajo de la pantalla Equipo (no un rol aparte): marca el catálogo en «ver, cargar y mantener», todos los módulos del grupo Sueldos (Legajos, Presentismo/Novedades, Importación, Liquidación, Reportes) y el alcance «todas las empresas, en solo lectura». Así ve prácticamente lo mismo que el superadmin (legajos, novedades, liquidaciones, reportes, usuarios y roles de las empresas, parámetros, conceptos, convenios y catálogos generales). Queda una línea por debajo del superadmin: **solo el superadmin** puede asignarlo, crear otros superadmin o tocar el equipo. Para que además **cargue** datos en una empresa, se la suma a su cartera (si es tercerizada opera; si es de autogestión, solo lectura).
+**Perfil «Administrador de Vetria».** Es un atajo de la pantalla Equipo (no un rol aparte): marca el catálogo en «ver, cargar y mantener», todos los módulos del grupo Sueldos (Legajos, Presentismo/Novedades, Importación, Liquidación, Reportes) y el alcance «todas las empresas, en solo lectura». Así ve prácticamente lo mismo que el superadmin (legajos, novedades, liquidaciones, reportes, usuarios y roles de las empresas, parámetros, conceptos, convenios y catálogos generales). Queda una línea por debajo del superadmin: **solo el superadmin** puede asignarlo, crear otros superadmin o tocar el equipo. Si además se la suma a su cartera puede editar los datos de esa empresa si tiene permiso de altas.
 
 **Ejemplo.** Lucía es del equipo. Su cartera es el grupo «Estudio Norte» (todas sus empresas) y la empresa suelta «Comercio Sur». Sus módulos son Liquidación y Reportes. En «Comercio Sur», aunque la empresa tenga Importación, Lucía no la ve porque no se la dieron. Si el superadmin crea una empresa nueva dentro de «Estudio Norte», Lucía la ve sola, sin que nadie se lo asigne.
 
@@ -182,6 +183,30 @@ Vetria acompaña con cuentas del equipo, que **solo miran** (ver 2.2).
 Las columnas del equipo valen siempre dentro de sus módulos y su cartera. El Colaborador no figura porque todavía no tiene pantallas.
 
 Los permisos del Administrador y del Equipo en tercerizada dependen además de los módulos que tenga la empresa.
+
+---
+
+## 5 bis. Qué ve y qué hace cada tipo de usuario
+
+Regla de oro: **solo el superadmin crea al equipo y le da permisos** (módulos, cartera, alcance, rol). Lo que alguien no puede ver o hacer **no aparece** (ni menú, ni pantalla, ni botón): no se muestra «bloqueado». Una dirección escrita a mano sin permiso muestra «no tenés permiso» sin datos, y el servidor la rechaza igual.
+
+| Tipo de usuario | Qué empresas ve | Qué ve del sistema | Qué hace | Qué nunca hace |
+|---|---|---|---|---|
+| **Superadmin** | Todas | Todo, incluida la pantalla Equipo | Todo; arma el equipo y sus permisos, da de baja empresas, activa módulos | — |
+| **Miembro del equipo, alcance «solo su cartera»** | Las de su cartera | Solo las pantallas de **sus módulos** (cruzados con los de cada empresa) y, si se lo dieron, el catálogo general | En tercerizadas opera y liquida según su rol; en autogestión solo mira | Crear o editar miembros del equipo, dar permisos a otros del equipo, darse permisos a sí mismo, activar módulos, dar de baja empresas, editar roles |
+| **Miembro del equipo, alcance «todas las empresas»** | Todas | Igual que arriba, en cualquier empresa | Igual que arriba, en cualquier empresa tercerizada | Lo mismo, y además editar datos de empresas o grupos fuera de su cartera |
+| **Administrador de empresa** | La suya | Todo lo de su empresa dentro de los módulos que Vetria habilitó | Cuentas, roles, conceptos y fórmulas propios, liquidar | Tocar al equipo de Vetria o a un superadmin, el catálogo general, módulos |
+| **Liquidador / Contador / Operador de novedades / Consulta** | La suya | Según el rol (ver 3.1) | Según el rol | Lo que su rol no incluye |
+
+**Cómo se arma lo que ve un miembro** (todo se aplica en el servidor y el frontend solo lo refleja):
+
+1. Módulos de la empresa **∩** módulos del miembro → qué pantallas existen para él.
+2. Permisos de su rol → recortados por la **modalidad** (autogestión = solo lectura), por **sus módulos** (sin Liquidación no hay `liquidaciones.*` ni `recibos.*`; sin Legajos no hay `legajos.*` ni `catalogos.*`; igual con Importación, Reportes, Novedades) y, si tiene la empresa solo por el alcance «todas», sin tocar lo reservado al superadmin.
+3. El menú, las rutas y los botones salen de ese resultado (`/auth/me`).
+
+La pantalla **Equipo** muestra, mientras se edita y en la ficha, un cuadro «Este miembro ve y puede hacer: … / No ve ni puede: …» con ese resultado en palabras simples.
+
+**Pendiente (necesita una migración de base):** permisos extra o denegados por miembro (hoy el permiso lo da el rol del equipo: «común», «ve el catálogo» o «con catálogo») y un modo «todas las empresas, solo lectura» explícito por miembro (valor nuevo del enum `AlcanceEquipo`).
 
 ---
 

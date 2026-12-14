@@ -26,8 +26,10 @@ import {
 import { CerrarLiquidacionModal, MotivoModal } from "./ModalesLiquidacion";
 import { LegajosLiquidadosPanel } from "./LegajosLiquidadosPanel";
 import { ComparacionPanel } from "./ComparacionPanel";
+import { CostoPanel } from "@/features/costo/CostoPanel";
+import { costoDeLiquidacion } from "@/features/costo/api";
 
-type Pestania = "legajos" | "comparacion";
+type Pestania = "legajos" | "costo" | "comparacion";
 type Modal = "cerrar" | "reabrir" | "anular" | "periodo" | "lote" | null;
 
 function Cifra({ etiqueta, valor, destacada }: { etiqueta: string; valor: string; destacada?: boolean }) {
@@ -229,10 +231,15 @@ function Contenido({ liq, recargar }: { liq: LiquidacionDetalle; recargar: () =>
         onCambiar={setPestania}
         pestanias={[
           { id: "legajos", label: "Legajos liquidados" },
+          ...(calculada ? [{ id: "costo" as const, label: "Costo laboral" }] : []),
           { id: "comparacion", label: "Comparación con el mes anterior" },
         ]}
       />
-      {pestania === "legajos" ? <LegajosLiquidadosPanel id={liq.idliquidacion} cerrada={cerrada} version={version} /> : <ComparacionPanel id={liq.idliquidacion} version={version} />}
+      {pestania === "legajos" && <LegajosLiquidadosPanel id={liq.idliquidacion} cerrada={cerrada} version={version} />}
+      {pestania === "costo" && calculada && (
+        <CostoPanel titulo="Costo laboral de la liquidación" cargar={() => costoDeLiquidacion(liq.idliquidacion)} dependencias={[liq.idliquidacion, version]} />
+      )}
+      {pestania === "comparacion" && <ComparacionPanel id={liq.idliquidacion} version={version} />}
 
       {modal === "periodo" && (
         <ConfirmarModal

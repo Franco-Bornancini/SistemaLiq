@@ -36,18 +36,19 @@ export interface AyudaPantalla extends Ayuda {
 
 // Texto que se repite en varias pantallas.
 const MODALIDAD_GENERAL =
-  "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira (modo soporte, sin modificar nada).";
+  "En «Tercerizada» liquida el equipo de VETRIA y puede cargar y modificar todo. En «Autogestión» liquida tu empresa y el equipo de VETRIA solo mira, sin modificar nada.";
 
 export const AYUDAS: Record<string, AyudaPantalla> = {
   // ───────────────────────────── General ─────────────────────────────
   "/": {
     titulo: "Inicio",
-    resumen: "Es la pantalla de entrada. Según quién seas, ves el panel de las empresas que acompañás o los accesos directos de tu empresa.",
+    resumen:
+      "Es la pantalla de entrada. VETRIA es la plataforma (el sistema); las empresas cliente son las que lo usan. Si sos del equipo de VETRIA, acá ves el panel de la plataforma con las empresas cliente que acompañás. Si sos de una empresa, ves los accesos de tu empresa.",
     paraQueSirve:
       "Para saber de un vistazo cómo está cada empresa (si es tercerizada o de autogestión, si está activa, qué módulos tiene) y entrar rápido a donde querés trabajar.",
     pasos: [
       "Si sos del equipo de VETRIA: mirá la lista de empresas de tu cartera y buscá la que necesitás.",
-      "Tocá una empresa para pasar a trabajar en ella (queda elegida arriba, al lado del logo).",
+      "Tocá una empresa para operarla: queda elegida arriba, en «Operando», y el menú muestra sus pantallas bajo «Empresa que operás».",
       "Si sos de una empresa: tocá la tarjeta de lo que querés hacer (legajos, novedades, liquidaciones…).",
     ],
     botones: [
@@ -64,7 +65,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
 
   "/empresa": {
     titulo: "Empresa activa",
-    resumen: "Los accesos de la empresa que elegiste arriba. Es como el «Inicio» de esa empresa, para quien trabaja desde la cartera de VETRIA.",
+    resumen: "Los accesos de la empresa cliente que estás operando (la que elegiste arriba). Es como el «Inicio» de esa empresa, para quien trabaja desde la plataforma de VETRIA.",
     paraQueSirve: "Para pasar de mirar la cartera a trabajar dentro de una empresa concreta sin perderte.",
     pasos: [
       "Elegí la empresa en el selector de arriba.",
@@ -72,8 +73,8 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
       "Para cambiar de empresa, usá otra vez el selector: la pantalla se recarga con los datos de la nueva.",
     ],
     quienPuede: "Equipo de VETRIA y superadmin.",
-    modalidad: "Fijate en la etiqueta de arriba: si la empresa es de autogestión vas a ver el aviso de «solo lectura».",
-    dudas: [{ pregunta: "¿Por qué no puedo modificar nada?", respuesta: "Si la empresa es de autogestión, el equipo de VETRIA entra en modo soporte: puede mirar, pero no cambiar datos." }],
+    modalidad: "Fijate en la etiqueta de arriba: si la empresa es de autogestión vas a ver el aviso de que solo podés mirar.",
+    dudas: [{ pregunta: "¿Por qué no puedo modificar nada?", respuesta: "Si la empresa es de autogestión, el equipo de VETRIA solo puede mirar, no cambiar datos." }],
   },
 
   // ───────────────────────────── Sueldos ─────────────────────────────
@@ -379,6 +380,13 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
       { pregunta: "Dice «Los datos cambiaron desde el último cálculo»", respuesta: "Se modificó algo después de calcular. Volvé a calcular antes de cerrar." },
     ],
     pestanas: {
+      costo: {
+        titulo: "Costo laboral de la liquidación",
+        resumen: "Cuánto le cuesta a la empresa esta liquidación, abierto en neto, seguridad social, costo sindical, obra social, INSSJP, ART, FAL y seguro de vida.",
+        paraQueSirve: "Para ver qué parte es del trabajador y qué parte paga el empleador, y cuál es el costo total de la nómina del mes.",
+        pasos: ["Calculá la liquidación.", "Abrí esta pestaña.", "Mirá la columna «Trabajador» (lo que cobra y lo que se le descuenta) y la de «Empleador» (contribuciones)."],
+        dudas: [{ pregunta: "No aparece la pestaña", respuesta: "Se muestra cuando la liquidación ya fue calculada." }],
+      },
       legajos: {
         titulo: "Legajos liquidados",
         resumen: "Una fila por persona con lo que cobra. Tocá una para ver cada importe, su fórmula y de dónde sale.",
@@ -395,11 +403,36 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
   "/liquidaciones/:id/legajos/:idll": {
     titulo: "Detalle de una persona liquidada",
     resumen: "Cada importe del recibo de la persona con su fórmula, los datos que usó y las bases de cálculo.",
-    paraQueSirve: "Para explicar o revisar por qué a alguien le salió un monto: se ve el cálculo paso a paso.",
+    paraQueSirve: "Para explicar o revisar por qué a alguien le salió un monto: se ve el cálculo paso a paso. Más abajo está el costo laboral de esa persona para la empresa.",
     pasos: ["Mirá la lista de conceptos y sus importes.", "Abrí un concepto para ver su fórmula y los valores usados.", "Si algo no cuadra, corregí el legajo o la novedad y volvé a calcular la liquidación."],
     quienPuede: "Permiso «Liquidaciones – ver».",
     modalidad: MODALIDAD_GENERAL,
     dudas: [{ pregunta: "Esta persona figura «Con error»", respuesta: "El mensaje dice qué falta (por ejemplo una condición o una categoría). Completalo en su legajo y recalculá." }],
+  },
+
+  "/simulador": {
+    titulo: "Simulador de costo",
+    resumen: "Calculá cuánto cobra y cuánto cuesta una persona de una categoría, sin crear su legajo.",
+    paraQueSirve: "Para presupuestar una contratación o comparar categorías: ves el recibo calculado y el costo total para la empresa.",
+    pasos: [
+      "Elegí el convenio y la categoría.",
+      "Poné los años de antigüedad, la jornada y el mes.",
+      "Tocá «Calcular costo».",
+      "Mirá el neto, el costo total y el recibo; abrí cada concepto para ver cómo se calculó.",
+    ],
+    botones: [
+      { nombre: "Antigüedad (años)", detalle: "Años cumplidos a la fecha del mes elegido." },
+      { nombre: "Jornada", detalle: "Horas semanales. La completa del convenio es la de 48 hs." },
+      { nombre: "Mes", detalle: "Se usan la escala y las reglas vigentes a fin de ese mes." },
+      { nombre: "Calcular costo", detalle: "Hace la cuenta con las mismas reglas que una liquidación real, sin guardar nada." },
+    ],
+    quienPuede: "Permiso «Liquidaciones – ver». La empresa tiene que tener el módulo de liquidación.",
+    modalidad: "Igual en las dos modalidades. Si tu empresa tiene conceptos propios o cambios sobre el convenio, se tienen en cuenta.",
+    dudas: [
+      { pregunta: "¿Se crea un legajo o una liquidación?", respuesta: "No. Es solo una cuenta; al salir de la pantalla no queda nada guardado." },
+      { pregunta: "¿Por qué no coincide con lo que paga una persona real?", respuesta: "El simulador supone una persona sin ausencias, con el mes completo y sin adicionales propios. Los datos reales de cada legajo pueden cambiar el resultado." },
+      { pregunta: "Me dice que falta la escala", respuesta: "Esa categoría no tiene escala cargada para el mes elegido. Probá con otro mes o pedí que la carguen en Convenios." },
+    ],
   },
 
   "/reportes": {
@@ -458,7 +491,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
   // ───────────────────────────── Plataforma ─────────────────────────────
   "/empresas": {
     titulo: "Empresas",
-    resumen: "El alta y la administración de las empresas clientes: datos, modalidad, estado y módulos.",
+    resumen: "El alta y la administración de las empresas cliente (las que usan el sistema): datos, modalidad, estado y módulos. VETRIA no figura acá: es la plataforma, no una empresa cliente.",
     paraQueSirve: "Para dar de alta a un cliente nuevo y definir cómo se trabaja con él.",
     pasos: ["Tocá «Nueva empresa».", "Completá razón social, CUIT y el grupo al que pertenece.", "Elegí la modalidad y los módulos.", "Guardá. Después creá a sus usuarios."],
     botones: [
@@ -472,9 +505,9 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
 
   "/grupos": {
     titulo: "Grupos y módulos",
-    resumen: "Las cuentas contratantes (un grupo puede tener varias empresas) y los módulos que se activaron para cada una.",
+    resumen: "Las cuentas contratantes (un grupo puede tener varias empresas cliente) y los módulos que se activaron para cada una. Un módulo es una parte del sistema: si no está activo, esa empresa no la ve.",
     paraQueSirve: "Ordena la cartera y define qué partes del sistema puede usar cada cliente.",
-    pasos: ["Creá el grupo con «Nuevo grupo».", "Con «Módulos» elegí qué se activa.", "Asigná las empresas al grupo desde Empresas."],
+    pasos: ["Creá el grupo con «Nuevo grupo».", "Con «Módulos» elegí qué se activa: cada módulo explica para qué sirve, quién lo usa y cómo.", "Asigná las empresas al grupo desde Empresas."],
     quienPuede: "Superadmin, o equipo de VETRIA con permiso para gestionar grupos.",
     modalidad: "Aplica igual a las dos modalidades.",
     dudas: [{ pregunta: "Activé un módulo y la empresa no lo ve", respuesta: "Pedile que cierre sesión y vuelva a entrar." }],

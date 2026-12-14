@@ -22,6 +22,8 @@ export interface EmpresaAcceso {
   modalidad: Modalidad;
   /** 'membresia': es miembro de la empresa. 'equipo': entra por la cartera del equipo de Vetria. */
   acceso: AccesoEmpresa;
+  /** Empresa «de la casa» de Vetria (p. ej. una de pruebas): no es un cliente. Se muestra aparte y no cuenta en la cartera. */
+  interna?: boolean;
   /** El equipo de Vetria solo mira (empresa en autogestión, o fuera de su cartera): no hay acciones de escritura. */
   soloLectura: boolean;
   /** La empresa no está en su cartera: la mira por el alcance «todas las empresas en solo lectura». */

@@ -4,6 +4,8 @@ import { ChevronDown, CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePestanaAyuda } from "@/ayuda/contexto";
 import { AYUDAS, type Ayuda, type ClaveAyuda } from "@/ayuda/contenidos";
+import { ambitoDe, quienUsa } from "@/app/menu";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Botón «Ayuda» + panel lateral (pantalla completa en celular). El texto sale
 // de ayuda/contenidos.ts: ahí se edita, este archivo no hace falta tocarlo.
@@ -17,10 +19,15 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
   );
 }
 
-function Contenido({ ayuda }: { ayuda: Ayuda }) {
+function Contenido({ ayuda, quien }: { ayuda: Ayuda; quien?: string }) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-base text-text-primary">{ayuda.resumen}</p>
+      {quien && (
+        <Seccion titulo="Quién la usa">
+          <p className="text-sm text-text-secondary">{quien}</p>
+        </Seccion>
+      )}
       {ayuda.paraQueSirve && (
         <Seccion titulo="Para qué sirve">
           <p className="text-sm text-text-secondary">{ayuda.paraQueSirve}</p>
@@ -87,6 +94,7 @@ function Contenido({ ayuda }: { ayuda: Ayuda }) {
 /** Panel de ayuda de una pantalla. Se puede usar controlado (abierto/onCambiar) desde cualquier lado. */
 export function AyudaPanel({ clave, abierto, onCambiar }: { clave: ClaveAyuda; abierto: boolean; onCambiar: (v: boolean) => void }) {
   const pestanaActiva = usePestanaAyuda();
+  const { esEquipo } = useAuth();
   const modulo = AYUDAS[clave];
   const dePestana = modulo?.pestanas && pestanaActiva ? modulo.pestanas[pestanaActiva] : undefined;
   const [vista, setVista] = React.useState<"pestana" | "pantalla">("pestana");
@@ -145,7 +153,7 @@ export function AyudaPanel({ clave, abierto, onCambiar }: { clave: ClaveAyuda; a
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-            <Contenido ayuda={ayuda} />
+            <Contenido ayuda={ayuda} quien={clave.startsWith("/") ? quienUsa(ambitoDe(clave, esEquipo), esEquipo) : undefined} />
           </div>
           <footer className="border-t border-surface-border px-5 py-3 text-xs text-text-secondary">¿Sigue la duda? Consultá a tu contacto de VETRIA.</footer>
         </DialogPrimitive.Content>

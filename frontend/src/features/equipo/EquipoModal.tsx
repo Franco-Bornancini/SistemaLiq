@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Selector } from "@/components/ui/selector";
 import type { AlcanceEmpresas } from "@/types/api";
 import { configurarMiembro, crearMiembro, type MiembroEquipo, type NivelCatalogo } from "./api";
+import { ResumenAcceso } from "./ResumenAcceso";
 
 // Módulos del grupo «Sueldos» del menú.
 const MODULOS_SUELDOS = ["LEGAJOS", "PRESENTISMO", "IMPORTACION", "LIQUIDACION", "REPORTES"];
@@ -99,6 +100,8 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
         </>
       )}
 
+      <ResumenAcceso modulos={codigos} idsGrupos={idsGrupos} idsEmpresas={idsEmpresas} alcance={alcance} catalogo={catalogo} gestionaEmpresas={gestionaEmpresas} gestionaGrupos={gestionaGrupos} catalogoModulos={modulos} />
+
       <Seccion titulo="Qué módulos puede ver" ayuda="Es lo que ve en cada empresa que atiende, y nunca más que lo que esa empresa tenga habilitado. En una empresa tercerizada también opera; en una de autogestión solo mira.">
         <SelectorModulos modulos={modulos} valor={codigos} onCambiar={setCodigos} />
       </Seccion>
@@ -130,18 +133,18 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
         {sinCartera && alcance === "CARTERA" && <Aviso tono="aviso">Si no marcás nada y su alcance es «solo su cartera», no va a ver ninguna empresa (ni legajos, ni novedades, ni liquidaciones).</Aviso>}
       </Seccion>
 
-      <Seccion titulo="Alcance de empresas" ayuda="Cuántas empresas puede MIRAR. Escribir (cargar legajos, novedades, liquidar) sigue limitado a las de su cartera que son tercerizadas.">
+      <Seccion titulo="Alcance de empresas" ayuda="Qué empresas ve. Lo que puede hacer en ellas lo definen su rol y sus módulos: opera en las tercerizadas y mira en las de autogestión. Dar de alta o editar empresas y grupos sigue siendo del superadmin (o de quien tenga ese permiso en su cartera).">
         <Selector
           aria-label="Alcance de empresas"
           valor={alcance}
           onCambiar={(v) => setAlcance(v as AlcanceEmpresas)}
           opciones={[
             { valor: "CARTERA", texto: "Solo su cartera" },
-            { valor: "TODAS_LECTURA", texto: "Todas las empresas, en solo lectura" },
+            { valor: "TODAS_LECTURA", texto: "Todas las empresas (actúa según su rol y módulos)" },
           ]}
         />
         {alcance === "TODAS_LECTURA" && (
-          <Aviso>Va a poder entrar a cualquier empresa y grupo, también a las que no están en su cartera, solo para mirar. Cada entrada queda registrada en la auditoría de esa empresa como acceso del equipo de Vetria. No incluye datos bancarios ni documentos.</Aviso>
+          <Aviso>Va a poder entrar a cualquier empresa y grupo, también a las que no están en su cartera, con los módulos que le diste: opera en las tercerizadas y mira en las de autogestión. Cada entrada queda registrada en la auditoría de esa empresa como acceso del equipo de Vetria.</Aviso>
         )}
       </Seccion>
 
@@ -179,7 +182,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
           >
             Aplicar perfil «Administrador de Vetria»
           </Button>
-          <p className="text-xs text-text-secondary">Marca el catálogo en «ver, cargar y mantener», todos los módulos de Sueldos y el alcance «todas las empresas en solo lectura». Para cargar datos en una empresa, tiene que estar en su cartera y ser tercerizada.</p>
+          <p className="text-xs text-text-secondary">Marca el catálogo en «ver, cargar y mantener», todos los módulos de Sueldos y el alcance «todas las empresas». Opera en las tercerizadas y mira en las de autogestión.</p>
         </div>
       </Seccion>
     </FormModal>

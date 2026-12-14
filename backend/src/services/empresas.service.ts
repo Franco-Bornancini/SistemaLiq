@@ -4,6 +4,7 @@ import { diffCampos, registrarActividad } from "./auditoria.service";
 import { resolverAccesoEmpresas } from "./permisos.service";
 import { gruposDeCartera, modulosDeMiembro, permisosDeAltaDelEquipo } from "./equipo.service";
 import { vigenteHoy } from "./modulos.service";
+import { esEmpresaInterna } from "./plataforma";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
 export interface EmpresaInput {
@@ -40,7 +41,7 @@ async function exigirAltaEnGrupo(actor: Usuario, idgrupo: number) {
 
 async function exigirEdicion(actor: Usuario, idempresa: number) {
   if (actor.esSuperadmin) return;
-  // Editar exige cartera de verdad: el alcance «todas en solo lectura» no escribe.
+  // Editar los datos de la empresa exige cartera de verdad: el alcance «todas las empresas» no alcanza (es del superadmin).
   if (!(await resolverAccesoEmpresas(actor.idusuario, false, { soloCartera: true })).has(idempresa)) throw noEncontrado("Empresa");
   const alta = await permisosDeAltaDelEquipo(actor.idusuario);
   if (!alta?.puedeGestionarEmpresas) throw new ServiceError("No tenés permiso para esta acción", 403);
@@ -51,11 +52,13 @@ async function exigirEdicion(actor: Usuario, idempresa: number) {
 export async function listarEmpresas(usuario: Usuario) {
   const acceso = await resolverAccesoEmpresas(usuario.idusuario, usuario.esSuperadmin);
   if (acceso.size === 0) return [];
-  return prisma.empresa.findMany({
+  const filas = await prisma.empresa.findMany({
     where: { idempresa: { in: [...acceso.keys()] }, deletedAt: null },
     include: { grupo: { select: { idgrupo: true, nmgrupo: true } } },
     orderBy: { nmempresa: "asc" },
   });
+  // `interna`: empresa «de la casa» de Vetria (no es un cliente). El frontend la separa de las empresas cliente.
+  return filas.map((e) => ({ ...e, interna: esEmpresaInterna(e) }));
 }
 
 // 404 (no 403) si la empresa existe pero el usuario no tiene acceso.

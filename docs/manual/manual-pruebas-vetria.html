@@ -195,6 +195,16 @@
 <h1 id="s1"><span class="n">1</span>Qué es Vetria y cómo se trabaja</h1>
 <p><b>VETRIA HR &amp; Payroll</b> es un sistema para liquidar sueldos en Argentina. Sirve a muchas empresas a la vez, cada una con sus datos separados de las demás. Se carga la gente (legajos), lo que pasó en el mes (novedades), el sistema calcula el sueldo de cada persona (liquidación) y genera los recibos en PDF.</p>
 
+<h2 id="s1-0">1.0 Plataforma y empresas cliente: qué es cada cosa</h2>
+<p><b>Vetria es la plataforma, es decir, el sistema.</b> No es una empresa cliente. Las <b>empresas cliente</b> son las que contratan Vetria y usan el sistema para liquidar. Por eso, al entrar con una cuenta del equipo de Vetria vas a ver siempre dos espacios distintos:</p>
+<table>
+  <tr><th>Espacio</th><th>Qué es</th><th>Dónde se ve</th></tr>
+  <tr><td><b>Plataforma Vetria</b></td><td>La administración del sistema: el estado de todas las empresas cliente, las altas de empresas y grupos, el equipo y el catálogo general (convenios, conceptos, parámetros legales).</td><td>Arriba a la izquierda, el botón <b>Plataforma Vetria</b>. En el menú: secciones «Plataforma Vetria» y «Catálogo general».</td></tr>
+  <tr><td><b>Empresa que operás</b></td><td>Los datos de <b>una</b> empresa cliente (legajos, novedades, liquidaciones, usuarios). Lo hacés eligiendo la empresa en el selector «Operando».</td><td>Arriba, a la derecha de «Plataforma Vetria». En el menú: «Empresa que operás» y «Administración de la empresa».</td></tr>
+</table>
+<div class="caja info"><b>Una empresa llamada «Vetria»</b><p>Si en la base hay una empresa cargada con el nombre «Vetria» (por ejemplo, para pruebas), es una <b>empresa interna</b>: no cuenta como cliente, no figura en el panel de cartera ni en las métricas, y en el selector aparece aparte, en «Internas de Vetria (pruebas, no son clientes)».</p></div>
+<p>El aviso <i>«Solo podés mirar esta empresa»</i> aparece <b>únicamente</b> cuando estás operando una empresa de autogestión (o una que no es de tu cartera). En las pantallas de la plataforma nunca aparece.</p>
+
 <h2 id="s1-1">1.1 Las dos modalidades</h2>
 <p>Cada empresa cliente trabaja de una de dos maneras. En el sistema la ves como una etiqueta junto al nombre de la empresa:</p>
 <div class="dos">
@@ -214,7 +224,7 @@
   <tr><td>Ver cuánto cobra cada persona</td><td class="si">Sí</td><td class="si">Sí</td></tr>
   <tr><td>Crear cuentas de usuarios de la empresa</td><td>Sí, solo con roles que no den más de lo que vos tenés</td><td class="no">No</td></tr>
 </table>
-<div class="caja info"><b>Cómo lo vas a notar</b><p>En una empresa de autogestión aparece arriba de cada pantalla el aviso <i>«Modo soporte: solo lectura»</i> y los botones de cargar, calcular o cerrar directamente no están.</p></div>
+<div class="caja info"><b>Cómo lo vas a notar</b><p>En una empresa de autogestión aparece arriba de cada pantalla de la empresa el aviso <i>«Solo podés mirar esta empresa»</i> y los botones de cargar, calcular o cerrar directamente no están.</p></div>
 
 <div class="caja ojo"><b>Esto nunca lo hace un miembro del equipo (en ninguna modalidad)</b>
 <p>Crear o editar roles, quitar usuarios de una empresa, suspender o dar de baja empresas, activar o desactivar módulos de una empresa que ya existe. Eso es del <b>superadmin</b> (el dueño de Vetria; hay uno o dos).</p>
@@ -259,7 +269,7 @@
 
 <!-- ============================ 3 ============================ -->
 <h1 id="s3"><span class="n">3</span>Por qué ves tan pocas pantallas</h1>
-<p>Si sos un miembro nuevo, al entrar probablemente veas solo <b>Inicio</b>, <b>Empresa activa</b> y <b>Grupos y módulos</b>. <b>Es normal y no es un error.</b> Todavía no tenés asignadas empresas ni módulos, y el sistema te muestra únicamente lo que tenés permitido.</p>
+<p>Si sos un miembro nuevo, al entrar probablemente veas solo <b>Inicio</b>, <b>Empresa que operás</b> y <b>Grupos y módulos</b>. <b>Es normal y no es un error.</b> Todavía no tenés asignadas empresas ni módulos, y el sistema te muestra únicamente lo que tenés permitido.</p>
 
 <h2 id="s3-1">3.1 Cartera y módulos</h2>
 <p>El equipo de Vetria <b>no ve todas las empresas</b>. El superadmin le define a cada miembro tres cosas:</p>
@@ -284,7 +294,7 @@
 <table>
   <tr><th>Pantalla (menú)</th><th>Para verla hace falta</th></tr>
   <tr><td><b>Inicio</b></td><td>Nada. Para el equipo es el <b>panel de cartera</b>: una tarjeta por empresa con modalidad, módulos y totales, y el botón «Entrar a la empresa».</td></tr>
-  <tr><td><b>Empresa activa</b></td><td>Ser del equipo. Son los accesos de la empresa elegida arriba.</td></tr>
+  <tr><td><b>Empresa que operás</b></td><td>Ser del equipo. Son los accesos de la empresa cliente elegida arriba, en «Operando».</td></tr>
   <tr><td><b>Grupos y módulos</b></td><td>Tener habilitado «dar de alta grupos» (o ser superadmin). El botón de módulos del grupo es solo del superadmin.</td></tr>
   <tr><td><b>Empresas</b></td><td>Tener habilitado «dar de alta empresas» (solo dentro de grupos de tu cartera) o ser superadmin.</td></tr>
   <tr><td><b>Legajos</b></td><td>Permiso de ver legajos. La pestaña «Familiares» necesita además el módulo <b>Legajos completos</b>.</td></tr>
@@ -295,6 +305,19 @@
   <tr><td><b>Reportes</b></td><td>Módulos <b>Liquidación</b> y <b>Reportes</b>.</td></tr>
   <tr><td><b>Usuarios · Roles y permisos · Auditoría</b></td><td>Los permisos respectivos. En autogestión el equipo no ve la auditoría.</td></tr>
   <tr><td><b>Equipo de Vetria</b></td><td>Solo superadmin.</td></tr>
+</table>
+
+<h3>Qué es cada módulo, quién lo usa y cómo</h3>
+<p>Un <b>módulo</b> es una parte del sistema que Vetria habilita para cada empresa cliente. Si la empresa no lo tiene, nadie de esa empresa lo ve. Esta misma explicación está en <span class="menu">Grupos y módulos</span>, debajo de cada módulo.</p>
+<table>
+  <tr><th>Módulo</th><th>Para qué sirve</th><th>Quién lo usa</th><th>Cómo se usa</th></tr>
+  <tr><td><b>Liquidación</b></td><td>Calcula los sueldos del período y genera los recibos.</td><td>Quien liquida: el equipo de Vetria (tercerizada) o la empresa (autogestión).</td><td><span class="menu">Liquidaciones</span>: crear la preliquidación, revisar, cerrar y bajar recibos.</td></tr>
+  <tr><td><b>Importación de novedades</b></td><td>Carga las novedades del mes desde Excel o CSV.</td><td>Quien carga novedades.</td><td><span class="menu">Importación</span>: subir el archivo, revisar lo que se entendió y confirmar.</td></tr>
+  <tr><td><b>Legajos completos</b></td><td>Ficha de la persona con familiares, documentos e historial.</td><td>RRHH de la empresa.</td><td><span class="menu">Legajos</span>: abrir una persona y completar sus pestañas.</td></tr>
+  <tr><td><b>Presentismo</b></td><td>Carga y aprobación de las novedades del mes, una por una.</td><td>Quien carga y quien aprueba.</td><td><span class="menu">Novedades</span>: cargar, aprobar y cerrar el período.</td></tr>
+  <tr><td><b>Reportes</b></td><td>Resúmenes de nómina y exportaciones.</td><td>Administración y RRHH.</td><td><span class="menu">Reportes</span>: elegir el período y mirar o bajar el resumen.</td></tr>
+  <tr><td><b>Asistente de IA</b></td><td>Explica pantallas y liquidaciones. Explica, no calcula.</td><td>Cualquier persona con el módulo.</td><td>Botón del asistente: preguntar en lenguaje común.</td></tr>
+  <tr><td><b>Portal, Beneficios, Documentos, RRHH extendido</b></td><td>Reservados para más adelante.</td><td>—</td><td>Todavía sin pantallas.</td></tr>
 </table>
 
 <h2 id="s3-2">3.2 Qué tiene que hacer el superadmin</h2>
@@ -788,7 +811,7 @@
 <table>
   <tr><th>Nº</th><th>Qué probar</th><th>Cómo</th><th>Resultado esperado</th><th class="c">OK / FALLA</th></tr>
   <tr><td>P1</td><td>Módulo faltante</td><td>Pedile al superadmin que te saque un módulo (ej. Reportes) y volvé a entrar.</td><td>La pantalla desaparece del menú. Al devolverlo, vuelve.</td><td class="c">☐ ☐</td></tr>
-  <tr><td>P2</td><td>Autogestión = solo lectura</td><td>Elegí «Prueba Autogestión» como empresa activa.</td><td>Aviso «Modo soporte: solo lectura»; sin botones de cargar/calcular/cerrar; no ves recibos ni auditoría ni CBU. <b>Sí ves</b> legajos, liquidaciones, reportes y sueldos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P2</td><td>Autogestión = solo lectura</td><td>Elegí «Prueba Autogestión» como empresa activa.</td><td>Aviso «Solo podés mirar esta empresa»; sin botones de cargar/calcular/cerrar; no ves recibos ni auditoría ni CBU. <b>Sí ves</b> legajos, liquidaciones, reportes y sueldos.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P3</td><td>Fuera de cartera</td><td>Fijate que una empresa que no está en tu cartera no aparece en Inicio ni en «Empresa activa».</td><td>No la ves. Si llegás con un enlace directo, el sistema niega el acceso.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P4</td><td>Sin permiso de alta</td><td>Con un miembro sin «dar de alta empresas».</td><td>No aparece «Empresas» en el menú.</td><td class="c">☐ ☐</td></tr>
   <tr><td>P5</td><td>Convenios, parámetros y conceptos globales</td><td>Con un miembro cuyo catálogo es «Solo ver» (o «Sin acceso propio»), abrí Convenios, Parámetros y Conceptos.</td><td>Se ven (con «Solo ver», incluso sin empresas en la cartera), sin botones de alta, edición ni baja de lo global.</td><td class="c">☐ ☐</td></tr>
@@ -835,7 +858,7 @@
 <div class="caja tip"><b>Tip · errores que no son errores</b>
 <ul>
 <li>Falta una pantalla o un botón → casi siempre es un <b>módulo o permiso</b> (sección 3). Pedíselo al superadmin antes de reportar.</li>
-<li>No podés editar nada en una empresa → mirá si es de <b>autogestión</b> («Modo soporte: solo lectura»).</li>
+<li>No podés editar nada en una empresa → mirá si es de <b>autogestión</b> («Solo podés mirar esta empresa»).</li>
 <li>«Tu sesión expiró» → volvé a ingresar.</li>
 <li>Una acción «no hace nada» y el botón está gris → pasá el mouse: suele decir qué falta («Primero cerrá el período»).</li>
 </ul></div>
@@ -847,6 +870,9 @@
 <table class="glos">
   <tr><td>Alcance (de un concepto)</td><td>Quién lo usa: <b>Sistema</b> (compartido; no se liquida hasta aplicarlo a un convenio), <b>Convenio</b> (los legajos de ese convenio) o <b>Empresa</b> (solo esa empresa).</td></tr>
   <tr><td>Aporte / Contribución</td><td>Aporte: lo que se descuenta a la persona (ej. jubilación). Contribución: lo que paga el empleador; no se imprime en el recibo.</td></tr>
+  <tr><td>Plataforma (Vetria)</td><td>El sistema en sí: lo que usa el equipo de Vetria para administrar las empresas cliente, el equipo y el catálogo. <b>No es una empresa cliente.</b></td></tr>
+  <tr><td>Empresa cliente</td><td>Una empresa que contrata Vetria y usa el sistema. Puede ser tercerizada o de autogestión.</td></tr>
+  <tr><td>Módulo</td><td>Una parte del sistema que Vetria habilita para cada empresa (Liquidación, Importación, Reportes…). Sin el módulo, la empresa no lo ve.</td></tr>
   <tr><td>Autogestión</td><td>La empresa liquida con su propia gente; Vetria solo mira y acompaña.</td></tr>
   <tr><td>Base</td><td>Un «acumulador» de importes (por ejemplo Jubilación). Los conceptos suman a una base y otras fórmulas la leen como <code>base.JUBILACION</code>.</td></tr>
   <tr><td>Cartera</td><td>Las empresas y grupos que el superadmin le asigna a cada miembro del equipo.</td></tr>
@@ -887,7 +913,7 @@
   <dt>Me olvidé la contraseña.</dt>
   <dd>Si tu cuenta tiene email, usá la recuperación del ingreso (si está disponible) o pedí un restablecimiento. Si entrás solo con DNI, no hay recuperación por correo: tiene que restablecerla un administrador.</dd>
   <dt>No puedo editar ni cargar nada en una empresa.</dt>
-  <dd>Mirá si es de autogestión («Modo soporte: solo lectura»). Ahí el equipo solo mira.</dd>
+  <dd>Mirá si es de autogestión («Solo podés mirar esta empresa»). Ahí el equipo solo mira.</dd>
   <dt>¿Por qué no puedo crear un convenio, un parámetro o un concepto?</dt>
   <dd>Son datos globales que comparten todas las empresas; los carga el superadmin o un miembro con catálogo «Ver y editar». Si tenés «Solo ver» o «Sin acceso propio», los ves pero no los cambiás: pedile al superadmin el nivel «Ver y editar».</dd>
   <dt>La liquidación me muestra a una persona «Con error».</dt>

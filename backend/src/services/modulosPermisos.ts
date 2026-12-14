@@ -44,3 +44,14 @@ const NO_EN_SOPORTE = new Set(["recibos.ver", "auditoria.ver"]);
 export function recortarParaSoporte(claves: Iterable<string>): Set<string> {
   return new Set([...claves].filter((c) => (c.endsWith(".ver") || c === "legajos.ver_remuneracion") && !NO_EN_SOPORTE.has(c)));
 }
+
+// Equipo de Vetria: además de lo anterior, los legajos y los catálogos propios de la empresa (`legajos.*`,
+// `catalogos.*`) son del módulo LEGAJOS que el superadmin le da al miembro. Un administrador de la empresa no
+// pasa por acá (para él los legajos básicos no dependen de un módulo): solo lo que un MIEMBRO puede ver.
+const PREFIJOS_DEL_MODULO_LEGAJOS = ["legajos.", "catalogos."];
+
+export function recortarParaMiembroEquipo(claves: Iterable<string>, modulosDelMiembro: ReadonlySet<string>): Set<string> {
+  const base = recortarPorModulos(claves, modulosDelMiembro);
+  if (modulosDelMiembro.has("LEGAJOS")) return base;
+  return new Set([...base].filter((c) => !PREFIJOS_DEL_MODULO_LEGAJOS.some((p) => c.startsWith(p))));
+}

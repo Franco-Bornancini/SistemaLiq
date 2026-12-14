@@ -2,12 +2,16 @@
 // casos ya cargados y compara contra lo que calcula el motor.
 import { calcularLegajo } from "./calculo";
 import { aDecimal, aTexto, Decimal } from "./decimal";
-import { agregarNovedades, aniosCompletos, mesesCompletos } from "./entradas";
+import { agregarNovedades, aniosCompletos, entradasCalendario, fechaReferenciaAntiguedad, mesesCompletos } from "./entradas";
 import type { ReglasCalculo, ResultadoLegajo } from "./tipos";
 
 export interface EntradaCaso {
   /** Para derivar anios_antiguedad y meses_antiguedad a la fecha de reglas. */
   fechaIngreso?: string;
+  /** Egreso (opcional): corta la antigüedad y los días liquidados del mes. */
+  fechaEgreso?: string;
+  /** true: deriva dias_periodo, dias_vinculo y dias_liquidados (base 30) tomando como período el mes de la fecha de reglas. */
+  derivarDias?: boolean;
   /** Se suman por claveRegla (ver tipos_novedad.clave_regla). */
   novedades?: { claveRegla: string; valor: string }[];
   /** Variables de entrada ya calculadas (pisan a las derivadas). */
@@ -36,10 +40,19 @@ export function entradasDeCaso(caso: CasoReferenciaDatos): Record<string, string
   const e = caso.entrada;
   const derivadas: Record<string, string> = {};
   if (e.fechaIngreso) {
-    derivadas.anios_antiguedad = String(aniosCompletos(e.fechaIngreso, caso.fechaReglas));
-    derivadas.meses_antiguedad = String(mesesCompletos(e.fechaIngreso, caso.fechaReglas));
+    const ref = fechaReferenciaAntiguedad(caso.fechaReglas, e.fechaEgreso ?? null);
+    derivadas.anios_antiguedad = String(aniosCompletos(e.fechaIngreso, ref));
+    derivadas.meses_antiguedad = String(mesesCompletos(e.fechaIngreso, ref));
   }
-  return { ...derivadas, ...agregarNovedades(e.novedades ?? []), ...(e.entradas ?? {}) };
+  const novedades = agregarNovedades(e.novedades ?? []);
+  if (e.fechaIngreso && e.derivarDias) {
+    // El período del caso es el mes calendario de la fecha de reglas.
+    const [anio, mes] = caso.fechaReglas.split("-").map(Number);
+    const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+    const p = (d: number) => `${caso.fechaReglas.slice(0, 8)}${String(d).padStart(2, "0")}`;
+    Object.assign(derivadas, entradasCalendario({ fechaDesde: p(1), fechaHasta: p(ultimo) }, e.fechaIngreso, e.fechaEgreso ?? null, novedades.ausencias_injustificadas ?? "0"));
+  }
+  return { ...derivadas, ...novedades, ...(e.entradas ?? {}) };
 }
 
 export function ejecutarCasoReferencia(caso: CasoReferenciaDatos): ResultadoCaso {

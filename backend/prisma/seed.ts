@@ -29,6 +29,8 @@ const MODULOS: Array<[number, string, string, string]> = [
   [7, "PORTAL", "Portal del colaborador", "Recibo e información propia de cada colaborador (reservado)"],
   [8, "BENEFICIOS", "Beneficios", "Beneficios para los colaboradores (reservado)"],
   [9, "DOCUMENTOS", "Documentos", "Documentos de la empresa y del colaborador (reservado)"],
+  // Asistente de IA (F0: solo lectura y ayuda). Se enciende por empresa o por grupo como cualquier módulo.
+  [10, "ASISTENTE", "Asistente de IA", "Asistente que explica pantallas y liquidaciones; el motor calcula, la IA explica"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -117,6 +119,8 @@ const PERMISOS: Array<[number, string, string, string]> = [
   [77, "catalogo.editar", "Editar el catálogo general (convenios, conceptos y parámetros legales)", "Plataforma"],
   // Ver ese mismo catálogo sin depender de tener una empresa en la cartera (editar incluye ver).
   [78, "catalogo.ver", "Ver el catálogo general (convenios, conceptos y parámetros legales)", "Plataforma"],
+  // Usar el asistente de IA. Además hace falta el módulo ASISTENTE activo en la empresa.
+  [79, "asistente.usar", "Usar el asistente de IA", "Asistente"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -140,6 +144,7 @@ const LIQUIDADOR = [
   "liquidaciones.ver", "liquidaciones.calcular", "liquidaciones.cerrar", "liquidaciones.exportar",
   "recibos.ver", "recibos.generar", "recibos.exportar",
   "reportes.ver", "reportes.exportar",
+  "asistente.usar",
 ];
 
 const PERMISOS_EQUIPO = [

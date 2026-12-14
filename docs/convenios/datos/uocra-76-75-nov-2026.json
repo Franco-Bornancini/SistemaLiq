@@ -1,0 +1,16 @@
+{
+  "_estado": "BORRADOR NEUTRO, INCOMPLETO. A VALIDAR contra fuente oficial. No es el formato Excel de T7: el motor actual no puede expresar valor hora x horas, zonas y quincenas (ver docs/convenios-catalogo-fuentes.md).",
+  "fuente": "ignacioonline.com.ar/calculadora-de-sueldos-uocra/ (sitio de terceros, informativo, sin valor probatorio). Leído en pantalla el 2026-12-14; la web usa el período noviembre 2026 para diciembre 2026.",
+  "convenio": { "cct": "76/75", "nombre": "UOCRA - Industria de la Construcción", "sindicato": "UOCRA", "liquidacion": "quincenal (176 hs mensuales; el sereno es mensual)", "periodo_escala": "2026-11" },
+  "categorias": ["Oficial Especializado", "Oficial", "Medio Oficial", "Ayudante", "Sereno"],
+  "zonas": ["A", "B", "C", "C-Austral"],
+  "valor_hora_zona_A": { "Oficial Especializado": 7828, "Oficial": 6697, "Medio Oficial": 6188, "Ayudante": 5696, "Sereno_mensual": 1034783 },
+  "adicional_zona_B_por_hora": { "Oficial Especializado": 861, "Oficial": 741, "Medio Oficial": 671, "Ayudante": 655, "Sereno_mensual": 118011 },
+  "adicional_zona_C_por_hora": { "Oficial Especializado": 4190, "Oficial": 4571, "Medio Oficial": 4685, "Ayudante": 4861, "Sereno_mensual": 695150 },
+  "zona_C_austral": "igual al valor de la zona A de cada categoría (según la web)",
+  "suma_no_remunerativa": "se paga mitad en cada quincena (0,5 y 0,5). El importe de la suma no se relevó.",
+  "adicionales_porcentaje": { "asistencia_perfecta": 0.20, "colocacion": 0.20, "excavacion": 0.10, "colada": 0.15, "_base": "sobre el básico (y zona)" },
+  "aportes_trabajador": { "jubilacion": 0.11, "ley_19032": 0.03, "obra_social": 0.03, "sindicato_afiliado": 0.025, "aporte_solidario_no_afiliado": "2% desde 04/2026 (1,5% de 06/2025 a 03/2026)", "seguro_de_vida_uocra": "2% del básico del sereno, una vez por mes (art. 108)" },
+  "contribuciones_empleador_propias": { "fondo_cese_laboral": "12% el primer año, 8% desde el segundo (Ley 22.250) sobre remunerativo", "ieric": "1% del fondo de cese", "fodego": "1% del fondo de cese", "fics": "2% del fondo de cese", "ley_26494": "5% sobre remunerativo", "contribucion_empresarial_uocra": "$4.500 fijos (06/2025 a 03/2026); $6.000 (04 a 05/2026); 2% del remunerativo desde 06/2026 (pendiente de homologación)", "sin_FAL": "la construcción no paga FAL (tiene fondo de cese)" },
+  "meses_publicados_en_la_web": "diciembre 2022 a noviembre 2026 (48 períodos)"
+}

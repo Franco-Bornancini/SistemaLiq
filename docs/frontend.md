@@ -231,3 +231,8 @@ Dentro de la pantalla agregá `pestanas: { <id>: { ...mismos campos } }`. El `<i
 ### Ayuda fuera de una pantalla del registro
 
 `AyudaPanel` también se puede usar directo (`<AyudaPanel clave="mi-cuenta" abierto={...} onCambiar={...} />`). Así se usa «Mi cuenta», desde el menú de la cuenta en la barra de arriba. El componente está en `src/ayuda/AyudaModulo.tsx`.
+
+
+## Plataforma vs. empresa (menú y contexto)
+
+Cada pantalla pertenece a un ámbito (`plataforma`, `catalogo` o `empresa`) definido en `src/app/menu.ts`: de ahí salen las secciones del menú del equipo, la barra «Plataforma Vetria › Operando», la línea «Quién la usa» y el aviso de solo lectura. Al agregar una pantalla de administración de la plataforma, sumá su ruta al conjunto `PLATAFORMA` (o `CATALOGO`) de ese archivo. Los textos de cada módulo viven en `src/app/modulos.ts`. Ver `docs/plataforma-vs-clientes.md`.

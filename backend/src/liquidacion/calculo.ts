@@ -7,6 +7,8 @@ import {
   aniosCompletos,
   armarSnapshot,
   calcularLegajo,
+  entradasCalendario,
+  fechaReferenciaAntiguedad,
   hashReglas,
   mesesCompletos,
   resolverReglas,
@@ -113,7 +115,7 @@ export async function calcularLiquidacion(p: ParametrosCalculo): Promise<Liquida
   const filas: FilaCalculada[] = [];
   const reglasOk: ReglasCalculo[] = [];
   const cache = new Map<string, ReglasCalculo>();
-  const diasPeriodo = Math.round((periodo.fechaHasta.getTime() - periodo.fechaDesde.getTime()) / 86400000) + 1;
+  const rangoPeriodo = { fechaDesde: dia(periodo.fechaDesde), fechaHasta: dia(periodo.fechaHasta) };
 
   for (const l of legajos) {
     const cond = condicionDe(l);
@@ -180,16 +182,20 @@ export async function calcularLiquidacion(p: ParametrosCalculo): Promise<Liquida
         continue;
       }
 
+      const novs = agregarNovedades(
+        (novedadesPorLegajo.get(String(l.idlegajo)) ?? [])
+          .filter((n) => n.tipoNovedad.claveRegla)
+          .map((n) => ({ claveRegla: n.tipoNovedad.claveRegla!, valor: num((n.cantidad ?? n.importe)!) }))
+      );
+      // Antigüedad medida a la fecha de reglas o, si egresó antes, al egreso.
+      const refAntig = fechaReferenciaAntiguedad(fechaReglas, l.fechaEgreso ? dia(l.fechaEgreso) : null);
       const entradas: Record<string, string> = {
-        anios_antiguedad: String(aniosCompletos(dia(l.fechaAntiguedad ?? l.fechaIngreso), fechaReglas)),
-        meses_antiguedad: String(mesesCompletos(dia(l.fechaAntiguedad ?? l.fechaIngreso), fechaReglas)),
-        dias_periodo: String(diasPeriodo),
+        anios_antiguedad: String(aniosCompletos(dia(l.fechaAntiguedad ?? l.fechaIngreso), refAntig)),
+        meses_antiguedad: String(mesesCompletos(dia(l.fechaAntiguedad ?? l.fechaIngreso), refAntig)),
+        // dias_periodo (corridos), dias_vinculo y dias_liquidados (base 30, por ingreso/egreso y ausencias injustificadas).
+        ...entradasCalendario(rangoPeriodo, dia(l.fechaIngreso), l.fechaEgreso ? dia(l.fechaEgreso) : null, novs.ausencias_injustificadas ?? "0"),
         ...(cond.horasSemanales ? { horas_semanales: num(cond.horasSemanales) } : {}),
-        ...agregarNovedades(
-          (novedadesPorLegajo.get(String(l.idlegajo)) ?? [])
-            .filter((n) => n.tipoNovedad.claveRegla)
-            .map((n) => ({ claveRegla: n.tipoNovedad.claveRegla!, valor: num((n.cantidad ?? n.importe)!) }))
-        ),
+        ...novs,
       };
       const resultado = calcularLegajo(entradas, reglas);
       reglasOk.push(reglas);
@@ -208,7 +214,7 @@ export async function calcularLiquidacion(p: ParametrosCalculo): Promise<Liquida
 // Carga de reglas
 // ---------------------------------------------------------------------------
 
-async function cargarDatosReglas(idempresa: number, idsConvenio: number[], idsCategoria: number[]): Promise<DatosReglas> {
+export async function cargarDatosReglas(idempresa: number, idsConvenio: number[], idsCategoria: number[]): Promise<DatosReglas> {
   const [conceptos, convenioConceptos, empresaConceptos, legales, escalas] = await Promise.all([
     prisma.concepto.findMany({
       where: { deletedAt: null, activo: true, OR: [{ alcance: "SISTEMA" }, { alcance: "CONVENIO", idconvenio: { in: idsConvenio } }, { alcance: "EMPRESA", idempresa }] },

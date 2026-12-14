@@ -8,11 +8,12 @@ import { pathToFileURL } from "node:url";
 // El import() va dentro de new Function para que NINGÚN compilador (tsc, el de @vercel/node, esbuild) lo
 // convierta en require(): se importa la variante ESM de pdfkit por su ruta de archivo. La ruta sale de
 // require.resolve("pdfkit") (que además le enseña a Vercel qué archivos incluir en la función); donde no hay
-// require (los tests de vitest) se usa un import() común.
+// require, o corre vitest (su contexto vm no admite el import() de new Function, aunque exista require),
+// se usa un import() común.
 const importarPorUrl = new Function("url", "return import(url)") as (url: string) => Promise<{ default: typeof PDFDocumentTipo }>;
 
 async function cargarPdfkit(): Promise<typeof PDFDocumentTipo> {
-  if (typeof require === "function") {
+  if (typeof require === "function" && !process.env.VITEST) {
     const esm = join(dirname(require.resolve("pdfkit")), "pdfkit.node.mjs");
     return (await importarPorUrl(pathToFileURL(esm).href)).default;
   }

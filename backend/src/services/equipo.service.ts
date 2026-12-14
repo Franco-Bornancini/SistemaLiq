@@ -2,7 +2,7 @@ import type { AlcanceEquipo, ModalidadEmpresa, Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { diffCampos, registrarActividad } from "./auditoria.service";
-import { recortarParaSoporte, recortarPorModulos } from "./modulosPermisos";
+import { recortarParaMiembroEquipo, recortarParaSoporte } from "./modulosPermisos";
 import { emailInterno } from "../utils/emailInterno";
 import { noEncontrado, ServiceError } from "../utils/errores";
 
@@ -43,9 +43,9 @@ export interface AccesoEquipo {
   permisos: Set<string>;
   // Módulos que el superadmin le dio al miembro (se cruzan con los de la empresa al usarlos).
   modulosPermitidos: Set<string>;
-  // true si en esta empresa solo puede mirar: autogestión, o una empresa fuera de su cartera (alcance TODAS_LECTURA).
+  // true si en esta empresa solo puede mirar: autogestión (esté o no en su cartera).
   soloLectura: boolean;
-  // true si la empresa NO está en su cartera y entra por el alcance "todas en solo lectura".
+  // true si la empresa NO está en su cartera y entra por el alcance "todas las empresas".
   fueraDeCartera: boolean;
 }
 
@@ -87,14 +87,15 @@ export async function resolverAccesoEquipo(idusuario: number, idempresas: number
   for (const f of filas) {
     const modulosPermitidos = new Set(f.modulos);
     const fueraDeCartera = !f.en_cartera;
-    // Fuera de su cartera nunca escribe; en su cartera, solo si la empresa es tercerizada.
-    const soloLectura = f.modalidad === "AUTOGESTION" || fueraDeCartera;
+    // El alcance define QUÉ EMPRESAS ve; lo que puede hacer lo definen su rol y sus módulos. Solo mira donde la
+    // modalidad lo manda (autogestión: la liquida el cliente), en su cartera o fuera de ella.
+    const soloLectura = f.modalidad === "AUTOGESTION";
     const base = soloLectura ? recortarParaSoporte(f.permisos) : new Set(f.permisos);
     acceso.set(f.idempresa, {
       idrol: f.idrol,
       activa: f.activa,
       modalidad: f.modalidad,
-      permisos: recortarPorModulos(base, modulosPermitidos),
+      permisos: recortarParaMiembroEquipo(base, modulosPermitidos),
       modulosPermitidos,
       soloLectura,
       fueraDeCartera,
@@ -112,7 +113,7 @@ export interface PerfilEquipo {
   puedeEditarCatalogo: boolean;
   puedeVerCatalogo: boolean;
   catalogo: NivelCatalogo;
-  // CARTERA: solo las empresas de su cartera. TODAS_LECTURA: además mira (sin escribir) todas las demás.
+  // CARTERA: solo las empresas de su cartera. TODAS_LECTURA (hoy «todas las empresas»): ve todas las demás y actúa según su rol y módulos.
   alcanceEmpresas: AlcanceEquipo;
   modulos: string[];
   cartera: {
@@ -163,7 +164,7 @@ export async function gruposDeCartera(idusuario: number): Promise<Set<number>> {
 
 // Todos los grupos que toca su cartera (por fila de grupo o porque tiene una empresa suelta de ese grupo).
 export async function gruposVisiblesDeCartera(idusuario: number): Promise<number[]> {
-  // Con alcance "todas en solo lectura" ve todos los grupos (solo para mirar: escribir sigue exigiendo cartera).
+  // Con alcance «todas las empresas» ve todos los grupos (dar de alta o editar empresas y grupos sigue exigiendo cartera).
   const miembro = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, select: { alcanceEmpresas: true } });
   if (miembro?.alcanceEmpresas === "TODAS_LECTURA") {
     return (await prisma.empresaGrupo.findMany({ where: { deletedAt: null }, select: { idgrupo: true } })).map((g) => g.idgrupo);
@@ -232,6 +233,17 @@ export interface MiembroNuevo extends ConfigMiembro {
   password: string;
 }
 
+// Defensa en profundidad: las rutas de /equipo ya exigen superadmin, pero el equipo SOLO lo administra el superadmin
+// aunque alguien llame a estas funciones desde otro lado (un miembro con usuarios.crear no crea ni toca a otro miembro).
+function exigirSuperadmin(actor: Pick<Usuario, "esSuperadmin">) {
+  if (!actor.esSuperadmin) throw new ServiceError("Solo un superadmin puede administrar el equipo de Vetria", 403);
+}
+
+// ¿Es un miembro vigente del equipo? Un administrador de empresa no puede tocar a quien es del equipo.
+export async function esMiembroDelEquipo(idusuario: number): Promise<boolean> {
+  return !!(await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, select: { idusuario: true } }));
+}
+
 function traerMiembros(idusuario?: number) {
   return prisma.equipoMiembro.findMany({
     where: { deletedAt: null, usuario: { deletedAt: null }, ...(idusuario ? { idusuario } : {}) },
@@ -268,6 +280,7 @@ export async function obtenerMiembro(idusuario: number) {
 
 // Datos básicos de la persona (el DNI y el email son su acceso: no se cambian desde acá).
 export async function editarDatosMiembro(actor: Usuario, idusuario: number, input: { nombreCompleto: string; telefono?: string | null }) {
+  exigirSuperadmin(actor);
   const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { usuario: true } });
   if (!m) throw noEncontrado("Miembro del equipo");
   const nuevo = { nombreCompleto: input.nombreCompleto, telefono: input.telefono || null };
@@ -359,6 +372,7 @@ async function aplicarConfig(
 // Alta de la cuenta (Auth + usuario) como miembro del equipo. Si el email ya existe como usuario común
 // no se toca su cuenta: solo se lo suma al equipo.
 export async function crearMiembro(actor: Usuario, input: MiembroNuevo) {
+  exigirSuperadmin(actor);
   const v = await validarConfig(input);
   if (!input.email && !input.dni) throw new ServiceError("Cargá el DNI o el email", 400);
   const email = input.email ? input.email.toLowerCase() : emailInterno(input.dni!);
@@ -389,6 +403,7 @@ export async function crearMiembro(actor: Usuario, input: MiembroNuevo) {
 }
 
 export async function configurarMiembro(actor: Usuario, idusuario: number, config: ConfigMiembro) {
+  exigirSuperadmin(actor);
   const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { usuario: true } });
   if (!m) throw noEncontrado("Miembro del equipo");
   // Sin rol ni atajo en el pedido, el miembro conserva el que tenía (si no, volvería al rol común).
@@ -400,6 +415,7 @@ export async function configurarMiembro(actor: Usuario, idusuario: number, confi
 
 // Lo saca del equipo (no borra el usuario ni su cuenta). Pierde cartera y módulos.
 export async function quitarMiembro(actor: Usuario, idusuario: number) {
+  exigirSuperadmin(actor);
   const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { usuario: true } });
   if (!m) throw noEncontrado("Miembro del equipo");
   const ahora = new Date();

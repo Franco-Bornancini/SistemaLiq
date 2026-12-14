@@ -1,0 +1,164 @@
+// Orquestación de una consulta: límites -> prompt -> modelo -> (herramientas de lectura)* -> respuesta -> auditoría.
+// Todo lo externo (modelo, base, datos) entra por `deps`, así los tests corren sin red ni base.
+import type { Usuario } from "@prisma/client";
+import { ServiceError } from "../utils/errores";
+import type { ConfigAsistente } from "./config";
+import { type Conocimiento, CONOCIMIENTO } from "./conocimiento";
+import { armarPromptSistema } from "./contexto";
+import { ejecutarHerramienta, fuentesReales, herramientasDisponibles, type ContextoUsuario, type FuentesDatos } from "./herramientas";
+import { ErrorLLM, type ClienteLLM, type MensajeLLM } from "./openrouter";
+import { almacenReal, type AlmacenAsistente, type UsoDiario } from "./almacen";
+import { ocultarDatosPersonales } from "./privacidad";
+import type { EntradaMensaje } from "./validadores";
+
+export interface DepsAsistente {
+  llm: ClienteLLM;
+  config: ConfigAsistente;
+  almacen?: AlmacenAsistente;
+  fuentes?: FuentesDatos;
+  conocimiento?: Conocimiento;
+  ahora?: () => Date;
+}
+
+export interface Solicitante {
+  usuario: Usuario;
+  idempresa: number;
+  idrol: number;
+  permisos: ReadonlySet<string>;
+  modulos: ReadonlySet<string>;
+  tipoAcceso: "superadmin" | "equipo" | "empresa";
+  ip?: string | null;
+}
+
+export interface RespuestaAsistente {
+  respuesta: string;
+  asistidoPorIA: true;
+  herramientas: { nombre: string; ok: boolean }[];
+  uso: { mensajesHoy: number; limiteMensajesDia: number | null; mensajesRestantes: number | null };
+}
+
+const MAX_CARACTERES_HISTORIAL = 6000;
+const MAX_LLAMADAS_POR_RONDA = 4;
+
+// Límites diarios por usuario y por empresa (mensajes y gasto). 0 = sin tope. Pura, para probarla sola.
+export function verificarLimites(uso: UsoDiario, c: ConfigAsistente): void {
+  const tope = (n: number, limite: number) => limite > 0 && n >= limite;
+  if (tope(uso.mensajesUsuario, c.limiteMensajesUsuario)) throw new ServiceError("Llegaste al límite diario de consultas al asistente. Mañana se renueva.", 429);
+  if (tope(uso.mensajesEmpresa, c.limiteMensajesEmpresa)) throw new ServiceError("Tu empresa llegó al límite diario de consultas al asistente. Mañana se renueva.", 429);
+  if (c.limiteUsdUsuario > 0 && uso.usdUsuario >= c.limiteUsdUsuario) throw new ServiceError("Llegaste al tope diario de uso del asistente. Mañana se renueva.", 429);
+  if (c.limiteUsdEmpresa > 0 && uso.usdEmpresa >= c.limiteUsdEmpresa) throw new ServiceError("Tu empresa llegó al tope diario de uso del asistente. Mañana se renueva.", 429);
+}
+
+export function estimarCostoUsd(c: ConfigAsistente, tokensEntrada: number, tokensSalida: number): number {
+  return (tokensEntrada * c.precioEntradaUsdPorMTok + tokensSalida * c.precioSalidaUsdPorMTok) / 1_000_000;
+}
+
+function historialAMensajes(h: EntradaMensaje["historial"]): MensajeLLM[] {
+  // Los más recientes primero hasta el tope de caracteres; después se da vuelta.
+  const out: MensajeLLM[] = [];
+  let total = 0;
+  for (const m of [...h].reverse()) {
+    const texto = ocultarDatosPersonales(m.texto);
+    total += texto.length;
+    if (total > MAX_CARACTERES_HISTORIAL) break;
+    out.push(m.rol === "usuario" ? { role: "user", content: texto } : { role: "assistant", content: texto });
+  }
+  return out.reverse();
+}
+
+export async function responder(deps: DepsAsistente, sol: Solicitante, entrada: EntradaMensaje): Promise<RespuestaAsistente> {
+  const { llm, config } = deps;
+  const almacen = deps.almacen ?? almacenReal;
+  const fuentes = deps.fuentes ?? fuentesReales;
+  const conocimiento = deps.conocimiento ?? CONOCIMIENTO;
+  const ahora = (deps.ahora ?? (() => new Date()))();
+
+  const uso = await almacen.usoDeHoy(sol.usuario.idusuario, sol.idempresa, ahora);
+  verificarLimites(uso, config);
+
+  const ctx: ContextoUsuario = {
+    idusuario: sol.usuario.idusuario,
+    idempresa: sol.idempresa,
+    esSuperadmin: sol.usuario.esSuperadmin,
+    permisos: sol.permisos,
+    modulos: sol.modulos,
+  };
+  const { rol, modalidad } = await almacen.rolYModalidad(sol.idrol, sol.idempresa);
+  const defs = herramientasDisponibles(ctx);
+  const mensajeUsuario = ocultarDatosPersonales(entrada.mensaje);
+
+  // El prompt también pasa por el filtro: el manual trae datos de ejemplo (documentos, CUIL, CBU) que no deben salir.
+  const sistema = ocultarDatosPersonales(armarPromptSistema(
+    {
+      pantalla: entrada.pantalla,
+      contextoPantalla: entrada.contexto,
+      mensaje: mensajeUsuario,
+      rol: sol.usuario.esSuperadmin ? "Superadmin" : (rol ?? "Sin rol"),
+      tipoAcceso: sol.tipoAcceso,
+      modalidad,
+      modulos: [...sol.modulos].sort(),
+      permisos: sol.usuario.esSuperadmin ? ["(todos)"] : [...sol.permisos].sort(),
+      herramientas: defs.map((d) => d.function.name),
+    },
+    conocimiento
+  ));
+
+  const mensajes: MensajeLLM[] = [{ role: "system", content: sistema }, ...historialAMensajes(entrada.historial), { role: "user", content: mensajeUsuario }];
+  const usadas: { nombre: string; ok: boolean }[] = [];
+  let tokensEntrada = 0;
+  let tokensSalida = 0;
+  let costo = 0;
+  let modelo = config.modelo;
+  let respuesta = "";
+  let ok = false;
+
+  try {
+    for (let ronda = 0; ; ronda++) {
+      const ultima = ronda >= config.maxRondasHerramientas;
+      const r = await llm.completar({ mensajes, ...(!ultima && defs.length ? { herramientas: defs } : {}) });
+      tokensEntrada += r.tokensEntrada;
+      tokensSalida += r.tokensSalida;
+      costo += r.costoUsd ?? estimarCostoUsd(config, r.tokensEntrada, r.tokensSalida);
+      modelo = r.modelo;
+      if (r.llamadas.length === 0 || ultima) {
+        respuesta = (r.contenido ?? "").trim();
+        break;
+      }
+      mensajes.push({ role: "assistant", content: r.contenido, tool_calls: r.llamadas.slice(0, MAX_LLAMADAS_POR_RONDA) });
+      for (const llamada of r.llamadas.slice(0, MAX_LLAMADAS_POR_RONDA)) {
+        const e = await ejecutarHerramienta(ctx, llamada.function.name, llamada.function.arguments, fuentes, conocimiento);
+        usadas.push({ nombre: e.nombre, ok: e.ok });
+        mensajes.push({ role: "tool", tool_call_id: llamada.id, content: e.contenido });
+      }
+    }
+    ok = true;
+  } finally {
+    // Siempre se audita (también cuando falla el proveedor): cuenta para el límite diario.
+    try {
+      await almacen.registrarConsulta(sol.usuario, sol.idempresa, {
+        pantalla: entrada.pantalla ?? null,
+        modelo,
+        herramientas: usadas,
+        tokensEntrada,
+        tokensSalida,
+        costoUsd: Number(costo.toFixed(6)),
+        ok,
+        largoMensaje: entrada.mensaje.length,
+        ip: sol.ip ?? null,
+      });
+    } catch {
+      console.error("[asistente] no se pudo registrar la consulta en la auditoría"); // sin contenido
+    }
+  }
+
+  const hoy = uso.mensajesUsuario + 1;
+  const limite = config.limiteMensajesUsuario > 0 ? config.limiteMensajesUsuario : null;
+  return {
+    respuesta: ocultarDatosPersonales(respuesta) || "No pude armar una respuesta. Probá reformular la pregunta.",
+    asistidoPorIA: true,
+    herramientas: usadas,
+    uso: { mensajesHoy: hoy, limiteMensajesDia: limite, mensajesRestantes: limite === null ? null : Math.max(limite - hoy, 0) },
+  };
+}
+
+export { ErrorLLM };

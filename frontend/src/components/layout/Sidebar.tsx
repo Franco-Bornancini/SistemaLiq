@@ -2,7 +2,9 @@ import * as React from "react";
 import { NavLink } from "react-router-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GRUPOS_MENU, PANTALLAS } from "@/app/pantallas";
+import { PANTALLAS } from "@/app/pantallas";
+import { seccionesDeMenu } from "@/app/menu";
+import { useAuth } from "@/contexts/AuthContext";
 import { useAcceso } from "@/app/useAcceso";
 import { Isotipo } from "@/components/layout/Isotipo";
 
@@ -16,6 +18,7 @@ interface SidebarProps {
 
 export function Sidebar({ abiertoMobile = false, onCerrarMobile }: SidebarProps) {
   const permitido = useAcceso();
+  const { esEquipo, empresaActiva } = useAuth();
   const [colapsado, setColapsado] = React.useState(() => {
     try {
       return localStorage.getItem(COLAPSADO_KEY) === "1";
@@ -35,6 +38,7 @@ export function Sidebar({ abiertoMobile = false, onCerrarMobile }: SidebarProps)
   }
 
   const visibles = PANTALLAS.filter((p) => !p.oculta && permitido(p));
+  const secciones = seccionesDeMenu(visibles, esEquipo, empresaActiva?.nmempresa ?? null);
 
   return (
     <>
@@ -80,12 +84,14 @@ export function Sidebar({ abiertoMobile = false, onCerrarMobile }: SidebarProps)
         </div>
 
         <nav aria-label="Principal" className="sidebar-scroll flex flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden">
-          {GRUPOS_MENU.map((grupo) => {
-            const items = visibles.filter((p) => p.grupo === grupo);
+          {secciones.map(({ clave, titulo: tituloSeccion, nota, items }) => {
             if (items.length === 0) return null;
             return (
-              <div key={grupo} className="flex flex-col gap-1">
-                <p className={cn("px-3 pb-1 text-xs font-semibold tracking-[0.08em] text-sidebar-label uppercase", colapsado && "md:hidden")}>{grupo}</p>
+              <div key={clave} className="flex flex-col gap-1">
+                <p className={cn("px-3 pb-1 text-xs font-semibold tracking-[0.08em] text-sidebar-label uppercase", colapsado && "md:hidden")}>
+                  {tituloSeccion}
+                  {nota && <span className="block truncate text-[0.6875rem] font-normal tracking-normal normal-case">{nota}</span>}
+                </p>
                 {items.map(({ ruta, titulo, icono: Icono, componente }) => (
                   <NavLink
                     key={ruta}

@@ -5,7 +5,7 @@ export type { CasoReferenciaDatos, EntradaCaso, ResultadoCaso } from "./casos";
 export { jsonCanonico } from "./canonico";
 export { Decimal, aDecimal, aTexto, redondear } from "./decimal";
 export type { ModoRedondeo } from "./decimal";
-export { agregarNovedades, aniosCompletos, mesesCompletos } from "./entradas";
+export { DIAS_BASE_MES, agregarNovedades, aniosCompletos, diasVinculoBase30, entradasCalendario, fechaReferenciaAntiguedad, mesesCompletos } from "./entradas";
 export { ErrorMotor } from "./errores";
 export type { CodigoErrorMotor } from "./errores";
 export { parsearFormula, variablesDe } from "./formula/parser";
