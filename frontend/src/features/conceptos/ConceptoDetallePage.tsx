@@ -83,13 +83,12 @@ function TarjetaVersion({ v, lectura, puedeEditar, puedeEliminar, onEditar, onBa
 }
 
 function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) {
-  const { usuario, puede } = useAuth();
+  const { puede, puedeCatalogo } = useAuth();
   const navigate = useNavigate();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
-  // Lo global (sistema y convenio) solo lo escribe el superadmin; lo propio, quien tenga el permiso.
-  const propio = esSuperadmin || c.alcance === "EMPRESA";
-  const puedeEditar = propio && puede("conceptos.editar");
-  const puedeEliminar = propio && puede("conceptos.eliminar");
+  // Lo global (sistema y convenio) lo escribe el superadmin o el equipo con permiso de catálogo; lo propio, quien tenga el permiso de la empresa.
+  const global = c.alcance !== "EMPRESA";
+  const puedeEditar = global ? puedeCatalogo : puede("conceptos.editar");
+  const puedeEliminar = global ? puedeCatalogo : puede("conceptos.eliminar");
   const [pestania, setPestania] = React.useState<Pestania>("versiones");
   const [modal, setModal] = React.useState<"editar" | "eliminar" | { version: VersionConcepto | null } | { baja: VersionConcepto } | { sobre: Sobrescritura | null } | { bajaSobre: Sobrescritura } | null>(null);
   const [avisos, setAvisos] = React.useState<string[]>([]);
@@ -134,9 +133,9 @@ function Detalle({ c, recargar }: { c: ConceptoDetalle; recargar: () => void }) 
           {c.esDemo && <EstadoBadge tono="info">Demo</EstadoBadge>}
         </p>
       </div>
-      {!propio && (
+      {global && !puedeCatalogo && (
         <Aviso tono="info">
-          Este concepto es {c.alcance === "SISTEMA" ? "del sistema" : "de un convenio"} y lo comparten todas las empresas: solo lo edita el equipo de VETRIA. Tu empresa puede personalizarlo con una sobrescritura.
+          Este concepto es {c.alcance === "SISTEMA" ? "del sistema" : "de un convenio"} y lo comparten todas las empresas: solo lo edita el equipo de VETRIA con permiso de catálogo. Tu empresa puede personalizarlo con una sobrescritura.
         </Aviso>
       )}
       {c.alcance === "SISTEMA" && <Aviso tono="info">Un concepto del sistema no se liquida hasta que un convenio lo aplica.</Aviso>}

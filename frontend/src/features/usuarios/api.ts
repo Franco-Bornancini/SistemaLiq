@@ -15,8 +15,14 @@ export interface Usuario {
   origen: "empresa" | "grupo" | "equipo";
   /** Solo si viene por grupo. */
   nmgrupo?: string | null;
-  /** GET /usuarios todavía no lo devuelve (ver docs/frontend.md, pendientes del backend). */
-  telefono?: string | null;
+  dni: string | null;
+  telefono: string | null;
+  ultimoIngreso: string | null;
+  alta: string;
+}
+
+export interface UsuarioDetalle extends Usuario {
+  excepciones: Excepcion[];
 }
 
 export type TipoExcepcion = "ALLOW" | "DENY";
@@ -37,6 +43,7 @@ export interface UsuarioNuevo {
 }
 
 export const listarUsuarios = () => api.get<Usuario[]>("/usuarios");
+export const obtenerUsuario = (id: number) => api.get<UsuarioDetalle>(`/usuarios/${id}`);
 export const crearUsuario = (datos: UsuarioNuevo) => api.post<{ idusuario: number }>("/usuarios", datos);
 export const editarUsuario = (id: number, datos: { nombreCompleto: string; telefono: string | null; idrol: number }) => api.put(`/usuarios/${id}`, datos);
 export const quitarUsuario = (id: number) => api.delete(`/usuarios/${id}`);

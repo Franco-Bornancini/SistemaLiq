@@ -2,21 +2,34 @@
 
 Administración de lo que usa el motor (`motor.md`): convenios, categorías, escalas, parámetros legales, conceptos con sus versiones, conceptos por convenio y sobrescrituras por empresa. Modelo de datos: `modelo-de-datos.md` 4.3, 4.4 y 7.5. Código: `backend/src/routes/reglas.routes.ts`.
 
-No depende de ningún módulo activable. Todas las rutas necesitan sesión, header `X-Empresa-Id` (también el superadmin) y, en las que modifican, `X-CSRF-Token`.
+No depende de ningún módulo activable. Todas las rutas necesitan sesión y, en las que modifican, `X-CSRF-Token`. Todas necesitan además el header `X-Empresa-Id` (también el superadmin), **salvo** las del catálogo global descritas abajo, que quien tiene `catalogo.ver` / `catalogo.editar` (o el superadmin) puede usar sin empresa.
 
 ## Quién puede escribir
 
 | Dato | Alcance | Escribe | Lee |
 |------|---------|---------|-----|
-| Convenios, categorías, escalas, conceptos del convenio | global | **solo superadmin** | `convenios.ver` |
-| Parámetros legales | global | **solo superadmin** | `parametros.ver` |
-| Conceptos `SISTEMA` y `CONVENIO` y sus versiones | global | **solo superadmin** | `conceptos.ver` |
+| Convenios, categorías, escalas, conceptos del convenio | global | **superadmin o equipo con `catalogo.editar`** | `convenios.ver`, o `catalogo.ver` |
+| Parámetros legales | global | **superadmin o equipo con `catalogo.editar`** | `parametros.ver`, o `catalogo.ver` |
+| Conceptos `SISTEMA` y `CONVENIO` y sus versiones | global | **superadmin o equipo con `catalogo.editar`** | `conceptos.ver`, o `catalogo.ver` |
 | Conceptos `EMPRESA` y sus versiones | la empresa activa | `conceptos.crear` / `.editar` / `.eliminar` | `conceptos.ver` |
 | Sobrescrituras (de cualquier concepto visible) | la empresa activa | `conceptos.editar` | `conceptos.ver` |
 
-**Por qué:** lo global lo comparten todas las empresas; si bastara un permiso de rol, el administrador de una empresa cliente cambiaría las liquidaciones de las demás. El rol "Administrador de empresa" tiene sembrados `convenios.crear/editar/eliminar` y `parametros.*`, pero **no habilitan escribir lo global**.
+**Por qué:** lo global lo comparten todas las empresas; si bastara un permiso de rol de empresa, el administrador de un cliente cambiaría las liquidaciones de las demás. El rol "Administrador de empresa" tiene sembrados `convenios.crear/editar/eliminar`, `conceptos.*` y `parametros.*`, pero **no habilitan escribir lo global**.
 
-**Para el frontend:** los botones de alta, edición y baja de lo global se muestran con `usuario.esSuperadmin`, no con el permiso. En conceptos: `esSuperadmin || (concepto.alcance === "EMPRESA" && permisos.includes("conceptos.editar"))`. El superadmin no trae empresas en `/auth/me`: se listan con `GET /empresas`.
+**Los permisos de catálogo (`catalogo.ver` y `catalogo.editar`):**
+
+- Son permisos de **plataforma**: solo existen en roles de ámbito EQUIPO («Equipo de Vetria (ve el catálogo)», id 101, con `catalogo.ver`; «Equipo de Vetria (con catálogo)», id 100, con `catalogo.ver` + `catalogo.editar`; ambos son el rol «Equipo de Vetria» más eso). No están en ningún rol de empresa y no se ofrecen en el editor de roles (`GET /permisos` no los lista). Editar incluye ver.
+- **Solo el superadmin los asigna**, desde **Equipo**: campo «Catálogo general» (sin acceso / ver / ver y mantener) y el atajo «Aplicar perfil Administrador de Vetria» (catálogo en ver y mantener + los módulos de Sueldos). En la API: `catalogo: "NINGUNO" | "VER" | "EDITAR"` en `POST /equipo` y `PUT /equipo/:idusuario` (cambia el rol del miembro entre las plantillas; si el `PUT` no lo manda, conserva el que tenía). Nunca se otorgan a quien no es del equipo: se exige ser miembro activo de `equipo_miembros`.
+- **Escribir lo global** (`catalogo.editar` o superadmin): un administrador de empresa, o cualquiera que no sea equipo con ese permiso, recibe **403** aunque tenga `convenios.editar` o `conceptos.editar`.
+  - Convenios, categorías, escalas, conceptos del convenio y parámetros legales (`POST/PUT/DELETE`): **no necesitan empresa ni `X-Empresa-Id`** (se montan antes del guard de empresa).
+  - Conceptos `SISTEMA` / `CONVENIO` y sus versiones (`/conceptos…`): la ruta pasa con `conceptos.crear/editar/eliminar` de la empresa **o** con `catalogo.editar`; el service decide: lo global solo con `catalogo.editar`; lo propio de la empresa (alcance `EMPRESA`) y las sobrescrituras solo con el permiso de la empresa.
+- **Leer el catálogo sin empresa** (`catalogo.ver`, `catalogo.editar` o superadmin): los `GET` de `/convenios…`, `/parametros-legales`, `/conceptos`, `/conceptos/:id`, `/conceptos/ayuda-formulas` y `POST /conceptos/validar-formula`, **sin** `X-Empresa-Id`, devuelven solo el catálogo global (con los datos `esDemo`, como lo ve el superadmin; ningún concepto ni sobrescritura de empresa). **Con** `X-Empresa-Id` todo sigue como siempre (membresía o cartera, permisos y módulos de esa empresa; quien tiene `catalogo.ver` además puede leer el catálogo aunque su rol en esa empresa no traiga el `.ver`). Sin el header y sin permiso de catálogo, se comporta como antes (primera empresa accesible).
+- **Datos de una empresa** (legajos, novedades, liquidaciones…): `catalogo.*` no da acceso a ninguno. Siguen valiendo la cartera, los módulos asignados y la modalidad (autogestión = solo lectura).
+- Las sobrescrituras por empresa siguen privadas e intactas.
+- **Auditoría:** el alta, edición y baja de lo global quedan en `registro_actividad` con el actor (`idusuario_actor`, nombre y email) y sin empresa (`idempresa` null: es una acción de plataforma). El cambio del permiso a un miembro queda en módulo Equipo como cambio de `rol` y `catalogo`.
+- `GET /auth/me`: `equipo.catalogo`, `equipo.puedeVerCatalogo` y `equipo.puedeEditarCatalogo` (el superadmin no trae `equipo`).
+
+**Para el frontend:** los botones de alta, edición y baja de lo global se muestran con `puedeCatalogo` (`useAuth()`: `usuario.esSuperadmin || usuario.equipo?.puedeEditarCatalogo`), no con el permiso de la empresa. Las pantallas de convenios, parámetros y conceptos llevan `catalogo: true` en `pantallas.ts`: entra quien tiene `puedeVerCatalogo` aunque no haya empresa activa (el frontend entonces no manda `X-Empresa-Id`). En conceptos: `concepto.alcance === "EMPRESA" ? permisos.includes("conceptos.editar") : puedeCatalogo`. El superadmin no trae empresas en `/auth/me`: se listan con `GET /empresas`.
 
 Los datos `esDemo` solo los ven las empresas demo y el superadmin. Un concepto propio de otra empresa responde **404**.
 

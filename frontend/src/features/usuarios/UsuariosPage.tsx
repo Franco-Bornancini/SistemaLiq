@@ -1,6 +1,6 @@
 import { emailVisible } from "@/lib/format";
 import * as React from "react";
-import { Building2, KeyRound, Lock, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
+import { Building2, KeyRound, Lock, Eye, Pencil, Plus, Power, UserMinus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Aviso } from "@/components/ui/aviso";
@@ -8,13 +8,14 @@ import { AccionPagina } from "@/components/ui/encabezado-pagina";
 import { EstadoCarga } from "@/components/ui/estado-carga";
 import { EstadoBadge } from "@/components/ui/estado-badge";
 import { FilaVacia } from "@/components/ui/estado-pantalla";
-import { AccionFila, CeldaAcciones, ThAcciones } from "@/components/ui/tabla";
+import { AccionFila, CeldaAcciones, FilaNavegable, ThAcciones } from "@/components/ui/tabla";
 import { ConfirmarModal } from "@/components/ui/confirmar-modal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCarga } from "@/lib/useCarga";
 import { listarRoles } from "@/features/roles/api";
 import { cambiarEstadoCuenta, listarUsuarios, quitarUsuario, type Usuario } from "./api";
 import { UsuarioModal } from "./UsuarioModal";
+import { DetalleUsuarioModal } from "./DetalleUsuarioModal";
 import { ExcepcionesModal } from "./ExcepcionesModal";
 
 // Cómo se muestra cada origen: las cuentas de la empresa se administran acá; las otras dos solo se miran.
@@ -24,7 +25,7 @@ const ORIGENES = {
   equipo: { etiqueta: "Equipo de Vetria", tono: "info" as const },
 };
 
-type Abierto = { que: "editar"; usuario: Usuario | null } | { que: "excepciones" | "quitar" | "estado"; usuario: Usuario } | null;
+type Abierto = { que: "editar"; usuario: Usuario | null } | { que: "ver" | "excepciones" | "quitar" | "estado"; usuario: Usuario } | null;
 
 export default function UsuariosPage() {
   const { usuario: yo, puede, empresaActiva } = useAuth();
@@ -92,7 +93,7 @@ export default function UsuariosPage() {
                     const origen = ORIGENES[u.origen];
                     const textoOrigen = u.origen === "grupo" ? `Cuenta del grupo${u.nmgrupo ? ` ${u.nmgrupo}` : ""}` : origen.etiqueta;
                     return (
-                      <tr key={u.idusuario} className={ajena ? "bg-header-bg/60" : undefined}>
+                      <FilaNavegable key={u.idusuario} onAbrir={() => setAbierto({ que: "ver", usuario: u })} className={ajena ? "bg-header-bg/60" : undefined}>
                         <td>
                           <span className="block text-sm font-semibold text-text-primary">
                             {nombre}
@@ -123,6 +124,7 @@ export default function UsuariosPage() {
                           <EstadoBadge tono={u.activo ? "ok" : "neutro"}>{u.activo ? "Activa" : "Desactivada"}</EstadoBadge>
                         </td>
                         <CeldaAcciones>
+                          <AccionFila icono={Eye} etiqueta={`Ver los datos de ${nombre}`} onClick={() => setAbierto({ que: "ver", usuario: u })} />
                           {ajena ? (
                             <AccionFila
                               icono={Lock}
@@ -146,13 +148,22 @@ export default function UsuariosPage() {
                             </>
                           )}
                         </CeldaAcciones>
-                      </tr>
+                      </FilaNavegable>
                     );
                   })}
                 </tbody>
               </table>
             </div>
 
+            {abierto?.que === "ver" && (
+              <DetalleUsuarioModal
+                usuario={abierto.usuario}
+                onEditar={() => setAbierto({ que: "editar", usuario: abierto.usuario })}
+                onExcepciones={() => setAbierto({ que: "excepciones", usuario: abierto.usuario })}
+                onEstado={() => setAbierto({ que: "estado", usuario: abierto.usuario })}
+                onCerrar={cerrar}
+              />
+            )}
             {abierto?.que === "editar" && <UsuarioModal usuario={abierto.usuario} roles={roles} onCerrar={cerrar} onGuardado={carga.recargar} />}
             {abierto?.que === "excepciones" && (
               <ExcepcionesModal usuario={abierto.usuario} rol={roles.find((r) => r.idrol === abierto.usuario.idrol)} onCerrar={cerrar} />

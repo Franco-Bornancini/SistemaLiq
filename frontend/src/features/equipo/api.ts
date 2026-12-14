@@ -7,9 +7,16 @@ export interface MiembroEquipo extends PerfilEquipo {
   nmusuario: string;
   nombreCompleto: string | null;
   email: string;
+  dni: string | null;
+  telefono: string | null;
   activo: boolean;
   ultimoIngreso: string | null;
+  alta: string;
 }
+
+export const sinCarteraDe = (m: MiembroEquipo) => m.cartera.grupos.length === 0 && m.cartera.empresas.length === 0;
+
+export type NivelCatalogo = "NINGUNO" | "VER" | "EDITAR";
 
 /** Lo que se reemplaza al editar: módulos, cartera y permisos de altas. */
 export interface ConfigMiembro {
@@ -17,6 +24,8 @@ export interface ConfigMiembro {
   cartera: { grupos: number[]; empresas: number[] };
   puedeGestionarEmpresas: boolean;
   puedeGestionarGrupos: boolean;
+  /** Catálogo general (convenios, conceptos y parámetros legales): sin acceso propio, solo ver, o ver y mantener. */
+  catalogo: NivelCatalogo;
 }
 
 export interface MiembroNuevo extends ConfigMiembro {
@@ -34,3 +43,5 @@ export const listarEquipo = () => api.get<MiembroEquipo[]>("/equipo", sinEmpresa
 export const crearMiembro = (datos: MiembroNuevo) => api.post<MiembroEquipo>("/equipo", datos, sinEmpresa);
 export const configurarMiembro = (id: number, datos: ConfigMiembro) => api.put<MiembroEquipo>(`/equipo/${id}`, datos, sinEmpresa);
 export const quitarMiembro = (id: number) => api.delete(`/equipo/${id}`, sinEmpresa);
+export const editarDatosMiembro = (id: number, datos: { nombreCompleto: string; telefono: string | null }) => api.put<MiembroEquipo>(`/equipo/${id}/datos`, datos, sinEmpresa);
+export const cambiarEstadoMiembro = (id: number, activo: boolean) => api.patch<MiembroEquipo>(`/equipo/${id}/estado`, { activo }, sinEmpresa);

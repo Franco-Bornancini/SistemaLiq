@@ -22,6 +22,10 @@ declare global {
       usuario?: Usuario;
       empresaActiva?: EmpresaActiva;
       permisosAdelantados?: PermisosAdelantados;
+      // Una ruta de conceptos pasó solo por catalogo.editar (sin el permiso de la empresa activa).
+      soloCatalogo?: boolean;
+      // Lectura/escritura del catálogo global sin empresa activa (catalogo.ver / catalogo.editar).
+      sinEmpresa?: boolean;
     }
   }
 }

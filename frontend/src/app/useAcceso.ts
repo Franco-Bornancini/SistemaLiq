@@ -4,9 +4,10 @@ import type { Acceso } from "@/app/pantallas";
 
 /** ¿Se puede entrar a una pantalla en la empresa activa? Lo usan el menú y las rutas. */
 export function useAcceso() {
-  const { usuario, puede, tieneModulo, gruposCon, esEquipo } = useAuth();
+  const { usuario, puede, tieneModulo, gruposCon, esEquipo, puedeVerCatalogo } = useAuth();
   return React.useCallback(
     (a: Acceso) => {
+      if (a.catalogo && puedeVerCatalogo) return true;
       if (a.soloSuperadmin && !usuario?.esSuperadmin) return false;
       if (a.soloEquipo && !esEquipo) return false;
       if (a.gestionaGrupos && !usuario?.esSuperadmin && !usuario?.equipo?.puedeGestionarGrupos) return false;
@@ -16,6 +17,6 @@ export function useAcceso() {
       if (a.algunModulo && !a.algunModulo.some(tieneModulo)) return false;
       return true;
     },
-    [usuario, puede, tieneModulo, gruposCon, esEquipo]
+    [usuario, puede, tieneModulo, gruposCon, esEquipo, puedeVerCatalogo]
   );
 }

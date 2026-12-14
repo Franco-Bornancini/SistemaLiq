@@ -41,19 +41,24 @@ Solo el superadmin puede:
 - Activar o desactivar la cuenta de cualquier persona (afecta a todas sus empresas).
 - Sumar a una empresa una cuenta que ya existe en otra.
 
+Es el único que arma el equipo y el único que decide quién del equipo puede editar el catálogo general (ver 2.2).
+
 No hace falta sumarlo al equipo: el sistema no lo permite porque ya ve todo.
 
 ### 2.2 Miembro del equipo
 
 Es la persona de Vetria que liquida o acompaña clientes. **No ve todas las empresas**: solo las que el superadmin le asigna. Eso se llama su **cartera**.
 
-El superadmin le define tres cosas desde la pantalla **Equipo**:
+El superadmin le define cuatro cosas desde la pantalla **Equipo**:
 
 1. **Su cartera**: qué grupos y qué empresas atiende.
    - Si marca un **grupo**, el miembro atiende todas las empresas de ese grupo, **también las que se creen después**.
    - Si marca **una empresa suelta**, atiende solo esa.
 2. **Sus módulos**: qué partes del sistema ve. En cada empresa ve solo lo que cruza entre lo que tiene él y lo que tiene habilitado esa empresa.
 3. **Qué puede dar de alta**: si puede crear y editar empresas (dentro de los grupos que atiende) y/o crear y editar grupos (el grupo que cree queda en su cartera). Suspender, dar de baja y activar módulos nunca: eso es del superadmin.
+4. **Catálogo general** (permisos `catalogo.ver` y `catalogo.editar`): tres niveles. **Sin acceso propio** (solo ve convenios, conceptos y parámetros dentro de las empresas que atiende), **Puede verlo** (los ve aunque no tenga ninguna empresa en su cartera) o **Puede verlo, cargarlo y mantenerlo** (convenios, categorías, escalas, conceptos de sistema y de convenio y parámetros legales, que comparten todas las empresas; sirve para armar una sola vez un convenio como Comercio y sus fórmulas generales). Solo existe para miembros del equipo: un administrador de empresa cliente nunca puede escribir lo global, aunque tenga permisos de convenios o conceptos. Estos permisos **no dan acceso a los datos de ninguna empresa**: legajos, novedades y liquidaciones siguen dependiendo de su cartera, sus módulos y la modalidad de la empresa (autogestión = solo lectura). Cada cambio al catálogo queda en la auditoría con quien lo hizo. Las personalizaciones de cada empresa (sobrescrituras) siguen siendo privadas de esa empresa.
+
+**Perfil «Administrador de Vetria».** Es un atajo de la pantalla Equipo (no un rol aparte): marca el catálogo en «ver, cargar y mantener» y todos los módulos del grupo Sueldos (Legajos, Presentismo/Novedades, Importación, Liquidación, Reportes) de una vez. Queda una línea por debajo del superadmin: **solo el superadmin** puede asignarlo, crear otros superadmin o tocar el equipo. Si además se le asigna cartera, opera las empresas de su cartera como cualquier miembro (en autogestión, solo lectura).
 
 **Ejemplo.** Lucía es del equipo. Su cartera es el grupo «Estudio Norte» (todas sus empresas) y la empresa suelta «Comercio Sur». Sus módulos son Liquidación y Reportes. En «Comercio Sur», aunque la empresa tenga Importación, Lucía no la ve porque no se la dieron. Si el superadmin crea una empresa nueva dentro de «Estudio Norte», Lucía la ve sola, sin que nadie se lo asigne.
 
@@ -87,7 +92,7 @@ Las crea la propia empresa (su administrador), siempre dentro de lo que Vetria h
 
 | Rol | Para quién es | Qué puede hacer | Qué no puede |
 |---|---|---|---|
-| **Administrador de empresa** | Quien manda en el sistema dentro de la empresa | Todo lo de la empresa: crear cuentas y roles, armar convenios, conceptos y fórmulas, parámetros legales y catálogos, cargar novedades, liquidar, ver auditoría | Dar de alta o baja empresas y grupos, y habilitar módulos (eso es de Vetria) |
+| **Administrador de empresa** | Quien manda en el sistema dentro de la empresa | Todo lo de la empresa: crear cuentas y roles, armar los conceptos y fórmulas propios de su empresa y personalizar los generales, cargar novedades, liquidar, ver auditoría | Dar de alta o baja empresas y grupos, y habilitar módulos (eso es de Vetria). Tampoco puede escribir el catálogo general (convenios, conceptos de sistema y de convenio, parámetros legales): lo comparten todas las empresas y lo mantiene el equipo de Vetria |
 | **Liquidador** | Quien hace la liquidación | Cargar y editar legajos (incluidos CBU y remuneración), cargar, aprobar y eliminar novedades, importar desde Excel, abrir y cerrar períodos, calcular y cerrar liquidaciones, generar recibos y reportes, exportar | Armar fórmulas o convenios (solo los ve), manejar cuentas y roles, reabrir períodos y liquidaciones, anular liquidaciones, ver la auditoría |
 | **Contador** | El contador o el estudio contable externo | **Solo mirar** liquidaciones, recibos y reportes (y descargarlos), ver cuánto cobra cada persona, ver legajos, novedades y períodos | Cargar o cambiar cualquier dato. Tampoco ve CBU ni documentos |
 | **Operador de novedades** | Quien carga lo del mes | Cargar, editar y borrar novedades (faltas, horas extra, licencias), importarlas desde Excel; ve legajos y períodos | Aprobar novedades, liquidar, ver sueldos |
@@ -151,7 +156,8 @@ Vetria acompaña con cuentas del equipo, que **solo miran** (ver 2.2).
 | Crear cuentas de la empresa | ✔ | ✔ (roles que no den de más) | — | ✔ | — | — | — | — |
 | Crear y editar roles | ✔ | — | — | ✔ | — | — | — | — |
 | Ver la auditoría | ✔ | ✔ | — | ✔ | — | — | — | — |
-| Armar convenios, conceptos y fórmulas | ✔ | — | — | ✔ | — | — | — | — |
+| Armar convenios, conceptos y fórmulas propios de la empresa | ✔ | — | — | ✔ | — | — | — | — |
+| Editar el catálogo general (convenios, conceptos de sistema y de convenio, parámetros legales) | ✔ | solo con «Catálogo general: cargarlo y mantenerlo» | solo con «Catálogo general: cargarlo y mantenerlo» | — | — | — | — | — |
 | Cargar y editar legajos | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
 | Ver CBU y datos bancarios | ✔ | ✔ | — | ✔ | ✔ | — | — | — |
 | Cargar novedades | ✔ | ✔ | — | ✔ | ✔ | — | ✔ | — |

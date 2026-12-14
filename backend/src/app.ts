@@ -20,7 +20,7 @@ import legajosRoutes from "./routes/legajos.routes";
 import presentismoRoutes from "./routes/presentismo.routes";
 import importacionesRoutes from "./routes/importaciones.routes";
 import liquidacionesRoutes from "./routes/liquidaciones.routes";
-import reglasRoutes from "./routes/reglas.routes";
+import reglasRoutes, { reglasCatalogoRouter } from "./routes/reglas.routes";
 import multer from "multer";
 
 // Fábrica de la app (sin listen): index.ts la levanta y los tests la importan.
@@ -71,6 +71,8 @@ export function crearApp() {
   app.use("/modulos", modulosRoutes);
   app.use("/equipo", equipoRoutes);
   app.use("/cartera", carteraRoutes);
+  // Escrituras del catálogo global (convenios, escalas, parámetros legales): sin empresa activa.
+  app.use("/", reglasCatalogoRouter);
   // Todo lo que cuelga de la empresa activa (X-Empresa-Id). El guard corre UNA vez
   // (sesión + membresía + permisos de la empresa) y después cada router monta sus rutas.
   const deEmpresa = Router();

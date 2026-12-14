@@ -67,6 +67,8 @@ export interface Vista {
   idempresa: number;
   /** Los datos es_demo se muestran solo a empresas demo (y al superadmin, que los administra). */
   incluirDemo: boolean;
+  /** Quien escribe tiene catalogo.editar pero NO el permiso de esta empresa: puede tocar lo global, no lo propio de la empresa. */
+  soloCatalogo?: boolean;
 }
 
 export async function vistaDe(idempresa: number, esSuperadmin: boolean): Promise<Vista> {

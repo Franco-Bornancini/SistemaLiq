@@ -34,6 +34,11 @@ export interface PerfilEquipo {
   nmrol: string;
   puedeGestionarEmpresas: boolean;
   puedeGestionarGrupos: boolean;
+  /** Puede cargar y mantener el catálogo general (convenios, conceptos, parámetros legales). */
+  puedeEditarCatalogo: boolean;
+  /** Puede ver el catálogo general sin tener una empresa (quien lo edita también lo ve). */
+  puedeVerCatalogo: boolean;
+  catalogo: "NINGUNO" | "VER" | "EDITAR";
   /** Módulos que el superadmin le asignó. */
   modulos: string[];
   /** Grupos (cubren todas sus empresas) y empresas sueltas que tiene asignados. */

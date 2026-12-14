@@ -1,7 +1,7 @@
 import type { ModalidadEmpresa, Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
-import { registrarActividad } from "./auditoria.service";
+import { diffCampos, registrarActividad } from "./auditoria.service";
 import { recortarParaSoporte, recortarPorModulos } from "./modulosPermisos";
 import { emailInterno } from "../utils/emailInterno";
 import { noEncontrado, ServiceError } from "../utils/errores";
@@ -9,6 +9,31 @@ import { noEncontrado, ServiceError } from "../utils/errores";
 // Rama 1 (equipo de Vetria): miembros, cartera y módulos por miembro. Ver docs/modelo-dos-ramas.md.
 
 export const ID_ROL_EQUIPO = 7; // plantilla "Equipo de Vetria"
+export const ID_ROL_EQUIPO_CATALOGO = 100; // plantilla "Equipo de Vetria (con catálogo)": suma el permiso catalogo.editar
+export const ID_ROL_EQUIPO_CATALOGO_VER = 101; // plantilla "Equipo de Vetria (ve el catálogo)": suma catalogo.ver
+export const PERMISO_CATALOGO = "catalogo.editar";
+export const PERMISO_CATALOGO_VER = "catalogo.ver";
+export type NivelCatalogo = "NINGUNO" | "VER" | "EDITAR";
+
+// ¿Puede escribir el catálogo GLOBAL (convenios, conceptos de sistema y de convenio, parámetros legales)?
+// Superadmin, o miembro del equipo de Vetria cuyo rol del equipo tenga catalogo.editar. No depende de la
+// cartera, y nunca sale de un rol de empresa: un administrador de empresa cliente no entra por acá.
+export const puedeEditarCatalogo = (usuario: Pick<Usuario, "idusuario" | "esSuperadmin">) => tieneCatalogo(usuario, [PERMISO_CATALOGO]);
+// ¿Puede VER el catálogo global sin tener una empresa? (quien lo edita también lo ve).
+export const puedeVerCatalogo = (usuario: Pick<Usuario, "idusuario" | "esSuperadmin">) => tieneCatalogo(usuario, [PERMISO_CATALOGO_VER, PERMISO_CATALOGO]);
+
+async function tieneCatalogo(usuario: Pick<Usuario, "idusuario" | "esSuperadmin">, claves: string[]): Promise<boolean> {
+  if (usuario.esSuperadmin) return true;
+  const m = await prisma.equipoMiembro.findFirst({
+    where: {
+      idusuario: usuario.idusuario,
+      deletedAt: null,
+      rol: { deletedAt: null, ambito: "EQUIPO", rolPermisos: { some: { deletedAt: null, permiso: { clave: { in: claves }, deletedAt: null } } } },
+    },
+    select: { idusuario: true },
+  });
+  return !!m;
+}
 
 export interface AccesoEquipo {
   idrol: number;
@@ -71,6 +96,10 @@ export interface PerfilEquipo {
   nmrol: string;
   puedeGestionarEmpresas: boolean;
   puedeGestionarGrupos: boolean;
+  // Catálogo general según el rol del equipo: catalogo.editar (cargarlo y mantenerlo) y catalogo.ver (verlo sin empresa).
+  puedeEditarCatalogo: boolean;
+  puedeVerCatalogo: boolean;
+  catalogo: NivelCatalogo;
   modulos: string[];
   cartera: {
     grupos: Array<{ idgrupo: number; nmgrupo: string }>;
@@ -80,7 +109,7 @@ export interface PerfilEquipo {
 
 // Configuración de un miembro del equipo (null si no lo es). Los superadmin no son "miembros": ven todo.
 export async function perfilDeEquipo(idusuario: number): Promise<PerfilEquipo | null> {
-  const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { rol: true } });
+  const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { rol: { include: { rolPermisos: { where: { deletedAt: null, permiso: { clave: { in: [PERMISO_CATALOGO, PERMISO_CATALOGO_VER] }, deletedAt: null } }, select: { permiso: { select: { clave: true } } } } } } } });
   if (!m) return null;
   const [modulos, cartera] = await Promise.all([
     prisma.equipoModulo.findMany({ where: { idusuario, deletedAt: null, modulo: { deletedAt: null } }, include: { modulo: true } }),
@@ -89,11 +118,17 @@ export async function perfilDeEquipo(idusuario: number): Promise<PerfilEquipo | 
       include: { grupo: { select: { idgrupo: true, nmgrupo: true, deletedAt: true } }, empresa: { select: { idempresa: true, nmempresa: true, idgrupo: true, deletedAt: true } } },
     }),
   ]);
+  const clavesCatalogo = new Set(m.rol.deletedAt === null ? m.rol.rolPermisos.map((x) => x.permiso.clave) : []);
+  const editaCatalogo = clavesCatalogo.has(PERMISO_CATALOGO);
+  const veCatalogo = editaCatalogo || clavesCatalogo.has(PERMISO_CATALOGO_VER);
   return {
     idrol: m.idrol,
     nmrol: m.rol.nmrol,
     puedeGestionarEmpresas: m.puedeGestionarEmpresas,
     puedeGestionarGrupos: m.puedeGestionarGrupos,
+    puedeEditarCatalogo: editaCatalogo,
+    puedeVerCatalogo: veCatalogo,
+    catalogo: (editaCatalogo ? "EDITAR" : veCatalogo ? "VER" : "NINGUNO") as NivelCatalogo,
     modulos: modulos.map((x) => x.modulo.codigo).sort(),
     cartera: {
       grupos: cartera.filter((c) => c.grupo && !c.grupo.deletedAt).map((c) => ({ idgrupo: c.grupo!.idgrupo, nmgrupo: c.grupo!.nmgrupo })).sort((a, b) => a.idgrupo - b.idgrupo),
@@ -161,6 +196,9 @@ export interface ConfigMiembro {
   cartera: { grupos: number[]; empresas: number[] };
   puedeGestionarEmpresas?: boolean;
   puedeGestionarGrupos?: boolean;
+  // Atajo para elegir el rol del equipo: EDITAR = "con catálogo", VER = "ve el catálogo", NINGUNO = el común.
+  // Si falta (y tampoco viene idrol) al editar se conserva el rol que ya tenía.
+  catalogo?: NivelCatalogo;
 }
 
 export interface MiembroNuevo extends ConfigMiembro {
@@ -172,28 +210,55 @@ export interface MiembroNuevo extends ConfigMiembro {
   password: string;
 }
 
-export async function listarEquipo() {
-  const miembros = await prisma.equipoMiembro.findMany({ where: { deletedAt: null, usuario: { deletedAt: null } }, include: { usuario: true }, orderBy: { idusuario: "asc" } });
-  const perfiles = await Promise.all(miembros.map((m) => perfilDeEquipo(m.idusuario)));
-  return miembros.map((m, i) => ({
+function traerMiembros(idusuario?: number) {
+  return prisma.equipoMiembro.findMany({
+    where: { deletedAt: null, usuario: { deletedAt: null }, ...(idusuario ? { idusuario } : {}) },
+    include: { usuario: true },
+    orderBy: { idusuario: "asc" },
+  });
+}
+
+async function armarFila(m: Awaited<ReturnType<typeof traerMiembros>>[number]) {
+  const perfil = (await perfilDeEquipo(m.idusuario))!;
+  return {
     idusuario: m.idusuario,
     nmusuario: m.usuario.nmusuario,
     nombreCompleto: m.usuario.nombreCompleto,
     email: m.usuario.email,
+    dni: m.usuario.dni,
+    telefono: m.usuario.telefono,
     activo: m.usuario.activo,
     ultimoIngreso: m.usuario.lastSignInAt,
-    ...perfiles[i]!,
-  }));
+    alta: m.usuario.createdAt,
+    ...perfil,
+  };
+}
+
+export async function listarEquipo() {
+  return Promise.all((await traerMiembros()).map(armarFila));
 }
 
 export async function obtenerMiembro(idusuario: number) {
-  const fila = (await listarEquipo()).find((m) => m.idusuario === idusuario);
-  if (!fila) throw noEncontrado("Miembro del equipo");
-  return fila;
+  const [m] = await traerMiembros(idusuario);
+  if (!m) throw noEncontrado("Miembro del equipo");
+  return armarFila(m);
+}
+
+// Datos básicos de la persona (el DNI y el email son su acceso: no se cambian desde acá).
+export async function editarDatosMiembro(actor: Usuario, idusuario: number, input: { nombreCompleto: string; telefono?: string | null }) {
+  const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { usuario: true } });
+  if (!m) throw noEncontrado("Miembro del equipo");
+  const nuevo = { nombreCompleto: input.nombreCompleto, telefono: input.telefono || null };
+  const cambios = diffCampos(m.usuario as unknown as Record<string, unknown>, nuevo, ["nombreCompleto", "telefono"]);
+  await prisma.$transaction(async (tx) => {
+    await tx.usuario.update({ where: { idusuario }, data: nuevo });
+    if (cambios.length > 0) await registrarActividad(tx, actor, "MODIFICACION", "Equipo", idusuario, { entidadNombre: input.nombreCompleto, cambios });
+  });
+  return obtenerMiembro(idusuario);
 }
 
 async function validarConfig(config: ConfigMiembro) {
-  const idrol = config.idrol ?? ID_ROL_EQUIPO;
+  const idrol = config.idrol ?? (config.catalogo === "EDITAR" ? ID_ROL_EQUIPO_CATALOGO : config.catalogo === "VER" ? ID_ROL_EQUIPO_CATALOGO_VER : ID_ROL_EQUIPO);
   const rol = await prisma.rol.findFirst({ where: { idrol, idempresa: null, ambito: "EQUIPO", deletedAt: null } });
   if (!rol) throw new ServiceError("El rol tiene que ser una plantilla del equipo de Vetria", 400);
 
@@ -262,6 +327,7 @@ async function aplicarConfig(
     { campo: "cartera", anterior: antes ? { grupos: antes.cartera.grupos.map((g) => g.idgrupo), empresas: antes.cartera.empresas.map((e) => e.idempresa) } : null, nuevo: { grupos: [...v.grupos].sort((a, b) => a - b), empresas: [...v.empresas].sort((a, b) => a - b) } },
     { campo: "puedeGestionarEmpresas", anterior: antes?.puedeGestionarEmpresas ?? null, nuevo: datos.puedeGestionarEmpresas },
     { campo: "puedeGestionarGrupos", anterior: antes?.puedeGestionarGrupos ?? null, nuevo: datos.puedeGestionarGrupos },
+    { campo: "catalogo", anterior: antes?.catalogo ?? null, nuevo: v.rol.idrol === ID_ROL_EQUIPO_CATALOGO ? "EDITAR" : v.rol.idrol === ID_ROL_EQUIPO_CATALOGO_VER ? "VER" : "NINGUNO" },
   ];
   await registrarActividad(tx, actor, alta ? "ALTA" : "MODIFICACION", "Equipo", idusuario, { entidadNombre: nombre, cambios });
 }
@@ -301,8 +367,10 @@ export async function crearMiembro(actor: Usuario, input: MiembroNuevo) {
 export async function configurarMiembro(actor: Usuario, idusuario: number, config: ConfigMiembro) {
   const m = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, include: { usuario: true } });
   if (!m) throw noEncontrado("Miembro del equipo");
-  const v = await validarConfig(config);
-  await prisma.$transaction((tx) => aplicarConfig(tx, actor, idusuario, m.usuario.nombreCompleto ?? m.usuario.nmusuario, config, v, false));
+  // Sin rol ni atajo en el pedido, el miembro conserva el que tenía (si no, volvería al rol común).
+  const pedido = config.idrol === undefined && config.catalogo === undefined ? { ...config, idrol: m.idrol } : config;
+  const v = await validarConfig(pedido);
+  await prisma.$transaction((tx) => aplicarConfig(tx, actor, idusuario, m.usuario.nombreCompleto ?? m.usuario.nmusuario, pedido, v, false));
   return obtenerMiembro(idusuario);
 }
 

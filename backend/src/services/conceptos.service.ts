@@ -1,6 +1,7 @@
 import type { AlcanceConcepto, ModoRedondeo, Prisma, TipoConcepto, Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { diffCampos, registrarActividad } from "./auditoria.service";
+import { puedeEditarCatalogo } from "./equipo.service";
 import { dia, enTransaccion, planificarTramo, sinDemo, validarRango, type Vista } from "./vigencias";
 import type { ParametroConceptoInput } from "./convenios.service";
 import { conceptosUsados, validarFormulas, type Expresiones } from "../validators/formulas";
@@ -163,12 +164,19 @@ async function conceptoVisible(vista: Vista, idconcepto: bigint) {
   return c;
 }
 
+// Lo propio de la empresa se escribe con el permiso de la empresa: catalogo.editar solo abre lo global.
+function exigirPermisoDeEmpresa(vista: Vista) {
+  if (vista.soloCatalogo) throw new ServiceError("No tenés permiso para esta acción", 403);
+}
+
 /** Visible y además escribible por este actor. */
 async function conceptoEditable(actor: Usuario, vista: Vista, idconcepto: bigint) {
   const c = await conceptoVisible(vista, idconcepto);
-  if (c.alcance !== "EMPRESA" && !actor.esSuperadmin) {
-    throw new ServiceError("Los conceptos de sistema y de convenio son compartidos: solo un superadmin puede cambiarlos. Para tu empresa, usá una sobrescritura", 403);
-  }
+  if (c.alcance !== "EMPRESA") {
+    if (!(await puedeEditarCatalogo(actor))) {
+      throw new ServiceError("Los conceptos de sistema y de convenio son compartidos: solo los edita el equipo de Vetria con permiso de catálogo. Para tu empresa, usá una sobrescritura", 403);
+    }
+  } else exigirPermisoDeEmpresa(vista);
   return c;
 }
 
@@ -256,7 +264,9 @@ async function prepararVersion(concepto: Alcance & { codigo: string; idconcepto?
 
 export async function crearConcepto(actor: Usuario, vista: Vista, input: ConceptoInput) {
   const { alcance } = input;
-  if (alcance !== "EMPRESA" && !actor.esSuperadmin) throw new ServiceError("Solo un superadmin puede crear conceptos de sistema o de convenio", 403);
+  if (alcance !== "EMPRESA") {
+    if (!(await puedeEditarCatalogo(actor))) throw new ServiceError("Solo el equipo de Vetria con permiso de catálogo puede crear conceptos de sistema o de convenio", 403);
+  } else exigirPermisoDeEmpresa(vista);
   if (alcance === "CONVENIO") {
     if (!input.idconvenio) throw new ServiceError("Un concepto de convenio necesita 'idconvenio'", 400);
     if (!(await prisma.convenio.findFirst({ where: { idconvenio: input.idconvenio, deletedAt: null } }))) throw noEncontrado("Convenio");
@@ -446,6 +456,7 @@ async function validarSobrescritura(vista: Vista, concepto: { idconcepto: bigint
 }
 
 export async function crearSobrescritura(actor: Usuario, vista: Vista, idconcepto: bigint, input: SobrescrituraInput & { vigenteDesde: Date }) {
+  exigirPermisoDeEmpresa(vista);
   const c = await conceptoVisible(vista, idconcepto);
   const advertencias = await validarSobrescritura(vista, c, input);
   const { idempresa } = vista;
@@ -485,6 +496,7 @@ async function sobrescrituraViva(idempresa: number, idconcepto: bigint, id: bigi
 const textoParametros = (p: { clave: string; valorNumerico: unknown }[]) => [...p].sort((a, b) => a.clave.localeCompare(b.clave)).map((x) => `${x.clave}=${String(x.valorNumerico)}`).join("; ");
 
 export async function editarSobrescritura(actor: Usuario, vista: Vista, idconcepto: bigint, id: bigint, input: SobrescrituraInput) {
+  exigirPermisoDeEmpresa(vista);
   const c = await conceptoVisible(vista, idconcepto);
   const previa = await sobrescrituraViva(vista.idempresa, idconcepto, id);
   const vigenteHasta = input.vigenteHasta === undefined ? previa.vigenteHasta : input.vigenteHasta;
@@ -511,6 +523,7 @@ export async function editarSobrescritura(actor: Usuario, vista: Vista, idconcep
 }
 
 export async function eliminarSobrescritura(actor: Usuario, vista: Vista, idconcepto: bigint, id: bigint) {
+  exigirPermisoDeEmpresa(vista);
   const s = await sobrescrituraViva(vista.idempresa, idconcepto, id);
   await enTransaccion("Conflicto al dar de baja", async (tx) => {
     await tx.empresaConcepto.update({ where: { idempresaconcepto: id }, data: { deletedAt: new Date() } });

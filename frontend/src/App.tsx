@@ -42,9 +42,9 @@ function ConSesion({ children }: { children: React.ReactNode }) {
 
 // Contenido de una pantalla del registro, con su control de acceso.
 function Contenido({ pantalla }: { pantalla: Pantalla }) {
-  const { empresaActiva, usuario } = useAuth();
+  const { empresaActiva, usuario, puedeVerCatalogo } = useAuth();
   const permitido = useAcceso();
-  const requiereEmpresa = !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && !pantalla.gestionaGrupos && pantalla.ruta !== "/";
+  const requiereEmpresa = !(pantalla.catalogo && puedeVerCatalogo) && !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && !pantalla.gestionaGrupos && pantalla.ruta !== "/";
 
   if (requiereEmpresa && !empresaActiva) {
     return <SinPermiso mensaje={usuario?.esSuperadmin ? "Todavía no hay empresas. Creá una desde Empresas." : "Tu usuario no tiene ninguna empresa asignada."} />;

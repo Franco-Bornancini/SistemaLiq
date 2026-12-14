@@ -12,7 +12,7 @@ export async function listarRolesDeEmpresa(idempresa: number) {
 }
 
 export async function listarPermisos() {
-  return prisma.permiso.findMany({ where: { deletedAt: null }, orderBy: { idpermiso: "asc" }, select: { idpermiso: true, clave: true, nmpermiso: true, modulo: true } });
+  return prisma.permiso.findMany({ where: { deletedAt: null, clave: { notIn: ["catalogo.editar", "catalogo.ver"] } }, orderBy: { idpermiso: "asc" }, select: { idpermiso: true, clave: true, nmpermiso: true, modulo: true } });
 }
 
 // Quienes tienen acceso a la empresa activa, con su `origen`:
@@ -61,7 +61,11 @@ export async function listarUsuariosDeEmpresa(idempresa: number, opciones: { inc
       nmusuario: f.usuario.nmusuario,
       nombreCompleto: f.usuario.nombreCompleto,
       email: f.usuario.email,
+      dni: f.usuario.dni,
+      telefono: f.usuario.telefono,
       activo: f.usuario.activo,
+      ultimoIngreso: f.usuario.lastSignInAt,
+      alta: f.usuario.createdAt,
       idrol: f.rol.idrol,
       nmrol: f.rol.nmrol,
       origen,
@@ -73,5 +77,10 @@ export async function listarUsuariosDeEmpresa(idempresa: number, opciones: { inc
 export async function obtenerUsuarioDeEmpresa(idempresa: number, idusuario: number, opciones: { incluirSuperadmins?: boolean } = {}) {
   const fila = (await listarUsuariosDeEmpresa(idempresa, opciones)).find((u) => u.idusuario === idusuario);
   if (!fila) throw noEncontrado("Usuario");
-  return fila;
+  // Excepciones ALLOW/DENY de la persona en esta empresa (solo las cuentas de la empresa las tienen).
+  const excepciones = await prisma.usuarioEmpresaPermiso.findMany({
+    where: { idempresa, idusuario, deletedAt: null },
+    include: { permiso: { select: { clave: true } } },
+  });
+  return { ...fila, excepciones: excepciones.map((e) => ({ clave: e.permiso.clave, tipo: e.tipo })) };
 }

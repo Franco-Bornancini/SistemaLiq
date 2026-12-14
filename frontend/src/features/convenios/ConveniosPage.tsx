@@ -13,15 +13,14 @@ import { listarConvenios } from "./api";
 import { ConvenioModal } from "./ConvenioModal";
 
 export default function ConveniosPage() {
-  const { usuario } = useAuth();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
+  const { puedeCatalogo } = useAuth();
   const carga = useCarga(listarConvenios);
   const [q, setQ] = React.useState("");
   const [nuevo, setNuevo] = React.useState(false);
 
   return (
     <>
-      {esSuperadmin && (
+      {puedeCatalogo && (
         <AccionPagina>
           <Button type="button" onClick={() => setNuevo(true)}>
             <Plus className="size-4" aria-hidden="true" /> Nuevo convenio

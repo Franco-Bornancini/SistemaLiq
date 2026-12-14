@@ -67,7 +67,7 @@ export function UsuarioModal({ usuario, roles, onCerrar, onGuardado }: Props) {
           </Campo>
         </>
       )}
-      <Campo label="Teléfono" ayuda={usuario && usuario.telefono === undefined ? "El sistema todavía no muestra el guardado: escribilo de nuevo o se borra." : undefined}>
+      <Campo label="Teléfono">
         {(p) => <Input {...p} type="tel" autoComplete="off" {...campo("telefono")} />}
       </Campo>
       <div className="flex flex-col gap-2">

@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Manual de pruebas para el equipo de Vetria</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --navy: #0b1d32; --prim: #04736d; --prim-h: #035a55; --tint: #e9f6f4;
+    --green: #06ad99; --blue: #057ae3; --info: #045aa8; --info-bg: #e5f3fe;
+    --gris: #4b5563; --linea: #d7dee5; --fondo: #f6f8fa;
+    --ojo: #9a3412; --ojo-bg: #fff4e6; --ojo-borde: #f59e0b;
+    --ok-bg: #eaf7ee; --ok: #1d6b3a; --mal-bg: #fdecec; --mal: #a4262c;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 10.5pt; }
+  body { margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1c2733; line-height: 1.5; background: #fff; }
+  @page { size: A4; margin: 20mm 17mm 20mm 17mm;
+    @bottom-left { content: "VETRIA HR & Payroll · Manual de pruebas para el equipo"; font: 8pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+    @bottom-right { content: "Página " counter(page); font: 8pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+  }
+  @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+
+  /* Portada */
+  .portada { height: 297mm; width: 210mm; margin: 0 auto; position: relative; background: linear-gradient(160deg, #fff 0%, #fff 55%, var(--tint) 100%); page-break-after: always; break-after: page; overflow: hidden; }
+  .portada .franja { position: absolute; left: 0; top: 0; bottom: 0; width: 14mm; background: linear-gradient(180deg, var(--navy), var(--prim)); }
+  .portada .contenido { position: absolute; left: 34mm; right: 24mm; top: 52mm; }
+  .portada img.logo { width: 118mm; display: block; margin-bottom: 38mm; }
+  .portada .etiqueta { display: inline-block; background: var(--tint); color: var(--prim-h); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 9pt; padding: 3px 12px; border-radius: 999px; }
+  .portada h1 { break-before: auto; page-break-before: auto; font-size: 30pt; line-height: 1.12; color: var(--navy); margin: 14px 0 12px; border: 0; padding: 0; }
+  .portada p.sub { font-size: 13pt; color: var(--gris); margin: 0 0 14mm; max-width: 120mm; }
+  .portada .datos { border-top: 2px solid var(--green); padding-top: 8px; color: var(--gris); font-size: 10pt; width: 120mm; }
+  .portada .datos b { color: var(--navy); }
+  .portada .pie { position: absolute; left: 34mm; bottom: 16mm; font-size: 8.5pt; color: #6b7785; }
+
+  /* Estructura */
+  main { max-width: 182mm; margin: 0 auto; }
+  h1 { font-size: 20pt; color: var(--navy); border-bottom: 3px solid var(--green); padding-bottom: 6px; margin: 0 0 14px; break-before: page; page-break-before: always; }
+  h1 .n { color: var(--prim); margin-right: 6px; }
+  h1.sin-salto { break-before: auto; page-break-before: auto; }
+  h2 { font-size: 14pt; color: var(--prim-h); margin: 22px 0 6px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: var(--navy); margin: 14px 0 4px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0 6px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  a { color: var(--info); text-decoration: none; }
+  code, .kbd { font-family: Consolas, "Courier New", monospace; background: #eef2f5; padding: 0 4px; border-radius: 3px; font-size: .92em; }
+  .btn { display: inline-block; font-weight: 700; font-size: .9em; color: #fff; background: var(--prim); padding: 0 8px; border-radius: 5px; white-space: nowrap; }
+  .btn.sec { background: #fff; color: var(--navy); border: 1px solid #b9c4cf; padding: 0 7px; }
+  .menu { font-weight: 700; color: var(--navy); background: #eef2f5; padding: 0 6px; border-radius: 4px; white-space: nowrap; }
+
+  /* Índice */
+  .indice h1 { break-before: auto; page-break-before: auto; }
+  .indice { font-size: 9.5pt; line-height: 1.3; }
+  .indice > ol > li { margin: 5px 0 1px !important; }
+  .indice ol ol li { margin: 0 !important; }
+  .indice ol ol.dos-col { columns: 2; column-gap: 16px; }
+  .indice .leer { margin-top: 10px; } .indice .caja { margin-top: 10px !important; }
+  .indice ol { list-style: none; padding: 0; counter-reset: sec; }
+  .indice > ol > li { counter-increment: sec; margin: 9px 0 3px; font-weight: 700; font-size: 11.5pt; }
+  .indice > ol > li > a { color: var(--navy); }
+  .indice > ol > li::before { content: counter(sec) "  "; color: var(--prim); }
+  .indice ol ol { padding-left: 24px; margin-top: 2px; }
+  .indice ol ol li { font-weight: 400; font-size: 10pt; margin: 1px 0; counter-increment: none; }
+  .indice ol ol li::before { content: none; }
+  .indice ol ol li a { color: #33414f; }
+  .leer { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .leer div { background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 10px; font-size: 9.5pt; }
+  .leer b { display: block; color: var(--prim-h); margin-bottom: 2px; }
+
+  /* Recuadros */
+  .caja { border-radius: 8px; padding: 8px 12px 8px 14px; margin: 10px 0; border-left: 5px solid; break-inside: avoid; }
+  .caja > b:first-child { display: block; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1px; }
+  .caja p { margin: 3px 0; }
+  .tip { background: var(--tint); border-color: var(--prim); }
+  .tip > b:first-child { color: var(--prim-h); }
+  .ojo { background: var(--ojo-bg); border-color: var(--ojo-borde); }
+  .ojo > b:first-child { color: var(--ojo); }
+  .info { background: var(--info-bg); border-color: var(--blue); }
+  .info > b:first-child { color: var(--info); }
+  .pasa { background: var(--ok-bg); border-color: #3aa35f; }
+  .pasa > b:first-child { color: var(--ok); }
+
+  /* Tablas */
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.5pt; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 5px 8px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--linea); padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  tr { break-inside: avoid; }
+  td.c, th.c { text-align: center; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .si { color: var(--ok); font-weight: 700; } .no { color: #8a96a3; }
+  tr.total td { font-weight: 700; background: var(--tint); }
+
+  /* Checklist */
+  ul.check { list-style: none; padding-left: 2px; }
+  ul.check li { padding-left: 24px; position: relative; margin: 3px 0; }
+  ul.check li::before { content: ""; position: absolute; left: 2px; top: 3px; width: 11px; height: 11px; border: 1.6px solid var(--prim); border-radius: 2px; background: #fff; }
+
+  /* Pasos de la guía */
+  .paso { border: 1px solid var(--linea); border-radius: 10px; margin: 16px 0; overflow: hidden; }
+  .paso > header { background: var(--navy); color: #fff; padding: 7px 12px; display: flex; align-items: center; gap: 10px; break-after: avoid; }
+  .paso > header .num { background: var(--green); color: var(--navy); font-weight: 800; border-radius: 6px; padding: 0 8px; font-size: 10pt; }
+  .paso > header h3 { color: #fff; margin: 0; font-size: 12pt; flex: 1; }
+  .quien { font-size: 8pt; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; color: var(--navy); white-space: nowrap; }
+  .quien.sa { background: #ffe1a8; }
+  .paso .cuerpo { padding: 4px 14px 10px; }
+  .paso .donde { font-size: 9.5pt; color: var(--gris); margin: 6px 0 2px; }
+  .paso h4 { margin: 10px 0 2px; font-size: 9.5pt; text-transform: uppercase; letter-spacing: .06em; color: var(--prim-h); break-after: avoid; }
+  .campos td:first-child { width: 36%; font-weight: 600; }
+
+  /* Diagramas */
+  .flujo { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 6px 4px; margin: 12px 0; break-inside: avoid; }
+  .nodo { background: #fff; border: 1.6px solid var(--prim); border-radius: 9px; padding: 6px 10px; font-size: 9pt; text-align: center; min-width: 78px; color: var(--navy); font-weight: 600; }
+  .nodo small { display: block; font-weight: 400; color: var(--gris); font-size: 7.8pt; }
+  .nodo.sa { border-color: #e0a100; background: #fff8e1; }
+  .nodo.fin { background: var(--prim); color: #fff; } .nodo.fin small { color: #d6f2ee; }
+  .nodo.mal { border-color: #c0392b; background: var(--mal-bg); }
+  .flecha { align-self: center; color: var(--prim); font-weight: 800; font-size: 13pt; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+  .col { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 12px; background: var(--fondo); break-inside: avoid; }
+  .col h3 { margin-top: 0; }
+  .col.t { border-top: 4px solid var(--prim); } .col.a { border-top: 4px solid var(--blue); }
+  .leyenda { font-size: 8.5pt; color: var(--gris); text-align: center; margin-top: -6px; }
+  details { margin: 4px 0; }
+  .faq dt { font-weight: 700; color: var(--navy); margin-top: 9px; break-after: avoid; }
+  .faq dd { margin: 2px 0 0 0; }
+  .glos td:first-child { width: 22%; font-weight: 700; color: var(--navy); }
+  .plantilla { border: 2px dashed var(--prim); border-radius: 10px; padding: 8px 14px; background: #fff; break-inside: avoid; }
+  .plantilla table td:first-child { width: 28%; font-weight: 600; }
+  .plantilla td { height: 22px; }
+
+  @media screen { body { background: #e9edf1; } main, .portada, .indice { background: #fff; } main { padding: 10mm; box-shadow: 0 2px 14px rgba(0,0,0,.12); margin: 10px auto; } .portada { margin: 10px auto; box-shadow: 0 2px 14px rgba(0,0,0,.12); } }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; } main { padding: 0; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<section class="portada">
+  <div class="franja"></div>
+  <div class="contenido">
+    <img class="logo" src="assets/logo-horizontal.png" alt="VETRIA HR &amp; Payroll">
+    <span class="etiqueta">Guía para quienes empiezan a probar</span>
+    <h1>Manual de pruebas para el equipo de Vetria</h1>
+    <p class="sub">Cómo entrar al sistema, qué ves (y por qué), y un recorrido paso a paso para probar una liquidación de sueldos de punta a punta.</p>
+    <div class="datos">
+      <b>Versión 1.0</b> · 14 de diciembre de 2026<br>
+      Para: miembros del equipo de Vetria (no hace falta saber de sistemas)<br>
+      Modalidad que se prueba a fondo: <b>tercerizada</b>
+    </div>
+  </div>
+  <div class="pie">Documento interno. No lo compartas con clientes.</div>
+</section>
+
+<!-- ============================ ÍNDICE ============================ -->
+<main>
+<section class="indice">
+  <h1 class="sin-salto">Índice</h1>
+  <ol>
+    <li><a href="#s1">Qué es Vetria y cómo se trabaja</a>
+      <ol><li><a href="#s1-1">Las dos modalidades</a></li><li><a href="#s1-2">Qué puede hacer el equipo en cada una</a></li></ol></li>
+    <li><a href="#s2">Cómo ingresar</a>
+      <ol><li><a href="#s2-1">Primer ingreso</a></li><li><a href="#s2-2">Mi cuenta y cambio de contraseña</a></li><li><a href="#s2-3">El botón Ayuda y cerrar sesión</a></li></ol></li>
+    <li><a href="#s3">Por qué ves tan pocas pantallas</a>
+      <ol><li><a href="#s3-1">Cartera y módulos</a></li><li><a href="#s3-2">Qué tiene que hacer el superadmin</a></li><li><a href="#s3-3">Qué tenés que pedirle vos</a></li></ol></li>
+    <li><a href="#s4">Guía de prueba paso a paso (empresa tercerizada)</a>
+      <ol class="dos-col">
+        <li><a href="#p0">Antes de empezar: datos de prueba</a></li>
+        <li><a href="#p1">Paso 1 · Grupo</a></li><li><a href="#p2">Paso 2 · Empresa y módulos</a></li>
+        <li><a href="#p3">Paso 3 · Parámetros legales</a></li><li><a href="#p4">Paso 4 · Convenio</a></li>
+        <li><a href="#p5">Paso 5 · Categorías y escalas</a></li><li><a href="#p6">Paso 6 · Conceptos y fórmulas</a></li>
+        <li><a href="#p7">Paso 7 · Legajos</a></li><li><a href="#p8">Paso 8 · Período y novedades</a></li>
+        <li><a href="#p9">Paso 9 · Importar por planilla</a></li><li><a href="#p10">Paso 10 · Liquidación</a></li>
+        <li><a href="#p11">Paso 11 · Revisar recibos</a></li><li><a href="#p12">Paso 12 · Cierre</a></li><li><a href="#p13">Paso 13 · Reportes</a></li>
+      </ol></li>
+    <li><a href="#s5">Casos de prueba sugeridos</a>
+      <ol><li><a href="#s5-1">Camino feliz</a></li><li><a href="#s5-2">Errores de carga</a></li><li><a href="#s5-3">Período y liquidación cerrados</a></li><li><a href="#s5-4">Permisos y modalidades</a></li></ol></li>
+    <li><a href="#s6">Cómo reportar un problema</a></li>
+    <li><a href="#s7">Glosario y preguntas frecuentes</a></li>
+  </ol>
+
+  <div class="leer">
+    <div><b>Si es tu primer día</b>Leé las secciones 1, 2 y 3. Con eso entendés qué ves y a quién pedirle lo que te falta.</div>
+    <div><b>Si ya tenés acceso</b>Andá directo a la sección 4 y seguí los pasos en orden. Cada paso dice quién lo hace.</div>
+    <div><b>Si algo falla</b>Sección 6: qué anotar y cómo avisar. Un buen reporte ahorra horas.</div>
+  </div>
+
+  <div class="caja info" style="margin-top:16px"><b>Cómo se lee este manual</b>
+    <p><span class="menu">Menú</span> = nombre de una pantalla del menú de la izquierda. <span class="btn">Botón</span> = botón verde de la pantalla. <span class="btn sec">Botón</span> = botón secundario. Cada paso trae una lista para tildar (☐) y un recuadro verde con <b>qué debería pasar</b>. Si lo que ves es distinto, es justo lo que hay que reportar.</p>
+  </div>
+</section>
+
+<!-- ============================ 1 ============================ -->
+<h1 id="s1"><span class="n">1</span>Qué es Vetria y cómo se trabaja</h1>
+<p><b>VETRIA HR &amp; Payroll</b> es un sistema para liquidar sueldos en Argentina. Sirve a muchas empresas a la vez, cada una con sus datos separados de las demás. Se carga la gente (legajos), lo que pasó en el mes (novedades), el sistema calcula el sueldo de cada persona (liquidación) y genera los recibos en PDF.</p>
+
+<h2 id="s1-1">1.1 Las dos modalidades</h2>
+<p>Cada empresa cliente trabaja de una de dos maneras. En el sistema la ves como una etiqueta junto al nombre de la empresa:</p>
+<div class="dos">
+  <div class="col t"><h3>Tercerizada</h3><p><b>Liquida Vetria.</b> El equipo carga legajos y novedades, calcula, cierra y entrega los recibos. La empresa, como mucho, manda sus novedades o mira los resultados.</p></div>
+  <div class="col a"><h3>Autogestión</h3><p><b>Liquida la propia empresa</b> con su gente (administrador, liquidador, contador…). Vetria la acompaña: enseña, explica y mira datos si hubo un problema. <b>No modifica nada.</b></p></div>
+</div>
+
+<h2 id="s1-2">1.2 Qué puede hacer el equipo de Vetria en cada una</h2>
+<table>
+  <tr><th></th><th>Empresa tercerizada</th><th>Empresa en autogestión</th></tr>
+  <tr><td><b>Qué hacés</b></td><td><b>Operás y liquidás</b>: legajos, novedades, importaciones, períodos, liquidaciones, recibos y reportes.</td><td><b>Solo mirás</b>: legajos, novedades, períodos, liquidaciones, reportes y cuentas de la empresa.</td></tr>
+  <tr><td>Abrir/cerrar períodos, calcular y cerrar liquidaciones</td><td class="si">Sí</td><td class="no">No (solo lectura)</td></tr>
+  <tr><td>Reabrir períodos y liquidaciones, anular</td><td class="si">Sí</td><td class="no">No</td></tr>
+  <tr><td>Ver y bajar recibos (PDF)</td><td class="si">Sí</td><td class="no">No</td></tr>
+  <tr><td>Ver la auditoría de la empresa</td><td class="si">Sí</td><td class="no">No</td></tr>
+  <tr><td>Ver CBU y documentos, exportar a Excel</td><td class="si">Sí</td><td class="no">No</td></tr>
+  <tr><td>Ver cuánto cobra cada persona</td><td class="si">Sí</td><td class="si">Sí</td></tr>
+  <tr><td>Crear cuentas de usuarios de la empresa</td><td>Sí, solo con roles que no den más de lo que vos tenés</td><td class="no">No</td></tr>
+</table>
+<div class="caja info"><b>Cómo lo vas a notar</b><p>En una empresa de autogestión aparece arriba de cada pantalla el aviso <i>«Modo soporte: solo lectura»</i> y los botones de cargar, calcular o cerrar directamente no están.</p></div>
+
+<div class="caja ojo"><b>Esto nunca lo hace un miembro del equipo (en ninguna modalidad)</b>
+<p>Crear o editar roles, quitar usuarios de una empresa, suspender o dar de baja empresas, activar o desactivar módulos de una empresa que ya existe. Eso es del <b>superadmin</b> (el dueño de Vetria; hay uno o dos).</p>
+<p>Y lo que es <b>global</b> (convenios, categorías, escalas, parámetros legales y conceptos de sistema o de convenio) es el <b>«catálogo general»</b>: lo comparten todas las empresas. Lo escribe el superadmin o un miembro del equipo al que el superadmin le dio el nivel <b>«Catálogo general: ver y editar»</b> (ver 3.1). Si no lo tenés, lo ves pero no lo cambiás. Ni siquiera el administrador de una empresa cliente puede escribirlo.</p></div>
+
+<div class="caja tip"><b>Tip · todo queda registrado</b>
+<p>Cada vez que alguien del equipo entra a una empresa que no es suya, el sistema lo anota en la auditoría de esa empresa («Acceso del equipo de Vetria»: quién, cuándo, desde qué conexión). Trabajá tranquilo, pero con cuidado: se ve.</p></div>
+
+<!-- ============================ 2 ============================ -->
+<h1 id="s2"><span class="n">2</span>Cómo ingresar</h1>
+
+<h2 id="s2-1">2.1 Primer ingreso</h2>
+<ol>
+  <li>Abrí en el navegador la dirección del sistema que te pasó Franco.</li>
+  <li>En <b>«DNI o email»</b> escribí tu DNI (con o sin puntos) o tu email. Si no tenés email cargado, entrás solo con el DNI.</li>
+  <li>En <b>«Contraseña»</b> escribí la contraseña inicial que te dio el superadmin (tiene 10 caracteres o más).</li>
+  <li>Tocá <span class="btn">Ingresar</span>.</li>
+  <li><b>Cambiá la contraseña enseguida</b> (ver 2.2): la inicial se pasó por chat o mail y no debería quedar como definitiva.</li>
+</ol>
+<div class="caja pasa"><b>Qué debería pasar</b><p>Entrás y ves el menú de la izquierda y arriba, junto al logo, el selector <b>«Empresa activa»</b> (puede decir «Sin empresa» si todavía no tenés cartera). Si algo está mal, aparece «No se pudo iniciar sesión»: el mensaje es el mismo si el usuario no existe o si la contraseña es incorrecta, a propósito.</p></div>
+<div class="caja ojo"><b>Ojo</b><p>Si el sistema dice <i>«Tu sesión expiró. Ingresá de nuevo para seguir.»</i>, no es una falla: la sesión se vence sola. Volvé a ingresar.</p></div>
+
+<h2 id="s2-2">2.2 Mi cuenta y cambio de contraseña</h2>
+<p>Arriba a la derecha tenés un círculo con tus iniciales (el «Menú de cuenta»). Ahí están tres opciones:</p>
+<table>
+  <tr><th>Opción</th><th>Para qué sirve</th></tr>
+  <tr><td><b>Mi cuenta</b></td><td>Ver y corregir tu nombre completo, email, DNI y teléfono. El DNI o el email te sirven para ingresar.</td></tr>
+  <tr><td><b>Cambiar contraseña</b></td><td>Te pide la contraseña actual, la nueva (mínimo 10 caracteres) y repetir la nueva. Si no coinciden, avisa «Las contraseñas nuevas no coinciden».</td></tr>
+  <tr><td><b>Cerrar sesión</b></td><td>Pide confirmación («¿Cerrar sesión?»). Hacelo siempre en computadoras compartidas.</td></tr>
+</table>
+<ul class="check">
+  <li>Entré con mi DNI (o email) y la contraseña inicial.</li>
+  <li>Abrí «Mi cuenta» y los datos están bien. Si me falta el email, lo cargué.</li>
+  <li>Cambié la contraseña y pude volver a entrar con la nueva.</li>
+  <li>Cerré sesión y el sistema me llevó al ingreso.</li>
+</ul>
+<div class="caja ojo"><b>Ojo · cuentas sin email</b><p>Si tu cuenta no tiene email (entrás solo con DNI), <b>no hay recuperación de contraseña por correo</b>. Si la olvidás, tiene que restablecértela un administrador. Para evitarlo, cargá un email real en «Mi cuenta»: desde entonces entrás también con él.</p></div>
+<div class="caja tip"><b>Tip · contraseña</b><p>Usá una larga y que no uses en otro sitio. Mínimo 10 caracteres; una frase de cuatro palabras funciona muy bien.</p></div>
+
+<h2 id="s2-3">2.3 El botón Ayuda y cerrar sesión</h2>
+<p>Al lado del título de <b>cada pantalla</b> hay un botón <span class="btn sec">Ayuda</span>. Abre un panel lateral con qué hace la pantalla, el paso a paso, qué hace cada botón, qué permiso hace falta, qué cambia según la modalidad y las dudas frecuentes. Si la pantalla tiene pestañas, muestra primero la ayuda de la pestaña en la que estás. Este manual y esa ayuda se complementan: <b>ante la duda, abrí la Ayuda de la pantalla</b>.</p>
+
+<!-- ============================ 3 ============================ -->
+<h1 id="s3"><span class="n">3</span>Por qué ves tan pocas pantallas</h1>
+<p>Si sos un miembro nuevo, al entrar probablemente veas solo <b>Inicio</b>, <b>Empresa activa</b> y <b>Grupos y módulos</b>. <b>Es normal y no es un error.</b> Todavía no tenés asignadas empresas ni módulos, y el sistema te muestra únicamente lo que tenés permitido.</p>
+
+<h2 id="s3-1">3.1 Cartera y módulos</h2>
+<p>El equipo de Vetria <b>no ve todas las empresas</b>. El superadmin le define a cada miembro tres cosas:</p>
+<table>
+  <tr><th>Qué</th><th>Qué significa</th></tr>
+  <tr><td><b>Cartera</b></td><td>Qué empresas atendés. Si te asignan un <b>grupo</b>, ves todas sus empresas, <b>también las que se creen después</b>. Si te asignan una <b>empresa suelta</b>, ves solo esa.</td></tr>
+  <tr><td><b>Módulos</b></td><td>Qué partes del sistema ves: Liquidación, Importación, Legajos completos, Presentismo, Reportes, etc. En cada empresa ves solo lo que coincide entre <i>tus módulos</i> y <i>los módulos que esa empresa tiene habilitados</i>.</td></tr>
+  <tr><td><b>Qué podés dar de alta</b></td><td>Si podés crear/editar <b>empresas</b> y/o <b>grupos</b>. Suspender, dar de baja y activar módulos de una empresa existente nunca: eso es del superadmin.</td></tr>
+  <tr><td><b>Catálogo general</b></td><td>Tres niveles, que solo asigna el superadmin: <b>Sin acceso propio</b> (ves convenios, conceptos y parámetros solo dentro de las empresas que atendés), <b>Solo ver</b> (los ves aunque no tengas ninguna empresa) o <b>Ver y editar</b> (cargás y mantenés convenios, categorías, escalas, conceptos de sistema y de convenio y parámetros legales). <b>No da acceso a los datos de ninguna empresa</b>: legajos, novedades y liquidaciones siguen dependiendo de tu cartera y tus módulos.</td></tr>
+</table>
+<div class="caja info"><b>El perfil «Administrador de Vetria»</b><p>No es un rol aparte: es un atajo de la pantalla <span class="menu">Equipo de Vetria</span> (botón «Aplicar perfil Administrador de Vetria»). Deja el catálogo en «ver y editar» y marca los módulos de Sueldos (Legajos, Presentismo, Importación, Liquidación y Reportes). <b>No da cartera</b>: las empresas se asignan aparte. Solo lo puede aplicar el superadmin. Por debajo, el sistema usa los roles «Equipo de Vetria», «Equipo de Vetria (ve el catálogo)» y «Equipo de Vetria (con catálogo)» según el nivel elegido.</p></div>
+
+<div class="flujo">
+  <div class="nodo sa">Superadmin<small>arma el equipo</small></div><div class="flecha">→</div>
+  <div class="nodo">Tu cuenta<small>cartera + módulos + altas</small></div><div class="flecha">→</div>
+  <div class="nodo">Empresa<small>módulos habilitados</small></div><div class="flecha">→</div>
+  <div class="nodo fin">Lo que ves<small>la intersección de ambos</small></div>
+</div>
+<p class="leyenda">Ejemplo: si vos tenés Liquidación y Reportes, pero la empresa tiene Liquidación e Importación, en esa empresa ves solo Liquidación.</p>
+
+<h3>Qué pantallas aparecen y qué necesitan</h3>
+<table>
+  <tr><th>Pantalla (menú)</th><th>Para verla hace falta</th></tr>
+  <tr><td><b>Inicio</b></td><td>Nada. Para el equipo es el <b>panel de cartera</b>: una tarjeta por empresa con modalidad, módulos y totales, y el botón «Entrar a la empresa».</td></tr>
+  <tr><td><b>Empresa activa</b></td><td>Ser del equipo. Son los accesos de la empresa elegida arriba.</td></tr>
+  <tr><td><b>Grupos y módulos</b></td><td>Tener habilitado «dar de alta grupos» (o ser superadmin). El botón de módulos del grupo es solo del superadmin.</td></tr>
+  <tr><td><b>Empresas</b></td><td>Tener habilitado «dar de alta empresas» (solo dentro de grupos de tu cartera) o ser superadmin.</td></tr>
+  <tr><td><b>Legajos</b></td><td>Permiso de ver legajos. La pestaña «Familiares» necesita además el módulo <b>Legajos completos</b>.</td></tr>
+  <tr><td><b>Novedades</b></td><td>Módulo <b>Presentismo</b> o <b>Importación</b>.</td></tr>
+  <tr><td><b>Importación</b></td><td>Módulo <b>Importación</b>.</td></tr>
+  <tr><td><b>Convenios · Parámetros legales · Conceptos</b></td><td>No dependen de un módulo. Las ves con el permiso de ver o con el catálogo en «Solo ver» (esta opción, sin necesidad de tener empresas). Solo las editás con el catálogo en «Ver y editar» (o siendo superadmin).</td></tr>
+  <tr><td><b>Liquidaciones</b></td><td>Módulo <b>Liquidación</b>.</td></tr>
+  <tr><td><b>Reportes</b></td><td>Módulos <b>Liquidación</b> y <b>Reportes</b>.</td></tr>
+  <tr><td><b>Usuarios · Roles y permisos · Auditoría</b></td><td>Los permisos respectivos. En autogestión el equipo no ve la auditoría.</td></tr>
+  <tr><td><b>Equipo de Vetria</b></td><td>Solo superadmin.</td></tr>
+</table>
+
+<h2 id="s3-2">3.2 Qué tiene que hacer el superadmin</h2>
+<p>Para que un miembro nuevo pueda probar, el superadmin hace esto en <span class="menu">Equipo de Vetria</span> (si el miembro todavía no existe, primero lo crea):</p>
+<ol>
+  <li><span class="menu">Equipo de Vetria</span> → <span class="btn">Nuevo miembro</span> (título «Nuevo miembro del equipo»). Completa <b>Nombre completo</b>, <b>Nombre de usuario</b> (mínimo 3 caracteres), <b>DNI</b>, Email (opcional), Teléfono (opcional) y <b>Contraseña inicial</b> (10 o más). Si ese email ya tiene cuenta, no se crea otra: la persona se suma al equipo y conserva su contraseña.</li>
+  <li>En <b>«Qué módulos puede ver»</b>, tilda los módulos. Para esta guía de prueba: <b>Liquidación, Importación, Legajos completos, Presentismo y Reportes</b> (el botón <span class="btn sec">Aplicar perfil «Administrador de Vetria»</span> los marca de una vez, y además deja el catálogo en «Ver y editar»).</li>
+  <li>En <b>«Catálogo general»</b>, elegí el nivel: «Sin acceso propio (solo lo ve dentro de las empresas que atiende)», «Puede verlo, sin necesidad de tener empresas» o «Puede verlo, cargarlo y mantenerlo». Para que alguien pueda hacer los pasos 3 a 6 de la guía, tiene que quedar en el último.</li>
+  <li>En <b>«Empresas que atiende (su cartera)»</b>, tilda un <b>grupo</b> (todas sus empresas, también las futuras) o empresas sueltas. <i>Si no marca nada, la persona no ve ninguna empresa.</i></li>
+  <li>En <b>«Qué puede dar de alta»</b>, enciende empresas y/o grupos si corresponde.</li>
+  <li><span class="btn">Crear miembro</span>. Después le pasa la contraseña inicial por un canal seguro.</li>
+  <li>Para cambiar algo más adelante: el lápiz <b>«Editar …»</b> de la fila del miembro → <span class="btn">Guardar</span>. <b>Lo que se marca reemplaza lo anterior</b>: hay que dejar tildado también lo que ya tenía. «Sacar del equipo» le quita cartera y módulos, pero no borra su cuenta.</li>
+</ol>
+<div class="caja tip"><b>Tip</b><p>Si después de que te asignen algo no lo ves, cerrá sesión y volvé a entrar. Las pantallas se arman con lo que el sistema te informa al ingresar.</p></div>
+
+<h2 id="s3-3">3.3 Qué tenés que pedirle vos</h2>
+<p>Mandale al superadmin este mensaje, completando lo que corresponda:</p>
+<div class="plantilla">
+<p><b>Pedido de acceso para pruebas</b></p>
+<p>Hola, soy <i>[tu nombre]</i> (DNI <i>[número]</i>). Para probar el sistema necesito:</p>
+<ul>
+  <li><b>Cartera:</b> el grupo / la empresa <i>[nombre de la empresa de prueba y, si hay, la de autogestión]</i>.</li>
+  <li><b>Módulos:</b> Liquidación, Importación, Legajos completos, Presentismo y Reportes.</li>
+  <li><b>Altas:</b> poder dar de alta empresas y grupos <i>[sí / no]</i>.</li>
+  <li><b>Catálogo general:</b> <i>[sin acceso / solo ver / ver y editar]</i>. Para armar convenios, parámetros y conceptos necesito «ver y editar».</li>
+</ul>
+<p>Gracias.</p>
+</div>
+<div class="caja ojo"><b>Ojo</b><p>Quien pide el alta de empresas también necesita los módulos: <b>solo podés habilitar a una empresa los módulos que vos mismo tenés</b>. Sin módulos asignados, el formulario no te deja marcar ninguno («No tenés este módulo asignado, no lo podés habilitar»).</p></div>
+
+<!-- ============================ 4 ============================ -->
+<h1 id="s4"><span class="n">4</span>Guía de prueba paso a paso</h1>
+<p>Vas a armar desde cero una empresa de prueba <b>tercerizada</b> y liquidarle el sueldo a dos personas. Cada paso dice <b>dónde</b> se hace, <b>quién</b> puede hacerlo, <b>qué hacer</b> y <b>qué debería pasar</b>. Los números están pensados para poder comprobar el resultado a mano.</p>
+
+<div class="flujo">
+  <div class="nodo sa">1 Grupo</div><div class="flecha">→</div><div class="nodo sa">2 Empresa<small>y módulos</small></div><div class="flecha">→</div>
+  <div class="nodo sa">3 Parámetro<small>legal</small></div><div class="flecha">→</div><div class="nodo sa">4 Convenio</div><div class="flecha">→</div>
+  <div class="nodo sa">5 Categoría<small>y escala</small></div><div class="flecha">→</div><div class="nodo sa">6 Conceptos<small>y fórmulas</small></div>
+</div>
+<div class="flujo">
+  <div class="nodo">7 Legajos</div><div class="flecha">→</div><div class="nodo">8 Período<br><small>y novedades</small></div><div class="flecha">→</div>
+  <div class="nodo">9 Importar<small>planilla</small></div><div class="flecha">→</div><div class="nodo">10 Liquidar</div><div class="flecha">→</div>
+  <div class="nodo">11 Revisar<small>recibos</small></div><div class="flecha">→</div><div class="nodo">12 Cierre</div><div class="flecha">→</div><div class="nodo fin">13 Reportes</div>
+</div>
+<p class="leyenda">Los recuadros dorados son pasos de superadmin (o de quien tenga permiso de alta o catálogo «Ver y editar»). Los demás los hace el equipo.</p>
+
+<h2 id="p0">Antes de empezar: datos de prueba</h2>
+<p>Usá siempre estos datos, así todos prueban lo mismo y podemos comparar resultados. Son inventados.</p>
+<table class="campos">
+  <tr><th>Dato</th><th>Valor</th></tr>
+  <tr><td>Grupo</td><td>PRUEBA - Grupo Manual</td></tr>
+  <tr><td>Empresa</td><td>Nombre corto: <b>Prueba Manual</b> · Razón social: <b>Prueba Manual S.A.</b> · CUIT <b>30-71234567-1</b> · Modalidad <b>Tercerizada</b></td></tr>
+  <tr><td>Parámetro legal</td><td><code>prueba.alicuota_jubilacion</code> = 11 % (porcentaje)</td></tr>
+  <tr><td>Convenio</td><td>Código <b>PRUEBA-01</b> · Nombre <b>PRUEBA - Convenio de prueba</b></td></tr>
+  <tr><td>Categoría y escala</td><td>Categoría <b>A</b> (“Categoría A”) · Básico mensual <b>1.000.000,00</b>, vigente desde el 01/01/2026</td></tr>
+  <tr><td>Legajo 1</td><td><b>Pérez, Ana</b> · documento 30123456 · CUIL 27-30123456-8 · ingreso 10/03/2021 (5 años de antigüedad)</td></tr>
+  <tr><td>Legajo 2</td><td><b>Gómez, Luis</b> · documento 33123456 · CUIL 20-33123456-8 · ingreso 15/06/2024 (2 años de antigüedad)</td></tr>
+  <tr><td>Cuenta bancaria</td><td>CBU <code>0110001300000123456784</code> (válido, inventado)</td></tr>
+  <tr><td>Período a liquidar</td><td>Noviembre 2026</td></tr>
+</table>
+<h3>Los conceptos que vamos a crear (todos del convenio de prueba)</h3>
+<table>
+  <tr><th>Código</th><th>Nombre / texto en el recibo</th><th>Tipo</th><th>Fórmula</th></tr>
+  <tr><td>0010</td><td>Sueldo básico</td><td>Remunerativo</td><td><code>basico_escala</code></td></tr>
+  <tr><td>0020</td><td>Antigüedad</td><td>Remunerativo</td><td><code>basico_escala * 0.01 * anios_antiguedad</code></td></tr>
+  <tr><td>0030</td><td>Horas extra al 50 %</td><td>Remunerativo</td><td>Fórmula: <code>basico_escala / 200 * 1.5 * cantidad</code> · Cantidad: <code>horas_extra_50</code></td></tr>
+  <tr><td>0090</td><td>Aporte jubilatorio 11 %</td><td>Aporte</td><td><code>base.JUBILACION * legal.prueba.alicuota_jubilacion</code></td></tr>
+  <tr><td>0100</td><td>Adelantos</td><td>Deducción</td><td><code>adelantos</code></td></tr>
+</table>
+<h3>Resultado que tiene que dar (para comparar al final)</h3>
+<table>
+  <tr><th></th><th class="num">Pérez, Ana</th><th class="num">Gómez, Luis</th><th class="num">Total</th></tr>
+  <tr><td>Novedades del mes</td><td class="num">10 hs extra al 50 %</td><td class="num">4 hs extra al 50 % y adelanto de $ 100.000</td><td></td></tr>
+  <tr><td>0010 Sueldo básico</td><td class="num">1.000.000,00</td><td class="num">1.000.000,00</td><td class="num">2.000.000,00</td></tr>
+  <tr><td>0020 Antigüedad</td><td class="num">50.000,00</td><td class="num">20.000,00</td><td class="num">70.000,00</td></tr>
+  <tr><td>0030 Horas extra 50 %</td><td class="num">75.000,00</td><td class="num">30.000,00</td><td class="num">105.000,00</td></tr>
+  <tr><td><b>Remunerativo</b></td><td class="num"><b>1.125.000,00</b></td><td class="num"><b>1.050.000,00</b></td><td class="num"><b>2.175.000,00</b></td></tr>
+  <tr><td>0090 Aporte jubilatorio 11 %</td><td class="num">123.750,00</td><td class="num">115.500,00</td><td class="num">239.250,00</td></tr>
+  <tr><td>0100 Adelantos</td><td class="num">—</td><td class="num">100.000,00</td><td class="num">100.000,00</td></tr>
+  <tr class="total"><td>Neto</td><td class="num">1.001.250,00</td><td class="num">834.500,00</td><td class="num">1.835.750,00</td></tr>
+</table>
+<div class="caja ojo"><b>Ojo · son datos globales</b><p>Convenios, parámetros legales y conceptos de convenio <b>los ven todas las empresas</b>. Por eso llevan «PRUEBA» en el nombre: para que no se confundan con datos de clientes. Y una liquidación cerrada <b>no se borra</b>: nunca pruebes con una empresa real. Al terminar, el superadmin (o quien tenga catálogo «Ver y editar») puede dar de baja lo de prueba.</p></div>
+<div class="caja tip"><b>Tip · quién hace qué en esta guía</b><p>Los pasos 1 y 2 (grupo y empresa) los hace el <b>superadmin</b> o un miembro con permiso de altas. Los pasos 3 a 6 (parámetro, convenio, escalas y conceptos) los hace el <b>superadmin</b> o un miembro con <b>«Catálogo general: ver y editar»</b>. Los pasos 7 a 13 los hacés <b>vos como miembro del equipo</b>, con la empresa de prueba en tu cartera y los módulos asignados. Si estás probando solo con tu cuenta de superadmin, hacé todo igual: la guía no cambia.</p></div>
+<ul class="check">
+  <li>Tengo mi cuenta funcionando (sección 2).</li>
+  <li>El superadmin sabe que vamos a crear la empresa de prueba y a quién le va a quedar en la cartera.</li>
+  <li>Tengo anotados los datos de arriba a mano.</li>
+</ul>
+
+<!-- PASO 1 -->
+<div class="paso" id="p1">
+  <header><span class="num">1</span><h3>Alta del grupo</h3><span class="quien sa">Superadmin o «alta de grupos»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Plataforma → Grupos y módulos</span></p>
+    <p>Un grupo es la cuenta que contrata Vetria; puede tener una o varias empresas.</p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nuevo grupo</span>.</li>
+      <li>En <b>Nombre</b> escribí <code>PRUEBA - Grupo Manual</code>.</li>
+      <li>Tocá <span class="btn">Crear grupo</span>.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>El grupo aparece en la lista con «Sin empresas» y estado «Activo». Si lo creó un miembro del equipo, queda automáticamente en su cartera. Los módulos <b>no</b> se eligen acá: se habilitan al dar de alta cada empresa.</p></div>
+    <ul class="check"><li>El grupo aparece en la lista.</li><li>Lo puedo editar (lápiz «Editar …») y el nombre se actualiza.</li></ul>
+  </div>
+</div>
+
+<!-- PASO 2 -->
+<div class="paso" id="p2">
+  <header><span class="num">2</span><h3>Alta de la empresa con sus módulos</h3><span class="quien sa">Superadmin o «alta de empresas»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Plataforma → Empresas</span></p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nueva empresa</span> (título «Nueva empresa»).</li>
+      <li>Completá el formulario:
+        <table class="campos">
+          <tr><td>Grupo</td><td>PRUEBA - Grupo Manual</td></tr>
+          <tr><td>Modalidad</td><td>Tercerizada</td></tr>
+          <tr><td>Nombre corto</td><td>Prueba Manual</td></tr>
+          <tr><td>Razón social</td><td>Prueba Manual S.A.</td></tr>
+          <tr><td>CUIT</td><td>30-71234567-1 (con o sin guiones)</td></tr>
+          <tr><td>Condición de IVA, Teléfono, Email</td><td>A gusto (opcionales)</td></tr>
+          <tr><td>Módulos habilitados</td><td>Dejá <b>apagado</b> «Usar los módulos que ya tiene el grupo» y tildá: <b>Liquidación, Importación, Legajos completos, Presentismo y Reportes</b></td></tr>
+        </table></li>
+      <li>Tocá <span class="btn">Revisar alta</span>. Todavía <b>no se creó nada</b>: el sistema te muestra un resumen.</li>
+      <li>Leé el resumen («Confirmá el alta»: empresa, CUIT, grupo, modalidad, <i>roles que se copian</i>, <i>módulos activos</i>). Si algo está mal, <span class="btn sec">Volver</span>.</li>
+      <li>Si está bien, tocá <span class="btn">Crear empresa</span>.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>La empresa aparece en la lista (etiqueta «Tercerizada», estado «Activa»). Se le copian los roles (Administrador de empresa, Liquidador, Contador, Operador de novedades, Consulta, Colaborador). Si tenés la empresa en tu cartera, aparece en el selector «Empresa activa» y en tu <b>Inicio</b>.</p></div>
+    <div class="caja ojo"><b>Ojo</b><p>Si usás «Usar los módulos que ya tiene el grupo» con un grupo recién creado, la empresa queda <b>sin módulos</b>. Marcalos a mano. Y si el CUIT ya existe, el sistema lo rechaza: probá con otro de 11 dígitos válidos.</p></div>
+    <ul class="check">
+      <li>«Revisar alta» no creó nada hasta confirmar (probé «Volver»).</li>
+      <li>El resumen listó los 5 módulos que marqué.</li>
+      <li>La empresa aparece en la lista, en «Empresa activa» (arriba) y en Inicio.</li>
+      <li>Elegí la empresa como <b>Empresa activa</b> y ahora el menú muestra Legajos, Novedades, Importación, Liquidaciones y Reportes.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- PASO 3 -->
+<div class="paso" id="p3">
+  <header><span class="num">3</span><h3>Parámetro legal</h3><span class="quien sa">Superadmin o catálogo «Ver y editar»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Parámetros legales</span></p>
+    <p>Son valores que fija la ley y cambian con el tiempo (topes, alícuotas, mínimos). Cada valor tiene fecha de vigencia: así las liquidaciones viejas no se alteran. Acá cargamos un porcentaje <b>inventado</b> solo para probar.</p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nuevo parámetro</span>.</li>
+      <li>Completá: <b>Clave</b> <code>prueba.alicuota_jubilacion</code> · <b>Tipo de valor</b> Porcentaje · <b>Valor</b> <code>11</code> (se escribe como porcentaje: 11 = 11 %) · <b>Vigente desde</b> 01/01/2026 (dejá «hasta» vacío) · <b>Descripción</b> «Alícuota de prueba» · <b>Fuente</b> «Manual de pruebas».</li>
+      <li>Guardá.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>El parámetro aparece en la lista con su vigencia marcada «Rige hoy». En las fórmulas se llama <code>legal.prueba.alicuota_jubilacion</code>.</p></div>
+    <h4>Probá además</h4>
+    <ul class="check">
+      <li>Cargá un segundo valor con «Nuevo valor» (por ejemplo 12 % desde 01/01/2027): el tramo anterior se cierra solo el día previo, sin pisarse.</li>
+      <li>Usá la fecha «¿qué rige al…?» para ver qué valor rige en distintas fechas. <i>Después dalo de baja o corregilo para que no quede un valor futuro suelto.</i></li>
+    </ul>
+    <div class="caja info"><b>Si tu catálogo es «Solo ver» o «Sin acceso propio»</b><p>Vas a ver la pantalla en lectura, sin botones de alta. Eso también es parte de la prueba (ver caso P5).</p></div>
+  </div>
+</div>
+
+<!-- PASO 4 -->
+<div class="paso" id="p4">
+  <header><span class="num">4</span><h3>Convenio</h3><span class="quien sa">Superadmin o catálogo «Ver y editar»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Convenios</span></p>
+    <p>Un convenio colectivo define las categorías y cuánto cobra cada una. De acá sale el sueldo básico.</p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nuevo convenio</span>.</li>
+      <li><b>Código</b> <code>PRUEBA-01</code> · <b>Nombre</b> <code>PRUEBA - Convenio de prueba</code> · <b>Rubro</b> «Prueba» · <b>Sindicato</b> (opcional). Guardá.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>El convenio aparece en la lista con 0 categorías. Al tocarlo se abre su detalle con dos pestañas: <b>«Categorías y escalas»</b> y <b>«Conceptos aplicados»</b>.</p></div>
+    <ul class="check"><li>El buscador («Buscar convenio») lo encuentra por nombre.</li><li>Se abre el detalle al tocar la fila.</li></ul>
+  </div>
+</div>
+
+<!-- PASO 5 -->
+<div class="paso" id="p5">
+  <header><span class="num">5</span><h3>Categorías y escalas</h3><span class="quien sa">Superadmin o catálogo «Ver y editar»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Convenios → PRUEBA-01 → «Categorías y escalas»</span></p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nueva categoría</span>: <b>Código</b> <code>A</code>, <b>Nombre</b> «Categoría A», <b>Orden</b> 1. Guardá.</li>
+      <li>Tocá la categoría en la tabla (Categoría · Básico · Escala que rige). Abajo aparece su historial de escalas.</li>
+      <li>Tocá <span class="btn">Nueva escala</span>: <b>Vigente desde</b> 01/01/2026 (hasta vacío) · <b>Básico</b> <code>1.000.000,00</code> · <b>El básico es</b> mensual · <b>Origen</b> «Prueba».</li>
+      <li>Guardá.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>La categoría A muestra básico 1.000.000,00 y «Rige hoy». El historial lista la escala con su vigencia.</p></div>
+    <h4>Probá además</h4>
+    <ul class="check">
+      <li>Cargá otra escala <b>desde una fecha futura</b> (ej. 01/01/2027, básico 1.200.000): la anterior se cierra sola el día previo y la nueva figura como «Futura». <b>Después dala de baja</b> para dejar la prueba limpia.</li>
+      <li>Intentá cargar una escala que <b>se superponga</b> con otra: el sistema responde con un error de superposición y no guarda.</li>
+      <li>Usá la fecha de consulta para ver qué escala rige en otro día.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- PASO 6 -->
+<div class="paso" id="p6">
+  <header><span class="num">6</span><h3>Conceptos y fórmulas</h3><span class="quien sa">Superadmin o catálogo «Ver y editar»</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Conceptos</span></p>
+    <p>Un <b>concepto</b> es cada renglón del recibo. Cada uno tiene <b>versiones</b> con fórmula y fechas. Al crearlo elegís el <b>alcance</b>: <i>Sistema</i> (se comparte y no se liquida hasta aplicarlo a un convenio), <i>Convenio</i> (entra solo en los legajos de ese convenio) o <i>Empresa</i> (propio de una empresa). En esta guía usamos <b>Convenio</b>, así entra solo.</p>
+    <h4>Qué hacer (repetir para cada concepto de la tabla de la página anterior)</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nuevo concepto</span>. Elegí <b>Alcance</b> Convenio, <b>Convenio</b> «PRUEBA - Convenio de prueba», <b>Código</b> (ej. <code>0010</code>) y <b>Nombre</b> (ej. «Sueldo básico»). Dejá «Activo» tildado y guardá. El sistema te lleva al detalle del concepto.</li>
+      <li>En la pestaña <b>«Versiones»</b> tocá <span class="btn">Nueva versión</span>.</li>
+      <li>Completá <b>Vigente desde</b> 01/01/2026, <b>Texto en el recibo</b>, <b>Tipo</b>, y en <b>Fórmulas</b> la <b>Fórmula</b> (y <b>Cantidad</b> en el 0030).</li>
+      <li>Mirá el cartel verde «Se lee:» (la fórmula en palabras) y el validador. Podés tocar <span class="btn sec">Validar ahora</span>.</li>
+      <li>En <b>«Bases en las que suma»</b>, tildá <b>Jubilación</b> (signo +) en los conceptos 0010, 0020 y 0030. Es lo que alimenta <code>base.JUBILACION</code> del aporte. El 0090 y el 0100 no suman a ninguna base.</li>
+      <li>Guardá la versión.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Cada concepto muestra su versión vigente y la fórmula «en palabras». Al guardar no hay errores. Si la fórmula usa algo que no existe, el validador te lo dice en lenguaje simple y no deja guardar.</p></div>
+    <h4>Ejemplos de fórmulas simples</h4>
+    <table>
+      <tr><th>Qué querés</th><th>Fórmula</th></tr>
+      <tr><td>El básico de la escala</td><td><code>basico_escala</code></td></tr>
+      <tr><td>1 % del básico por año de antigüedad</td><td><code>basico_escala * 0.01 * anios_antiguedad</code></td></tr>
+      <tr><td>Presentismo: 8,33 % del básico, solo si no faltó injustificadamente (va en <b>Condición</b>)</td><td>Fórmula <code>basico_escala * 0.0833</code> · Condición <code>ausencias_injustificadas == 0</code></td></tr>
+      <tr><td>Horas extra al 50 %</td><td>Fórmula <code>basico_escala / 200 * 1.5 * cantidad</code> · Cantidad <code>horas_extra_50</code></td></tr>
+      <tr><td>Aporte con tope legal</td><td><code>tope(base.JUBILACION, legal.tope_base) * 0.11</code> (necesita un parámetro legal «tope_base»)</td></tr>
+      <tr><td>Descontar adelantos</td><td><code>adelantos</code></td></tr>
+      <tr><td>10 % de otro concepto</td><td><code>c0010 * 0.10</code> (la <code>c</code> más el código del otro concepto)</td></tr>
+    </table>
+    <div class="caja tip"><b>Tip · el panel de ayuda de fórmulas</b><p>Dentro del editor de versión, tocá <span class="btn sec">Ayuda: variables y funciones</span>. Tiene las funciones, variables, bases y conceptos para <b>insertar donde está el cursor</b> y una pestaña <b>Ejemplos</b> con un botón «Usar» que rellena todo.</p></div>
+    <div class="caja ojo"><b>Ojo · lo que el sistema todavía no avisa</b><p>Si el concepto A usa a B y B usa a A (un <b>ciclo</b>), se guarda igual: el editor muestra un aviso, pero el error recién aparece al liquidar («Ciclo de dependencias»). Tampoco avisa al guardar si un parámetro <code>param.*</code> o <code>legal.*</code> no tiene valor cargado: lo informa la liquidación, por persona.</p></div>
+    <ul class="check">
+      <li>Creé los 5 conceptos con sus versiones (0010, 0020, 0030, 0090, 0100).</li>
+      <li>El 0030 tiene fórmula <b>y</b> cantidad; las bases Jubilación están tildadas en 0010, 0020 y 0030.</li>
+      <li>Probé una fórmula mala (ej. <code>sueldo_basico * 2</code>): el validador la rechazó con un mensaje claro.</li>
+      <li>En <span class="menu">Convenios → PRUEBA-01 → Conceptos aplicados</span> los conceptos de alcance «Convenio» ya están asociados (los «de Sistema» se agregan con <span class="btn">Aplicar un concepto</span>).</li>
+    </ul>
+    <div class="caja ojo"><b>Ojo · concepto de Sistema</b><p>Si en vez de «Convenio» creás un concepto de alcance «Sistema», <b>no se liquida</b> hasta aplicarlo al convenio. Si el recibo sale sin ese renglón, mirá primero eso.</p></div>
+  </div>
+</div>
+
+<!-- PASO 7 -->
+<div class="paso" id="p7">
+  <header><span class="num">7</span><h3>Legajos: persona, condiciones, familiares y cuenta bancaria</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: elegí la empresa <b>Prueba Manual</b> en «Empresa activa» → <span class="menu">Sueldos → Legajos</span></p>
+    <h4>7.1 Alta de la persona</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nuevo legajo</span> («Datos de la persona, ingreso y condición inicial»).</li>
+      <li><b>Persona</b>: Apellido «Pérez», Nombre «Ana», Documento <code>30123456</code> (sin puntos), CUIL <code>27-30123456-8</code>, fecha de nacimiento a gusto, y los demás datos (sexo, estado civil, domicilio…) como quieras.</li>
+      <li><b>Ingreso</b>: Fecha de ingreso <code>10/03/2021</code>. «Antigüedad desde» vacío (= el ingreso). «Número de legajo» vacío (= automático).</li>
+      <li>Tildá <b>«Cargar la condición inicial ahora»</b>: <b>Vigente desde</b> 10/03/2021 (o desde el ingreso), <b>Convenio</b> PRUEBA-01, <b>Categoría</b> A, <b>Horas semanales</b> 48. Dejá <b>Remuneración vacía</b> («Vacío = la de la escala del convenio»).</li>
+      <li>Tocá <span class="btn">Crear legajo</span>.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Te lleva a la <b>ficha del legajo</b>: «Pérez, Ana», estado «Activo», «Legajo 1» (en una empresa nueva), con pestañas <b>Datos · Condiciones · Familiares · Cuentas bancarias</b>. En «Condiciones» ves la condición inicial.</p></div>
+    <h4>7.2 Condiciones (el historial de cómo se le paga)</h4>
+    <ul class="check">
+      <li>En «Condiciones» figura convenio PRUEBA-01 y categoría A.</li>
+      <li>Tocá <span class="btn sec">Nueva condición</span> y cargá un cambio (por ejemplo, otras horas semanales) <b>desde una fecha posterior</b>: la condición anterior se cierra el día previo y queda en el historial. Después volvé a dejar la correcta. <i>No se pueden cargar condiciones hacia atrás.</i></li>
+      <li>Probá una condición con fecha <b>anterior al ingreso</b>: el sistema lo rechaza («No puede ser anterior al ingreso»).</li>
+    </ul>
+    <h4>7.3 Familiares</h4>
+    <ul class="check">
+      <li>Pestaña «Familiares» → <span class="btn sec">Agregar familiar</span>: Parentesco, Apellido, Nombre, Documento, CUIL, Fecha de nacimiento y «A cargo desde / hasta». Guardá y comprobá que aparece en la tabla; probá editarlo y quitarlo.</li>
+    </ul>
+    <div class="caja ojo"><b>Ojo</b><p>La pestaña «Familiares» <b>solo aparece si la empresa tiene el módulo «Legajos completos»</b> (y vos también). Si no la ves, revisá módulos antes de reportar un error.</p></div>
+    <h4>7.4 Cuenta bancaria</h4>
+    <ul class="check">
+      <li>Pestaña «Cuentas bancarias» → <span class="btn sec">Agregar cuenta</span> («Nueva cuenta bancaria»): <b>CBU</b> <code>0110001300000123456784</code> (22 dígitos), Alias opcional, Tipo de cuenta, Vigente desde. Guardá.</li>
+      <li>La cuenta aparece con el CBU <b>enmascarado</b>. Ver el CBU completo es una acción aparte que queda registrada en la auditoría («Consultando…»).</li>
+      <li>Probá un CBU de 22 números inventado (ej. <code>1234567890123456789012</code>): el sistema lo rechaza porque los dígitos verificadores no cierran.</li>
+    </ul>
+    <h4>7.5 Segundo legajo</h4>
+    <p>Repetí 7.1 para <b>Gómez, Luis</b>: documento <code>33123456</code>, CUIL <code>20-33123456-8</code>, ingreso <code>15/06/2024</code>, mismo convenio y categoría. Cargale también una cuenta bancaria (podés usar el mismo CBU de prueba).</p>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>En la lista <span class="menu">Legajos</span> ves a los dos (Legajo 1 y Legajo 2 en empresa nueva). El buscador encuentra por nombre, DNI, CUIL o número. Anotá el número de legajo de cada uno: lo vas a necesitar para la planilla.</p></div>
+    <div class="caja ojo"><b>Ojo · permisos del sueldo</b><p>La remuneración y el CBU tienen permisos propios. Si no ves un dato, puede ser un permiso y no un bug; preguntá antes de reportar.</p></div>
+  </div>
+</div>
+
+<!-- PASO 8 -->
+<div class="paso" id="p8">
+  <header><span class="num">8</span><h3>Período y novedades (carga manual)</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Novedades</span></p>
+    <p>Las <b>novedades</b> son lo que pasó en el mes y cambia el sueldo (horas extra, ausencias, licencias, adelantos…). Se cargan en un <b>período</b> (un mes). Una novedad pasa por estados: <b>Pendiente</b> (borrador) → <b>Cargada</b> → <b>Aprobada</b> u <b>Observada</b>. <b>Solo las aprobadas cuentan para liquidar.</b></p>
+    <h4>8.1 Abrir el período</h4>
+    <ol>
+      <li>Como no hay períodos, tocá <span class="btn">Abrir el primer período</span> (o «Abrir período» en la barra del período).</li>
+      <li><b>Mes</b> Noviembre, <b>Año</b> 2026 → <span class="btn">Abrir</span>.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Arriba aparece el selector de período con «Noviembre 2026», la etiqueta <b>Abierto</b> y un resumen de novedades por estado (todo en 0).</p></div>
+    <h4>8.2 Cargar la novedad de Ana</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nueva novedad</span>.</li>
+      <li><b>Legajo</b>: buscá «Pérez» (o su DNI) y elegila de la lista. <b>Tipo de novedad</b>: «Horas extra al 50 %». <b>Cantidad (horas)</b>: <code>10</code>. Observación opcional.</li>
+      <li>Guardá. (Si tildás «borrador», queda Pendiente y no necesita valor.)</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>La novedad aparece en la lista en estado <b>Cargada</b>, y el contador del período suma 1 cargada.</p></div>
+    <h4>8.3 Aprobar</h4>
+    <ol>
+      <li>Tildá la novedad (casilla de la izquierda; la casilla del encabezado marca todas).</li>
+      <li>Tocá <span class="btn">Aprobar</span> y confirmá en «¿Aprobar 1 novedad(es)?».</li>
+    </ol>
+    <p>Los otros botones de la selección son <span class="btn sec">Observar</span> (pide un motivo escrito) y <span class="btn sec">Devolver a revisión</span>.</p>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>La novedad pasa a <b>Aprobada</b>. El cambio en bloque es todo o nada: o cambian todas las tildadas, o ninguna.</p></div>
+    <ul class="check">
+      <li>Probé editar una novedad ya aprobada: el sistema avisa que <b>vuelve a «Cargada»</b> y hay que aprobarla de nuevo.</li>
+      <li>Probé borrar una novedad («¿Borrar la novedad?»).</li>
+      <li>Probé los filtros por estado y por tipo.</li>
+    </ul>
+    <div class="caja tip"><b>Tip</b><p>Las novedades de Luis (4 hs extra y el adelanto) las vas a cargar <b>por planilla</b> en el paso siguiente. Si querés practicar la carga manual con él, hacelo, pero acordate de no duplicarlas.</p></div>
+  </div>
+</div>
+
+<!-- PASO 9 -->
+<div class="paso" id="p9">
+  <header><span class="num">9</span><h3>Importar novedades desde una planilla</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Importación</span> (necesita el módulo Importación; el período tiene que estar abierto)</p>
+    <p>Sirve para cargar muchas novedades de una vez. El flujo es: <b>subir → revisar → confirmar (o descartar)</b>. Antes de cargar nada, el sistema te muestra una vista previa.</p>
+    <h4>9.1 Preparar la planilla</h4>
+    <p>Creá un archivo <code>novedades-noviembre.csv</code> (con el Bloc de notas, separado por punto y coma) o un Excel <code>.xlsx</code> con esta tabla. Poné en «Legajo» el número que tiene Luis en tu lista:</p>
+    <table>
+      <tr><th>Legajo</th><th>Hs 50%</th><th>Adelanto</th></tr>
+      <tr><td>2</td><td>4</td><td>100000</td></tr>
+    </table>
+    <div class="caja info"><b>Formato de la planilla</b><p>Hasta 5 MB y 5000 filas. Acepta <code>.xlsx</code> y <code>.csv</code>. Los números se entienden en formato argentino: <code>22</code>, <code>22,5</code>, <code>1.234,50</code>. Una celda vacía o en 0 no genera novedad.</p></div>
+    <h4>9.2 Crear el mapeo (una sola vez)</h4>
+    <p>El <b>mapeo</b> le explica al sistema qué es cada columna de tu planilla.</p>
+    <ol>
+      <li>Pestaña <b>«Mapeos»</b> → <span class="btn">Nuevo mapeo</span>.</li>
+      <li><b>Nombre del mapeo</b> «Planilla de prueba» · <b>Formato</b> CSV (o Excel) · <b>Fila del encabezado</b> 1 · <b>El legajo se identifica por</b> el número de legajo · <b>Columna del legajo</b> <code>Legajo</code>.</li>
+      <li>En <b>«Columnas con novedades»</b>: encabezado <code>Hs 50%</code> → tipo «Horas extra al 50 %»; con <span class="btn sec">Agregar columna</span>, encabezado <code>Adelanto</code> → tipo «Adelanto de sueldo». Guardá.</li>
+    </ol>
+    <h4>9.3 Subir y revisar</h4>
+    <ol>
+      <li>Pestaña <b>«Importar»</b>: <b>Período</b> Noviembre 2026 · <b>Mapeo de columnas</b> «Planilla de prueba» · <b>Planilla</b>: elegí el archivo.</li>
+      <li>Tocá <span class="btn">Subir y revisar</span> («Revisando la planilla…»).</li>
+      <li>Entrá a la importación y mirá las pestañas <b>Errores</b> y <b>Advertencias</b>.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Una fila válida: 0 errores. El cartel dice «Todavía no se cargó nada»: la vista previa no toca los datos.</p></div>
+    <h4>9.4 Confirmar</h4>
+    <ol>
+      <li>Tocá <span class="btn">Confirmar importación</span> y, en el cuadro «¿Confirmar la importación?», <span class="btn">Confirmar</span>.</li>
+      <li>Mensaje esperado: <i>«Se crearon 2 novedad(es): 0 observada(s), 0 fila(s) omitida(s).»</i></li>
+      <li>Andá a <span class="menu">Novedades</span>, elegí Noviembre 2026: aparecen las 2 novedades de Luis. <b>Aprobalas</b> (como en 8.3).</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Ahora el período tiene 3 novedades aprobadas (1 de Ana, 2 de Luis). Es la condición para poder calcular.</p></div>
+    <ul class="check">
+      <li>Importación → «Importaciones anteriores» muestra el archivo, el período y las filas.</li>
+      <li>Probé <span class="btn sec">Descartar</span> con otro archivo (no carga nada).</li>
+      <li>Probé <span class="btn sec">Deshacer importación</span> sobre una confirmada (mientras el período esté abierto y las novedades no estén aprobadas) y la volví a importar. <i>Ojo: no se puede deshacer si alguna ya está aprobada: primero hay que devolverla a revisión.</i></li>
+    </ul>
+    <div class="caja ojo"><b>Ojo</b><p>Si en la planilla va el mismo archivo por segunda vez en el mismo período, el sistema lo frena (no importa dos veces el mismo archivo mientras la anterior siga confirmada). Una fila con <b>algún</b> error no importa nada de esa fila: se corrige y se vuelve a subir. Las filas con «advertencia» (duplicadas o con más de 100 horas) entran como <b>Observada</b> para que las revises.</p></div>
+  </div>
+</div>
+
+<!-- PASO 10 -->
+<div class="paso" id="p10">
+  <header><span class="num">10</span><h3>Liquidación: crear, calcular y revisar</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Liquidaciones</span> (módulo Liquidación)</p>
+    <div class="flujo">
+      <div class="nodo">Novedades<br>aprobadas</div><div class="flecha">→</div><div class="nodo">Crear<small>liquidación</small></div><div class="flecha">→</div>
+      <div class="nodo">Calcular<small>(se repite)</small></div><div class="flecha">→</div><div class="nodo">Revisar</div><div class="flecha">→</div>
+      <div class="nodo">Cerrar<small>período</small></div><div class="flecha">→</div><div class="nodo fin">Cerrar<small>liquidación</small></div>
+    </div>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Tocá <span class="btn">Nueva liquidación</span>. <b>Período</b> Noviembre 2026 · <b>Tipo</b> «Ordinaria mensual» (los demás tipos aparecen deshabilitados con el motivo) · Fecha de pago (opcional, sale en el recibo) · Fecha de reglas (por defecto el fin del período) · Descripción (opcional). <span class="btn">Crear</span>.</li>
+      <li>Se abre el <b>detalle</b>. Tocá <span class="btn">Calcular</span> («Calculando…»).</li>
+      <li>Mirá la cabecera (totales y costo laboral), el recuadro de «Orden recomendado» y la pestaña <b>«Legajos liquidados»</b>.</li>
+      <li>Tocá la fila de <b>Pérez, Ana</b>: se abre el <b>detalle de la persona liquidada</b>, con cada importe, su fórmula, las entradas que usó y las bases. Es la mejor herramienta para entender un resultado.</li>
+      <li>Revisá también la pestaña <b>«Comparación con el mes anterior»</b> (hoy no hay mes anterior cerrado, así que no va a mostrar variaciones).</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>La liquidación queda <b>Preliquidada</b> con 2 legajos calculados y 0 con error. <b>Los importes tienen que coincidir con la tabla de la página «Antes de empezar»</b>:
+      Ana neto <b>1.001.250,00</b>, Luis neto <b>834.500,00</b>, total neto <b>1.835.750,00</b>. Si los números difieren, anotá cuáles (concepto y persona) y reportalo (sección 6).</p></div>
+    <ul class="check">
+      <li>Ana: 0010 = 1.000.000,00 · 0020 = 50.000,00 · 0030 = 75.000,00 · 0090 = 123.750,00.</li>
+      <li>Luis: 0010 = 1.000.000,00 · 0020 = 20.000,00 · 0030 = 30.000,00 · 0090 = 115.500,00 · 0100 = 100.000,00.</li>
+      <li>Calculé dos veces seguidas («Volver a calcular») y los importes no cambian.</li>
+      <li>Cambié una novedad, volví a calcular y el resultado se actualizó (después la dejé como estaba y recalculé).</li>
+    </ul>
+    <div class="caja ojo"><b>Ojo · cuando no deja calcular</b><p>Si hay novedades sin aprobar en el período (pendientes, cargadas u observadas), <b>no se puede calcular ni cerrar el período</b>. Aprobalas primero. Y si una persona figura <b>«Con error»</b>, el mensaje dice qué falta (por ejemplo una condición, un convenio o una escala): se corrige en su legajo y se vuelve a calcular.</p></div>
+  </div>
+</div>
+
+<!-- PASO 11 -->
+<div class="paso" id="p11">
+  <header><span class="num">11</span><h3>Revisión de recibos</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: detalle de la liquidación → «Legajos liquidados» → una persona</p>
+    <p>Los recibos en PDF se generan <b>recién con la liquidación cerrada</b> (paso 12), porque ahí se numeran. En este paso revisás los datos que van a ir al recibo.</p>
+    <ul class="check">
+      <li>En el detalle de la persona, cada renglón (concepto, cantidad, importe) coincide con lo esperado.</li>
+      <li>Los renglones están agrupados en remunerativo, no remunerativo, deducciones y contribuciones.</li>
+      <li>La cuenta bancaria figura <b>solo con los últimos 4 dígitos</b>: el CBU completo nunca va en el recibo.</li>
+      <li>Después de cerrar (paso 12): en cada persona aparece «Recibo nº …» y el botón <span class="btn sec">Recibo en PDF</span>; en la liquidación, <span class="btn">Recibos en PDF</span> (todos juntos, hasta 300).</li>
+    </ul>
+    <div class="caja pasa"><b>Qué debería pasar (con el PDF)</b><p>El PDF muestra empresa, período, datos de la persona, conceptos en columnas, totales, neto, «acreditado en cuenta terminada en NNNN» y las líneas de firma. Las contribuciones patronales y los conceptos informativos <b>no</b> se imprimen. Cada descarga queda registrada en la auditoría (el sistema te avisa antes de bajar el lote).</p></div>
+    <div class="caja info"><b>Modalidad autogestión</b><p>En una empresa de autogestión el equipo <b>no</b> ve ni baja recibos. Probalo en el caso P2.</p></div>
+  </div>
+</div>
+
+<!-- PASO 12 -->
+<div class="paso" id="p12">
+  <header><span class="num">12</span><h3>Cierre del período y de la liquidación</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: detalle de la liquidación</p>
+    <h4>Qué hacer</h4>
+    <ol>
+      <li>Probá primero con el botón <span class="btn sec">Cerrar liquidación</span> <b>antes</b> de cerrar el período: está apagado y, al pasar el mouse, dice «Primero cerrá el período».</li>
+      <li>Tocá <span class="btn sec">Cerrar período Noviembre 2026</span> y confirmá «¿Cerrar el período …?». Las novedades quedan <b>congeladas</b>.</li>
+      <li>Tocá <span class="btn sec">Cerrar liquidación</span>. El cuadro explica los tres pasos (período cerrado, recálculo en memoria comparado con lo guardado, número de recibo por cada persona calculada). <b>Tildá «Entiendo que el cierre es irreversible salvo reapertura»</b> y confirmá con <span class="btn">Cerrar liquidación</span>.</li>
+      <li>Tocá <span class="btn">Recibos en PDF</span> (confirmando la descarga) y revisá el archivo.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Aparece el cartel verde «Liquidación cerrada». Cada persona tiene su <b>recibo numerado</b> (correlativo por empresa: 1 y 2). Desde ahora la liquidación <b>no se puede modificar</b>; para tocar algo hay que reabrirla con un motivo.</p></div>
+    <div class="flujo">
+      <div class="nodo">Preliquidada<small>se calcula y revisa</small></div><div class="flecha">→</div>
+      <div class="nodo fin">Cerrada<small>congelada, con recibos</small></div><div class="flecha">→</div>
+      <div class="nodo">Reabierta<small>con motivo</small></div><div class="flecha">↺</div>
+      <div class="nodo mal">Anulada<small>no vale; se crea otra</small></div>
+    </div>
+    <p class="leyenda">Reabrir deja los recibos anulados hasta el próximo cierre; al volver a cerrar, conservan su número. Anular solo se puede desde Preliquidada o Reabierta.</p>
+    <div class="caja ojo"><b>Ojo · "Los datos cambiaron desde el último cálculo"</b><p>Si al cerrar aparece este aviso, algo cambió (una regla, una escala, un legajo) después del último cálculo. No es un error: tocá «Volver a calcular» y revisá otra vez. Lo que se cierra es lo que se revisó.</p></div>
+  </div>
+</div>
+
+<!-- PASO 13 -->
+<div class="paso" id="p13">
+  <header><span class="num">13</span><h3>Reportes</h3><span class="quien">Equipo</span></header>
+  <div class="cuerpo">
+    <p class="donde">Dónde: <span class="menu">Sueldos → Reportes</span> (módulos Liquidación y Reportes), o el botón <span class="btn sec">Reportes</span> dentro de la liquidación</p>
+    <ol>
+      <li>Elegí la liquidación de Noviembre 2026.</li>
+      <li>Mirá el resumen <b>«Por concepto»</b> (Concepto · Tipo · Legajos · Total) y <b>«Por centro de costo»</b> (Remunerativo, Neto, Costo laboral).</li>
+      <li>Tocá <span class="btn sec">Exportar a Excel</span>. El archivo tiene tres hojas: legajos, conceptos y centros de costo.</li>
+    </ol>
+    <div class="caja pasa"><b>Qué debería pasar</b><p>Los totales por concepto coinciden con la tabla de la página «Antes de empezar» (ej.: 0010 = 2.000.000,00; 0090 = 239.250,00). Si la liquidación no está cerrada, los reportes avisan que las cifras son provisorias.</p></div>
+    <ul class="check">
+      <li>Los totales del reporte coinciden con la suma de los recibos.</li>
+      <li>El Excel se descarga y abre con las tres hojas.</li>
+    </ul>
+    <div class="caja tip"><b>Tip</b><p>Los importes del Excel salen como números de Excel (se pueden sumar), pero conviene validar contra la pantalla en los casos con muchos decimales.</p></div>
+  </div>
+</div>
+
+<!-- ============================ 5 ============================ -->
+<h1 id="s5"><span class="n">5</span>Casos de prueba sugeridos</h1>
+<p>Hacelos después de completar la guía. Para cada caso: seguí los pasos, mirá lo que pasa y anotá <b>OK</b> o <b>FALLA</b>. Si falla, reportalo con la plantilla de la sección 6 (poné el número del caso).</p>
+
+<h2 id="s5-1">5.1 Camino feliz</h2>
+<table>
+  <tr><th>Nº</th><th>Qué probar</th><th>Cómo</th><th>Resultado esperado</th><th class="c">OK / FALLA</th></tr>
+  <tr><td>F1</td><td>Liquidación completa</td><td>Pasos 7 a 12 de la guía.</td><td>Neto Ana 1.001.250,00; Luis 834.500,00; total 1.835.750,00.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>F2</td><td>Recibo en PDF</td><td>Bajar el recibo de cada persona.</td><td>Datos correctos, neto igual al de pantalla, CBU solo con 4 últimos dígitos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>F3</td><td>Reportes</td><td>Paso 13.</td><td>Totales por concepto y centro de costo coinciden con los recibos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>F4</td><td>Novedad por Importación y por carga manual</td><td>Ana manual, Luis por planilla.</td><td>Las dos entran al cálculo una vez aprobadas.</td><td class="c">☐ ☐</td></tr>
+</table>
+
+<h2 id="s5-2">5.2 Errores de carga (tienen que frenarse con un mensaje claro)</h2>
+<table>
+  <tr><th>Nº</th><th>Qué probar</th><th>Cómo</th><th>Resultado esperado</th><th class="c">OK / FALLA</th></tr>
+  <tr><td>E1</td><td>CUIL inválido</td><td>Nuevo legajo con CUIL <code>20-33123456-1</code>.</td><td>Lo rechaza (11 números y dígito verificador válido).</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E2</td><td>CBU inválido</td><td>Cuenta con CBU <code>1234567890123456789012</code>.</td><td>Lo rechaza (22 dígitos con verificadores correctos).</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E3</td><td>Condición antes del ingreso</td><td>Nuevo legajo con condición «Vigente desde» anterior al ingreso.</td><td>Lo rechaza con un mensaje claro.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E4</td><td>CUIT duplicado</td><td>Crear otra empresa con el mismo CUIT.</td><td>Lo rechaza por duplicado.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E5</td><td>Novedad inválida</td><td>Días trabajados = 45 (el mes tiene 30); horas = 0 o negativo; licencia sin fechas «Desde/Hasta».</td><td>Cada una se rechaza con su motivo; no se guarda.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E6</td><td>Fórmula inválida</td><td>Nueva versión con <code>sueldo_basico * 2</code> o <code>basico_escala *</code>.</td><td>El validador lo marca y no se guarda.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E7</td><td>Planilla con legajo inexistente</td><td>Agregá una fila con legajo <code>99</code> y subila.</td><td>Aparece en «Errores» como legajo inexistente; esa fila no entra. Para confirmar con errores hay que tildar la opción de omitirlos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E8</td><td>Planilla repetida</td><td>Subir y confirmar el mismo archivo dos veces en el mismo período.</td><td>La segunda vez lo frena.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E9</td><td>Novedad duplicada</td><td>Importar una novedad del mismo tipo y legajo que ya existe.</td><td>Advertencia «duplicado»; entra como <b>Observada</b>.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E10</td><td>Cerrar período con novedades sin aprobar</td><td>Dejá una novedad «Cargada» y tocá «Cerrar período».</td><td>No lo deja; pide resolverlas.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E11</td><td>Calcular con novedades sin aprobar</td><td>Igual que E10, en Liquidaciones.</td><td>No deja calcular hasta aprobarlas.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E12</td><td>Legajo sin condición</td><td>Crear un tercer legajo <b>sin</b> «Cargar la condición inicial» y recalcular.</td><td>Esa persona queda «Con error» (falta la condición); las demás se calculan igual. Cerrar pide omitir al que tiene error.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E13</td><td>Escalas superpuestas</td><td>Cargar una escala con fechas que pisan otra.</td><td>Rechaza por superposición.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>E14</td><td>Ciclo entre conceptos</td><td>Un concepto A que use <code>c&lt;B&gt;</code> y B que use <code>c&lt;A&gt;</code> (después dar de baja).</td><td>El editor avisa del ciclo; al liquidar, los legajos afectados dan error de ciclo.</td><td class="c">☐ ☐</td></tr>
+</table>
+
+<h2 id="s5-3">5.3 Período y liquidación cerrados: lo cerrado no cambia</h2>
+<table>
+  <tr><th>Nº</th><th>Qué probar</th><th>Cómo</th><th>Resultado esperado</th><th class="c">OK / FALLA</th></tr>
+  <tr><td>I1</td><td>Novedades congeladas</td><td>Con el período cerrado, intentá editar o borrar una novedad.</td><td>No lo permite («El período está cerrado»).</td><td class="c">☐ ☐</td></tr>
+  <tr><td>I2</td><td>Cambios posteriores no afectan lo cerrado</td><td>Con la liquidación cerrada, cargá una escala nueva (ej. 01/12/2026, 1.100.000) y mirá la liquidación de noviembre.</td><td>No cambió ni un importe. <i>(Dar de baja la escala de prueba después.)</i></td><td class="c">☐ ☐</td></tr>
+  <tr><td>I3</td><td>Reabrir liquidación</td><td><span class="btn sec">Reabrir</span> en la liquidación cerrada.</td><td>Pide motivo (5 o más caracteres); queda en la auditoría; los recibos pasan a «anulado» hasta cerrar de nuevo.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>I4</td><td>Recibos conservan su número</td><td>Después de I3, recalculá y cerrá otra vez.</td><td>Los recibos vuelven con el <b>mismo número</b>, no se emiten nuevos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>I5</td><td>No reabrir el período con liquidación cerrada</td><td>Con la liquidación cerrada, intentá «Reabrir» el período en Novedades.</td><td>No se puede mientras haya una liquidación cerrada.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>I6</td><td>Reabrir período (sin liquidación cerrada)</td><td>En otro período sin liquidar, cerralo y reabrilo.</td><td>Pide motivo; queda registrado.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>I7</td><td>Anular</td><td>En una liquidación Preliquidada o Reabierta, <span class="btn sec">Anular</span>.</td><td>Pide motivo; queda «Anulada»; para liquidar ese mes hay que crear otra. <b>Una cerrada no se anula directamente.</b></td><td class="c">☐ ☐</td></tr>
+</table>
+
+<h2 id="s5-4">5.4 Permisos y modalidades</h2>
+<p>Para estos casos necesitás una <b>segunda empresa de prueba en autogestión</b> («Prueba Autogestión», con los mismos módulos), una cuenta de empresa con rol <b>Consulta</b> (la crea el administrador de la empresa o tu equipo en <span class="menu">Usuarios → Nuevo usuario</span>) y, para P3, un grupo o empresa que <b>no</b> esté en tu cartera.</p>
+<table>
+  <tr><th>Nº</th><th>Qué probar</th><th>Cómo</th><th>Resultado esperado</th><th class="c">OK / FALLA</th></tr>
+  <tr><td>P1</td><td>Módulo faltante</td><td>Pedile al superadmin que te saque un módulo (ej. Reportes) y volvé a entrar.</td><td>La pantalla desaparece del menú. Al devolverlo, vuelve.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P2</td><td>Autogestión = solo lectura</td><td>Elegí «Prueba Autogestión» como empresa activa.</td><td>Aviso «Modo soporte: solo lectura»; sin botones de cargar/calcular/cerrar; no ves recibos ni auditoría ni CBU. <b>Sí ves</b> legajos, liquidaciones, reportes y sueldos.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P3</td><td>Fuera de cartera</td><td>Fijate que una empresa que no está en tu cartera no aparece en Inicio ni en «Empresa activa».</td><td>No la ves. Si llegás con un enlace directo, el sistema niega el acceso.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P4</td><td>Sin permiso de alta</td><td>Con un miembro sin «dar de alta empresas».</td><td>No aparece «Empresas» en el menú.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P5</td><td>Convenios, parámetros y conceptos globales</td><td>Con un miembro cuyo catálogo es «Solo ver» (o «Sin acceso propio»), abrí Convenios, Parámetros y Conceptos.</td><td>Se ven (con «Solo ver», incluso sin empresas en la cartera), sin botones de alta, edición ni baja de lo global.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P6</td><td>Cuenta de empresa «Consulta»</td><td>Entrá con esa cuenta.</td><td>Ve legajos, novedades, períodos, liquidaciones, recibos y reportes; <b>no puede cambiar nada</b> (sin botones de cargar).</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P7</td><td>Quedan registrados los ingresos del equipo</td><td>Con un administrador o superadmin: <span class="menu">Auditoría</span> → «Accesos del equipo de Vetria».</td><td>Aparece cada ingreso del equipo a la empresa de prueba (una vez por hora por persona).</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P8</td><td>Nadie da más de lo que tiene</td><td>Crear un usuario en <span class="menu">Usuarios</span> con un rol que incluya permisos que vos no tenés.</td><td>Ese rol aparece apagado o el sistema no deja asignarlo.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P10</td><td>Catálogo «Ver y editar»</td><td>Con un miembro con catálogo «Puede verlo, cargarlo y mantenerlo» (o el perfil «Administrador de Vetria»), abrí Convenios y creá uno.</td><td>Aparecen los botones de alta y se guarda. Con «Solo ver», no. Con ninguno de los dos, solo ves lo de las empresas que atendés. En ningún nivel se abren los legajos o liquidaciones de una empresa fuera de tu cartera.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P11</td><td>Administrador de empresa y catálogo</td><td>Con un administrador de la empresa de prueba, intentá crear un convenio o un parámetro legal.</td><td>No puede: lo global no se escribe desde una cuenta de empresa, aunque tenga permisos de convenios.</td><td class="c">☐ ☐</td></tr>
+  <tr><td>P9</td><td>Dar de baja un grupo con empresas</td><td>(Solo superadmin) intentá dar de baja o suspender la empresa de prueba al final.</td><td>«Suspender» no borra nada; «Dar de baja» pide confirmación.</td><td class="c">☐ ☐</td></tr>
+</table>
+
+<!-- ============================ 6 ============================ -->
+<h1 id="s6"><span class="n">6</span>Cómo reportar un problema</h1>
+<p>Un buen reporte es <b>corto, concreto y reproducible</b>: otra persona tiene que poder repetir lo que hiciste y ver lo mismo. Antes de reportar, <b>probalo una vez más</b> y revisá la Ayuda de la pantalla y la lista de «Ojo» de esta guía.</p>
+
+<h2>Qué anotar</h2>
+<table>
+  <tr><th>Dato</th><th>Qué poner</th></tr>
+  <tr><td><b>1. Pantalla</b></td><td>El nombre exacto del menú y, si hay, la pestaña (ej. «Legajos → ficha de Pérez, Ana → Cuentas bancarias»).</td></tr>
+  <tr><td><b>2. Empresa y quién sos</b></td><td>La empresa activa (y su modalidad) y tu usuario. Los reportes de permisos dependen de esto.</td></tr>
+  <tr><td><b>3. Pasos</b></td><td>Lo que hiciste, uno por línea, en orden, con los datos que escribiste (sin contraseñas).</td></tr>
+  <tr><td><b>4. Qué esperabas</b></td><td>Lo que creías que iba a pasar (o el número del caso de esta guía).</td></tr>
+  <tr><td><b>5. Qué pasó</b></td><td>Lo que pasó de verdad. <b>Copiá el mensaje de error textual.</b> Si es un importe, poné el esperado y el que dio.</td></tr>
+  <tr><td><b>6. Captura</b></td><td>Pantalla completa con el error visible (en Windows: <span class="kbd">Win + Shift + S</span>).</td></tr>
+  <tr><td><b>7. Cuándo</b></td><td>Fecha y hora aproximada: sirve para buscar en los registros.</td></tr>
+  <tr><td><b>8. Qué tan grave</b></td><td><b>Bloquea</b> (no puedo seguir) · <b>Importa</b> (da mal un importe o falta un dato) · <b>Molesta</b> (texto, orden, diseño).</td></tr>
+</table>
+
+<div class="plantilla">
+<p><b>Plantilla de reporte</b> (copiala y completala)</p>
+<table>
+  <tr><td>Caso / paso de la guía</td><td></td></tr>
+  <tr><td>Pantalla</td><td></td></tr>
+  <tr><td>Empresa activa y usuario</td><td></td></tr>
+  <tr><td>Pasos que hice</td><td></td></tr>
+  <tr><td>Qué esperaba</td><td></td></tr>
+  <tr><td>Qué pasó (mensaje textual)</td><td></td></tr>
+  <tr><td>Captura adjunta</td><td>☐ Sí</td></tr>
+  <tr><td>Fecha y hora</td><td></td></tr>
+  <tr><td>Gravedad</td><td>☐ Bloquea &nbsp; ☐ Importa &nbsp; ☐ Molesta</td></tr>
+</table>
+</div>
+<div class="caja ojo"><b>Ojo · datos sensibles</b><p>En las capturas y textos <b>no incluyas contraseñas</b> ni CBU completos de personas reales. Con los datos de prueba de este manual no hay problema. Y si la falla es de seguridad (ves datos de una empresa que no debería ser tuya, o un botón que no te corresponde), avisá <b>de inmediato</b> y por separado.</p></div>
+<div class="caja tip"><b>Tip · errores que no son errores</b>
+<ul>
+<li>Falta una pantalla o un botón → casi siempre es un <b>módulo o permiso</b> (sección 3). Pedíselo al superadmin antes de reportar.</li>
+<li>No podés editar nada en una empresa → mirá si es de <b>autogestión</b> («Modo soporte: solo lectura»).</li>
+<li>«Tu sesión expiró» → volvé a ingresar.</li>
+<li>Una acción «no hace nada» y el botón está gris → pasá el mouse: suele decir qué falta («Primero cerrá el período»).</li>
+</ul></div>
+<p>Enviá el reporte a Franco por el canal que él indique. Si son varios problemas, mandá <b>uno por mensaje</b>: se siguen mucho mejor.</p>
+
+<!-- ============================ 7 ============================ -->
+<h1 id="s7"><span class="n">7</span>Glosario y preguntas frecuentes</h1>
+<h2>Glosario</h2>
+<table class="glos">
+  <tr><td>Alcance (de un concepto)</td><td>Quién lo usa: <b>Sistema</b> (compartido; no se liquida hasta aplicarlo a un convenio), <b>Convenio</b> (los legajos de ese convenio) o <b>Empresa</b> (solo esa empresa).</td></tr>
+  <tr><td>Aporte / Contribución</td><td>Aporte: lo que se descuenta a la persona (ej. jubilación). Contribución: lo que paga el empleador; no se imprime en el recibo.</td></tr>
+  <tr><td>Autogestión</td><td>La empresa liquida con su propia gente; Vetria solo mira y acompaña.</td></tr>
+  <tr><td>Base</td><td>Un «acumulador» de importes (por ejemplo Jubilación). Los conceptos suman a una base y otras fórmulas la leen como <code>base.JUBILACION</code>.</td></tr>
+  <tr><td>Cartera</td><td>Las empresas y grupos que el superadmin le asigna a cada miembro del equipo.</td></tr>
+  <tr><td>Catálogo general</td><td>Convenios, categorías, escalas, conceptos de sistema y de convenio y parámetros legales, compartidos por todas las empresas. Niveles de un miembro: Sin acceso propio, Solo ver, Ver y editar.</td></tr>
+  <tr><td>CBU</td><td>Clave Bancaria Uniforme: 22 dígitos. Se guarda cifrado; en pantalla y recibos solo se ven los últimos 4.</td></tr>
+  <tr><td>Concepto</td><td>Cada renglón del recibo (sueldo básico, antigüedad, aportes…), con su fórmula.</td></tr>
+  <tr><td>Condición (de legajo)</td><td>Cómo se le paga a la persona y desde cuándo: convenio, categoría, jornada, remuneración. Es un historial.</td></tr>
+  <tr><td>Convenio</td><td>Convenio colectivo de trabajo: define categorías y escalas salariales.</td></tr>
+  <tr><td>Costo laboral</td><td>Remunerativo + no remunerativo + contribuciones.</td></tr>
+  <tr><td>Deducción</td><td>Descuento al sueldo (ej. adelantos).</td></tr>
+  <tr><td>Escala</td><td>Cuánto vale una categoría (básico y adicionales) y desde cuándo.</td></tr>
+  <tr><td>Fecha de reglas</td><td>La fecha con la que se toman escalas, parámetros y fórmulas al liquidar. Por defecto, el fin del período.</td></tr>
+  <tr><td>Grupo</td><td>La cuenta que contrata Vetria; reúne una o varias empresas.</td></tr>
+  <tr><td>Legajo</td><td>La ficha laboral de una persona en una empresa.</td></tr>
+  <tr><td>Liquidación</td><td>El cálculo de los sueldos de un período. Estados: <b>Preliquidada</b>, <b>Cerrada</b>, <b>Reabierta</b>, <b>Anulada</b>.</td></tr>
+  <tr><td>Mapeo</td><td>La explicación de qué columna de una planilla es cada dato, para poder importarla.</td></tr>
+  <tr><td>Modalidad</td><td><b>Tercerizada</b> (liquida Vetria) o <b>Autogestión</b> (liquida la empresa).</td></tr>
+  <tr><td>Módulo</td><td>Una parte del sistema que se contrata: Liquidación, Importación, Legajos completos, Presentismo, Reportes, etc.</td></tr>
+  <tr><td>Neto</td><td>Lo que cobra la persona: remunerativo + no remunerativo − descuentos y aportes.</td></tr>
+  <tr><td>Novedad</td><td>Un hecho del mes que cambia el sueldo (horas extra, ausencia, licencia, adelanto…). Estados: Pendiente, Cargada, Observada, Aprobada.</td></tr>
+  <tr><td>Parámetro legal</td><td>Valor que fija la ley y cambia con el tiempo (topes, alícuotas). Se usa en fórmulas como <code>legal.clave</code>.</td></tr>
+  <tr><td>Período</td><td>El mes que se liquida. Abierto (se cargan novedades) o Cerrado (congelado).</td></tr>
+  <tr><td>Remunerativo / No remunerativo</td><td>Si el concepto lleva aportes o no.</td></tr>
+  <tr><td>Rol</td><td>Un conjunto de permisos con nombre (Administrador, Liquidador, Contador, Operador de novedades, Consulta, Colaborador).</td></tr>
+  <tr><td>Sobrescritura / Personalización</td><td>Un cambio de un concepto solo para una empresa, sin tocar la regla general.</td></tr>
+  <tr><td>Superadmin</td><td>El dueño de Vetria: ve y puede todo. Hay uno o dos.</td></tr>
+  <tr><td>Vigencia</td><td>El rango de fechas en que rige un dato (escala, parámetro, versión de concepto). Los tramos nuevos cierran solos el anterior.</td></tr>
+</table>
+
+<h2>Preguntas frecuentes</h2>
+<dl class="faq">
+  <dt>Entré y solo veo Inicio, Empresa activa y Grupos y módulos. ¿Está roto?</dt>
+  <dd>No. Todavía no tenés empresas ni módulos asignados. Pedíselos al superadmin con el mensaje de la sección 3.3.</dd>
+  <dt>Me asignaron una empresa y no aparece.</dt>
+  <dd>Cerrá sesión y volvé a entrar. Si sigue sin aparecer, confirmá con el superadmin que quedó tildada en tu cartera: <b>editar un miembro reemplaza lo anterior</b>, así que es posible que se haya desmarcado algo.</dd>
+  <dt>Veo la empresa pero me falta una pantalla (Importación, Reportes…).</dt>
+  <dd>Esa pantalla pertenece a un módulo. Se ve solo si lo tenés vos <b>y</b> la empresa lo tiene habilitado. Revisalo con el superadmin.</dd>
+  <dt>Me olvidé la contraseña.</dt>
+  <dd>Si tu cuenta tiene email, usá la recuperación del ingreso (si está disponible) o pedí un restablecimiento. Si entrás solo con DNI, no hay recuperación por correo: tiene que restablecerla un administrador.</dd>
+  <dt>No puedo editar ni cargar nada en una empresa.</dt>
+  <dd>Mirá si es de autogestión («Modo soporte: solo lectura»). Ahí el equipo solo mira.</dd>
+  <dt>¿Por qué no puedo crear un convenio, un parámetro o un concepto?</dt>
+  <dd>Son datos globales que comparten todas las empresas; los carga el superadmin o un miembro con catálogo «Ver y editar». Si tenés «Solo ver» o «Sin acceso propio», los ves pero no los cambiás: pedile al superadmin el nivel «Ver y editar».</dd>
+  <dt>La liquidación me muestra a una persona «Con error».</dt>
+  <dd>Abrí a esa persona: el mensaje dice qué falta (condición, convenio, categoría o escala). Se corrige en su legajo y se vuelve a calcular. Las demás se calculan igual.</dd>
+  <dt>El botón «Cerrar liquidación» está apagado.</dt>
+  <dd>Falta calcular o cerrar el período. Pasá el mouse por el botón: dice cuál es el paso pendiente.</dd>
+  <dt>Me equivoqué en algo con la liquidación ya cerrada.</dt>
+  <dd>Se reabre con <b>Reabrir</b> (pide motivo y queda en la auditoría), se corrige, se recalcula y se vuelve a cerrar. Los recibos conservan su número. Si no se puede reabrir, es porque falta algún permiso de tu rol.</dd>
+  <dt>Cambió un parámetro o una escala y el sueldo no se movió.</dt>
+  <dd>Revisá la <b>fecha de vigencia</b> y que hayas vuelto a calcular. El cálculo usa lo que rige a la fecha de reglas (por defecto, el fin del período). Y una liquidación cerrada no cambia nunca.</dd>
+  <dt>La importación me dice que no hay período abierto, o que cree primero un mapeo.</dt>
+  <dd>Abrí el período desde Novedades; y creá el mapeo en la pestaña «Mapeos» de Importación (se hace una sola vez y se reutiliza).</dd>
+  <dt>Cargué mal una novedad y el período está cerrado.</dt>
+  <dd>Hay que reabrir el período (con motivo). Si ya hay una liquidación cerrada de ese período, primero hay que reabrir esa liquidación.</dd>
+  <dt>¿Puedo borrar la empresa de prueba cuando termine?</dt>
+  <dd>Solo el superadmin: puede suspenderla o darla de baja. Una liquidación cerrada no se borra por diseño, por eso no usamos empresas reales.</dd>
+  <dt>¿Dónde veo qué hizo cada uno?</dt>
+  <dd>En <b>Auditoría</b> (quién, qué y cuándo; no se puede modificar). Es de lectura y no está disponible para el equipo en empresas de autogestión.</dd>
+</dl>
+
+<div class="caja info" style="margin-top:18px"><b>Para ir más a fondo</b><p>Este manual es para probar. El detalle técnico y de permisos está en los documentos del proyecto: <code>docs/cuentas-y-roles.md</code> (quién puede qué), <code>docs/modelo-dos-ramas.md</code> (equipo y cartera), <code>docs/convenios-api.md</code> y <code>docs/motor.md</code> (convenios, conceptos y fórmulas), <code>docs/legajos-novedades-importacion.md</code> y <code>docs/liquidacion.md</code>.</p></div>
+</main>
+</body>
+</html>

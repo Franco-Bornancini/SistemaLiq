@@ -19,8 +19,8 @@ import { useNombresConvenio } from "./useNombresConvenio";
 type Pestania = "todos" | "sin" | (typeof ORDEN_TIPOS)[number];
 
 export default function ConceptosPage() {
-  const { usuario, puede } = useAuth();
-  const puedeCrear = puede("conceptos.crear") || Boolean(usuario?.esSuperadmin);
+  const { puede, puedeCatalogo } = useAuth();
+  const puedeCrear = puede("conceptos.crear") || puedeCatalogo;
   const carga = useCarga(listarConceptos);
   const convenios = useNombresConvenio();
   const [pestania, setPestania] = React.useState<Pestania>("todos");

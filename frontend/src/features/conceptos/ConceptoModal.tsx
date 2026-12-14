@@ -13,11 +13,10 @@ import { ALCANCES, AYUDA_ALCANCE, crearConcepto, editarConcepto, type Alcance, t
 
 /** Alta (`concepto` null) o edición del nombre y del estado: el código y el alcance no se cambian. */
 export function ConceptoModal({ concepto, onCerrar, onGuardado }: { concepto: Concepto | null; onCerrar: () => void; onGuardado?: () => void }) {
-  const { usuario, puede } = useAuth();
+  const { puede, puedeCatalogo } = useAuth();
   const navigate = useNavigate();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
-  // Los de sistema y de convenio son globales: solo el superadmin los crea.
-  const alcances = (["EMPRESA", ...(esSuperadmin ? (["SISTEMA", "CONVENIO"] as const) : [])] as Alcance[]).filter((a) => a !== "EMPRESA" || puede("conceptos.crear"));
+  // Los de sistema y de convenio son globales: solo los crea quien edita el catálogo.
+  const alcances = (["EMPRESA", ...(puedeCatalogo ? (["SISTEMA", "CONVENIO"] as const) : [])] as Alcance[]).filter((a) => a !== "EMPRESA" || puede("conceptos.crear"));
   const [f, setF] = React.useState({
     alcance: (concepto?.alcance ?? alcances[0] ?? "EMPRESA") as Alcance,
     idconvenio: concepto?.idconvenio ? String(concepto.idconvenio) : "",
@@ -25,7 +24,7 @@ export function ConceptoModal({ concepto, onCerrar, onGuardado }: { concepto: Co
     nmconcepto: concepto?.nmconcepto ?? "",
     activo: concepto?.activo ?? true,
   });
-  const convenios = useCarga(async () => (!concepto && esSuperadmin ? listarConvenios() : []), []);
+  const convenios = useCarga(async () => (!concepto && puedeCatalogo ? listarConvenios() : []), []);
 
   return (
     <FormModal

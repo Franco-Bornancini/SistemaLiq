@@ -38,6 +38,8 @@ export interface Acceso {
   gestionaGrupos?: boolean;
   /** Es del equipo de Vetria (superadmin o miembro con cartera). No necesita empresa activa. */
   soloEquipo?: boolean;
+  /** Catálogo global (convenios, conceptos, parámetros): entra quien puede verlo, aunque no tenga empresa. */
+  catalogo?: boolean;
 }
 
 export interface Pantalla extends Acceso {
@@ -85,11 +87,11 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/legajos/:id", titulo: "Legajo", descripcion: "Datos, historial, familiares y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajoDetallePage, oculta: true },
   { ruta: "/novedades", titulo: "Novedades", descripcion: "Horas, ausencias y adicionales de cada período.", icono: ClipboardList, grupo: "Sueldos", permiso: "novedades.ver", algunModulo: ["PRESENTISMO", "IMPORTACION"], componente: NovedadesPage },
   { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"], componente: ImportacionPage },
-  { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas salariales con su historial.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver", componente: ConveniosPage },
-  { ruta: "/convenios/:id", titulo: "Convenio", descripcion: "Categorías, escalas por vigencia y conceptos aplicados.", icono: ScrollText, grupo: "Sueldos", permiso: "convenios.ver", componente: ConvenioDetallePage, oculta: true },
-  { ruta: "/parametros", titulo: "Parámetros legales", descripcion: "Valores que rigen en cada fecha: topes, alícuotas y mínimos.", icono: Scale, grupo: "Sueldos", permiso: "parametros.ver", componente: ParametrosPage },
-  { ruta: "/conceptos", titulo: "Conceptos", descripcion: "Conceptos de liquidación, sus fórmulas y versiones.", icono: Sigma, grupo: "Sueldos", permiso: "conceptos.ver", componente: ConceptosPage },
-  { ruta: "/conceptos/:id", titulo: "Concepto", descripcion: "Versiones, fórmula y dónde se aplica.", icono: Sigma, grupo: "Sueldos", permiso: "conceptos.ver", componente: ConceptoDetallePage, oculta: true },
+  { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas salariales con su historial.", icono: ScrollText, grupo: "Sueldos", catalogo: true, permiso: "convenios.ver", componente: ConveniosPage },
+  { ruta: "/convenios/:id", titulo: "Convenio", descripcion: "Categorías, escalas por vigencia y conceptos aplicados.", icono: ScrollText, grupo: "Sueldos", catalogo: true, permiso: "convenios.ver", componente: ConvenioDetallePage, oculta: true },
+  { ruta: "/parametros", titulo: "Parámetros legales", descripcion: "Valores que rigen en cada fecha: topes, alícuotas y mínimos.", icono: Scale, grupo: "Sueldos", catalogo: true, permiso: "parametros.ver", componente: ParametrosPage },
+  { ruta: "/conceptos", titulo: "Conceptos", descripcion: "Conceptos de liquidación, sus fórmulas y versiones.", icono: Sigma, grupo: "Sueldos", catalogo: true, permiso: "conceptos.ver", componente: ConceptosPage },
+  { ruta: "/conceptos/:id", titulo: "Concepto", descripcion: "Versiones, fórmula y dónde se aplica.", icono: Sigma, grupo: "Sueldos", catalogo: true, permiso: "conceptos.ver", componente: ConceptoDetallePage, oculta: true },
   { ruta: "/liquidaciones", titulo: "Liquidaciones", descripcion: "Preliquidación, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionesPage },
   { ruta: "/liquidaciones/:id", titulo: "Liquidación", descripcion: "Cálculo, revisión, cierre y recibos.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LiquidacionDetallePage, oculta: true },
   { ruta: "/liquidaciones/:id/legajos/:idll", titulo: "Legajo liquidado", descripcion: "Cada importe con su fórmula, entradas y bases.", icono: Calculator, grupo: "Sueldos", permiso: "liquidaciones.ver", modulos: ["LIQUIDACION"], componente: LegajoLiquidadoPage, oculta: true },

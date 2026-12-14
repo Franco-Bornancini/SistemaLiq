@@ -37,8 +37,7 @@ function Datos({ items }: { items: [string, React.ReactNode][] }) {
 }
 
 function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDetalle; fecha: string; setFecha: (f: string) => void; recargar: () => void }) {
-  const { usuario } = useAuth();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
+  const { puedeCatalogo } = useAuth();
   const navigate = useNavigate();
   const [pestania, setPestania] = React.useState<Pestania>("categorias");
   const [elegida, setElegida] = React.useState<number | null>(null);
@@ -52,7 +51,7 @@ function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDe
         <Link to="/convenios" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-primary hover:underline">
           <ChevronLeft className="size-4" aria-hidden="true" /> Convenios
         </Link>
-        {esSuperadmin && (
+        {puedeCatalogo && (
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={() => setModal("editar")}>
               <Pencil className="size-4" aria-hidden="true" /> Editar
@@ -72,7 +71,7 @@ function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDe
         </p>
       </div>
       <Datos items={[["Rubro", convenio.rubro], ["Sindicato", convenio.sindicato?.nmsindicato], ["Categorías", String(convenio.categorias.length)]]} />
-      {!esSuperadmin && <Aviso tono="info">Los convenios, categorías y escalas son compartidos por todas las empresas: solo los edita el equipo de VETRIA.</Aviso>}
+      {!puedeCatalogo && <Aviso tono="info">Los convenios, categorías y escalas son compartidos por todas las empresas: solo los edita el equipo de VETRIA con permiso de catálogo.</Aviso>}
 
       <Tabs
         ariaLabel="Secciones del convenio"
@@ -97,7 +96,7 @@ function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDe
                 aria-describedby="ayuda-fecha-escala"
               />
             </label>
-            {esSuperadmin && (
+            {puedeCatalogo && (
               <Button type="button" onClick={() => setModal({ categoria: null })}>
                 <Plus className="size-4" aria-hidden="true" /> Nueva categoría
               </Button>
@@ -147,7 +146,7 @@ function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDe
                       )}
                     </td>
                     <CeldaAcciones ir={false}>
-                      {esSuperadmin && (
+                      {puedeCatalogo && (
                         <>
                           <AccionFila icono={Pencil} etiqueta={`Editar la categoría ${c.nmcategoria}`} onClick={() => setModal({ categoria: c })} />
                           <AccionFila icono={Trash2} tono="peligro" etiqueta={`Dar de baja la categoría ${c.nmcategoria}`} onClick={() => setModal({ baja: c })} />
@@ -160,7 +159,7 @@ function Detalle({ convenio, fecha, setFecha, recargar }: { convenio: ConvenioDe
             </table>
           </div>
           {categoria ? (
-            <EscalasHistorial key={categoria.idcategoria} idconvenio={convenio.idconvenio} categoria={categoria} fecha={fecha} puedeEditar={esSuperadmin} onCambio={recargar} />
+            <EscalasHistorial key={categoria.idcategoria} idconvenio={convenio.idconvenio} categoria={categoria} fecha={fecha} puedeEditar={puedeCatalogo} onCambio={recargar} />
           ) : (
             convenio.categorias.length > 0 && <Aviso tono="info">Elegí una categoría para ver su historial de escalas.</Aviso>
           )}

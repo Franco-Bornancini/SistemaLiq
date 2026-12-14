@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Pencil, Plus, UserMinus, UsersRound } from "lucide-react";
+import { Briefcase, Eye, Plus, UserMinus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Aviso } from "@/components/ui/aviso";
 import { AccionPagina } from "@/components/ui/encabezado-pagina";
@@ -7,15 +7,24 @@ import { ConfirmarModal } from "@/components/ui/confirmar-modal";
 import { EstadoBadge } from "@/components/ui/estado-badge";
 import { EstadoCarga } from "@/components/ui/estado-carga";
 import { FilaVacia } from "@/components/ui/estado-pantalla";
-import { AccionFila, CeldaAcciones, ThAcciones } from "@/components/ui/tabla";
+import { AccionFila, CeldaAcciones, FilaNavegable, ThAcciones } from "@/components/ui/tabla";
 import { listarEmpresas } from "@/features/empresas/api";
 import { listarGrupos, listarModulos } from "@/features/grupos/api";
 import { emailVisible, formatearFechaHora } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
-import { listarEquipo, quitarMiembro, type MiembroEquipo } from "./api";
+import { useAuth } from "@/contexts/AuthContext";
+import { cambiarEstadoMiembro, listarEquipo, quitarMiembro, sinCarteraDe, type MiembroEquipo } from "./api";
+import { DatosMiembroModal } from "./DatosMiembroModal";
+import { DetalleMiembroModal } from "./DetalleMiembroModal";
 import { EquipoModal } from "./EquipoModal";
 
-type Abierto = { que: "editar"; miembro: MiembroEquipo | null } | { que: "quitar"; miembro: MiembroEquipo } | null;
+// «ver» es la ficha; desde ahí se abren los demás y al cerrarlos se vuelve a la ficha.
+type Abierto =
+  | { que: "ver"; id: number }
+  | { que: "editar"; miembro: MiembroEquipo | null; desdeFicha?: boolean }
+  | { que: "datos" | "estado"; id: number }
+  | { que: "quitar"; miembro: MiembroEquipo }
+  | null;
 
 const cuenta = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
@@ -24,12 +33,17 @@ export default function EquipoPage() {
     const [equipo, grupos, empresas, modulos] = await Promise.all([listarEquipo(), listarGrupos(), listarEmpresas(), listarModulos()]);
     return { equipo, grupos, empresas, modulos };
   });
+  const { usuario: yo } = useAuth();
   const [abierto, setAbierto] = React.useState<Abierto>(null);
   const cerrar = () => setAbierto(null);
 
   return (
     <EstadoCarga carga={carga}>
-      {({ equipo, grupos, empresas, modulos }) => (
+      {({ equipo, grupos, empresas, modulos }) => {
+        const idAbierto = abierto && "id" in abierto ? abierto.id : null;
+        const miembroAbierto = equipo.find((m) => m.idusuario === idAbierto);
+        const volverAFicha = (id: number) => setAbierto({ que: "ver", id });
+        return (
         <>
           <AccionPagina>
             <Button type="button" onClick={() => setAbierto({ que: "editar", miembro: null })}>
@@ -42,6 +56,11 @@ export default function EquipoPage() {
               <span>En una empresa tercerizada opera y liquida. En una de autogestión solo mira y acompaña. Cada vez que entra a una empresa queda registrado en su auditoría.</span>
             </span>
           </Aviso>
+          {equipo.some(sinCarteraDe) && (
+            <Aviso tono="aviso" titulo="Hay miembros sin cartera">
+              Un miembro sin cartera ni módulos solo ve Inicio, Empresa activa y Grupos y módulos. Abrí su ficha (o «Asignar cartera» en la tabla) para darle las empresas y los módulos que va a atender.
+            </Aviso>
+          )}
           <div className="card overflow-x-auto">
             <table className="tabla-lista w-full">
               <thead>
@@ -57,15 +76,21 @@ export default function EquipoPage() {
               <tbody>
                 {equipo.length === 0 && <FilaVacia colSpan={6} icono={UsersRound} texto="Todavía no hay nadie en el equipo. Sumá a quien liquida o acompaña a los clientes." />}
                 {equipo.map((m) => (
-                  <tr key={m.idusuario}>
+                  <FilaNavegable key={m.idusuario} onAbrir={() => setAbierto({ que: "ver", id: m.idusuario })}>
                     <td>
                       <span className="block text-sm font-semibold text-text-primary">{m.nombreCompleto ?? m.nmusuario}</span>
                       <span className="block text-xs text-text-secondary">{emailVisible(m.email)}</span>
                       {!m.activo && <EstadoBadge tono="aviso">Cuenta inactiva</EstadoBadge>}
+                      {sinCarteraDe(m) && <EstadoBadge tono="aviso">Sin cartera</EstadoBadge>}
                     </td>
                     <td className="text-sm max-lg:hidden">
                       {m.cartera.grupos.length === 0 && m.cartera.empresas.length === 0 ? (
-                        <span className="text-text-3">Ninguna: todavía no ve ninguna empresa</span>
+                        <span className="flex flex-col items-start gap-1 text-text-secondary">
+                          Ninguna: todavía no ve ninguna empresa
+                          <Button type="button" size="sm" variant="secondary" onClick={() => setAbierto({ que: "editar", miembro: m })}>
+                            <Briefcase className="size-4" aria-hidden="true" /> Asignar cartera
+                          </Button>
+                        </span>
                       ) : (
                         <>
                           {m.cartera.grupos.length > 0 && <span className="block">{m.cartera.grupos.map((g) => g.nmgrupo).join(", ")}</span>}
@@ -88,16 +113,53 @@ export default function EquipoPage() {
                     </td>
                     <td className="text-sm whitespace-nowrap max-sm:hidden">{m.ultimoIngreso ? formatearFechaHora(m.ultimoIngreso) : "Nunca"}</td>
                     <CeldaAcciones>
-                      <AccionFila icono={Pencil} etiqueta={`Editar ${m.nombreCompleto ?? m.nmusuario}`} onClick={() => setAbierto({ que: "editar", miembro: m })} />
+                      <AccionFila icono={Eye} etiqueta={`Ver los datos de ${m.nombreCompleto ?? m.nmusuario}`} onClick={() => setAbierto({ que: "ver", id: m.idusuario })} />
                       <AccionFila icono={UserMinus} tono="peligro" etiqueta={`Sacar a ${m.nombreCompleto ?? m.nmusuario} del equipo`} onClick={() => setAbierto({ que: "quitar", miembro: m })} />
                     </CeldaAcciones>
-                  </tr>
+                  </FilaNavegable>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {abierto?.que === "editar" && <EquipoModal miembro={abierto.miembro} grupos={grupos} empresas={empresas} modulos={modulos} onCerrar={cerrar} onGuardado={carga.recargar} />}
+          {abierto?.que === "ver" && miembroAbierto && (
+            <DetalleMiembroModal
+              miembro={miembroAbierto}
+              modulos={modulos}
+              empresas={empresas}
+              esYo={miembroAbierto.idusuario === yo?.idusuario}
+              onEditarDatos={() => setAbierto({ que: "datos", id: miembroAbierto.idusuario })}
+              onCartera={() => setAbierto({ que: "editar", miembro: miembroAbierto, desdeFicha: true })}
+              onEstado={() => setAbierto({ que: "estado", id: miembroAbierto.idusuario })}
+              onCerrar={cerrar}
+            />
+          )}
+          {abierto?.que === "editar" && (
+            <EquipoModal
+              miembro={abierto.miembro}
+              grupos={grupos}
+              empresas={empresas}
+              modulos={modulos}
+              onCerrar={() => (abierto.desdeFicha && abierto.miembro ? volverAFicha(abierto.miembro.idusuario) : cerrar())}
+              onGuardado={carga.recargar}
+            />
+          )}
+          {abierto?.que === "datos" && miembroAbierto && (
+            <DatosMiembroModal miembro={miembroAbierto} onCerrar={() => volverAFicha(miembroAbierto.idusuario)} onGuardado={carga.recargar} />
+          )}
+          {abierto?.que === "estado" && miembroAbierto && (
+            <ConfirmarModal
+              titulo={miembroAbierto.activo ? "¿Desactivar la cuenta?" : "¿Activar la cuenta?"}
+              descripcion={miembroAbierto.activo ? "La persona no va a poder ingresar a ninguna empresa." : "La persona vuelve a poder ingresar."}
+              textoConfirmar={miembroAbierto.activo ? "Desactivar" : "Activar"}
+              peligro={miembroAbierto.activo}
+              onCerrar={() => volverAFicha(miembroAbierto.idusuario)}
+              onConfirmar={async () => {
+                await cambiarEstadoMiembro(miembroAbierto.idusuario, !miembroAbierto.activo);
+                carga.recargar();
+              }}
+            />
+          )}
           {abierto?.que === "quitar" && (
             <ConfirmarModal
               titulo="¿Sacar del equipo?"
@@ -111,7 +173,8 @@ export default function EquipoPage() {
             />
           )}
         </>
-      )}
+        );
+      }}
     </EstadoCarga>
   );
 }

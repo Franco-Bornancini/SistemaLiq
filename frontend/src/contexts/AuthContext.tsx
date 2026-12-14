@@ -19,6 +19,10 @@ interface AuthContextValue {
   soloLectura: boolean;
   /** Es del equipo de Vetria (superadmin o miembro con cartera): tiene el panel de cartera. */
   esEquipo: boolean;
+  /** Superadmin, o equipo de Vetria con catalogo.editar: puede escribir lo global (convenios, conceptos de sistema y de convenio, parámetros legales). */
+  puedeCatalogo: boolean;
+  /** Superadmin, o equipo con catalogo.ver / catalogo.editar: ve convenios, conceptos y parámetros legales aunque no tenga empresa. */
+  puedeVerCatalogo: boolean;
   /** Permiso en la empresa activa. El superadmin tiene todos. */
   puede: (clave: string) => boolean;
   /** Módulo activo en la empresa activa. Vale también para el superadmin. */
@@ -190,6 +194,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const soloLectura = Boolean(empresaActiva?.soloLectura) && !sesion?.usuario.esSuperadmin;
   const esEquipo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo);
+  const puedeCatalogo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo?.puedeEditarCatalogo);
+  const puedeVerCatalogo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo?.puedeVerCatalogo || sesion?.usuario.equipo?.puedeEditarCatalogo);
   // Defensa extra: en solo lectura el backend ya recorta los permisos a los de lectura; acá además
   // se descarta cualquier clave que no sea de lectura, por si llegara alguna.
   const puede = React.useCallback(
@@ -227,6 +233,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setEmpresaActivaId,
     soloLectura,
     esEquipo,
+    puedeCatalogo,
+    puedeVerCatalogo,
     puede,
     tieneModulo,
     puedeEnGrupo,

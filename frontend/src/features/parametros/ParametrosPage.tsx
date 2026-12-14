@@ -118,8 +118,7 @@ function GrupoParametro({
 }
 
 export default function ParametrosPage() {
-  const { usuario } = useAuth();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
+  const { puedeCatalogo } = useAuth();
   const carga = useCarga(listarParametros);
   const [q, setQ] = React.useState("");
   const [fecha, setFecha] = React.useState(hoyParaInput);
@@ -136,14 +135,14 @@ export default function ParametrosPage() {
 
   return (
     <>
-      {esSuperadmin && (
+      {puedeCatalogo && (
         <AccionPagina>
           <Button type="button" onClick={() => setModal({ parametro: null, claveFija: null, base: null })}>
             <Plus className="size-4" aria-hidden="true" /> Nuevo parámetro
           </Button>
         </AccionPagina>
       )}
-      {!esSuperadmin && <Aviso tono="info">Los parámetros legales son compartidos por todas las empresas: solo los carga el equipo de VETRIA.</Aviso>}
+      {!puedeCatalogo && <Aviso tono="info">Los parámetros legales son compartidos por todas las empresas: solo los carga el equipo de VETRIA con permiso de catálogo.</Aviso>}
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-full sm:w-72">
           <Input aria-label="Buscar parámetro" placeholder="Buscar por clave o descripción" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -169,7 +168,7 @@ export default function ParametrosPage() {
                   key={g[0].clave}
                   tramos={g}
                   fecha={fecha}
-                  puedeEditar={esSuperadmin}
+                  puedeEditar={puedeCatalogo}
                   abierto={abiertos.has(g[0].clave)}
                   onAlternar={() => alternar(g[0].clave)}
                   onModal={(m) => {

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../services/prisma";
+import { puedeEditarCatalogo } from "../services/equipo.service";
 import { supabaseAuth } from "../services/supabase";
 import { ACCESS_TOKEN_COOKIE } from "../utils/cookies";
 
@@ -49,5 +50,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 export function requireSuperadmin(req: Request, res: Response, next: NextFunction) {
   if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
   if (!req.usuario.esSuperadmin) return res.status(403).json({ error: "Solo un superadmin puede hacer esto" });
+  next();
+}
+
+// Escribir el catálogo GLOBAL (convenios, categorías, escalas, parámetros legales, conceptos de sistema y de
+// convenio): superadmin, o miembro del equipo de Vetria con `catalogo.editar`. Va después de requireAuth y NO
+// necesita empresa activa ni cartera. Ningún permiso de una empresa cliente (convenios.editar, conceptos.editar…)
+// alcanza: el administrador de un cliente nunca pasa por acá.
+export async function requireEditorCatalogo(req: Request, res: Response, next: NextFunction) {
+  if (!req.usuario) return res.status(401).json({ error: "No autenticado" });
+  if (!(await puedeEditarCatalogo(req.usuario))) {
+    return res.status(403).json({ error: "El catálogo general lo edita solo el equipo de Vetria con permiso para eso" });
+  }
   next();
 }

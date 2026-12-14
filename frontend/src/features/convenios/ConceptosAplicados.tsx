@@ -103,11 +103,10 @@ function ModalAplicacion({
   );
 }
 
-/** Conceptos que aplica un convenio. Solo el superadmin los escribe; el resto los ve con la fórmula en palabras. */
+/** Conceptos que aplica un convenio. Los escribe el superadmin o el equipo con permiso de catálogo; el resto los ve con la fórmula en palabras. */
 export function ConceptosAplicados({ idconvenio }: { idconvenio: number }) {
-  const { puede, usuario } = useAuth();
-  const esSuperadmin = Boolean(usuario?.esSuperadmin);
-  const puedeEscribir = esSuperadmin;
+  const { puede, puedeCatalogo } = useAuth();
+  const puedeEscribir = puedeCatalogo;
   const carga = useCarga(() => listarConceptosDeConvenio(idconvenio), [idconvenio]);
   const conceptos = useCarga(listarConceptos);
   const verConcepto = puede("conceptos.ver");

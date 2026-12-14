@@ -112,6 +112,11 @@ const PERMISOS: Array<[number, string, string, string]> = [
   // Portal del colaborador (reservado: todavía sin rutas).
   [75, "portal.ver_recibo", "Ver el propio recibo de sueldo", "Portal del colaborador"],
   [76, "portal.ver_perfil", "Ver la propia información", "Portal del colaborador"],
+  // Solo del equipo de Vetria (rol de ámbito EQUIPO): escribir el catálogo GLOBAL (convenios, conceptos de sistema y de
+  // convenio, parámetros legales). Nunca va a un rol de empresa: ver TODOS_MENOS_PLATAFORMA y requireEditorCatalogo.
+  [77, "catalogo.editar", "Editar el catálogo general (convenios, conceptos y parámetros legales)", "Plataforma"],
+  // Ver ese mismo catálogo sin depender de tener una empresa en la cartera (editar incluye ver).
+  [78, "catalogo.ver", "Ver el catálogo general (convenios, conceptos y parámetros legales)", "Plataforma"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -122,7 +127,8 @@ const TODOS_MENOS_PLATAFORMA = PERMISOS.map((p) => p[1]).filter(
     !c.startsWith("empresas.") ||
     c === "empresas.ver"
 ).filter((c) => !c.startsWith("grupos.") || c === "grupos.ver")
- .filter((c) => c !== "modulos.editar");
+ .filter((c) => c !== "modulos.editar")
+ .filter((c) => !c.startsWith("catalogo."));
 
 const LIQUIDADOR = [
   "convenios.ver", "conceptos.ver", "parametros.ver", "catalogos.ver",
@@ -134,6 +140,12 @@ const LIQUIDADOR = [
   "liquidaciones.ver", "liquidaciones.calcular", "liquidaciones.cerrar", "liquidaciones.exportar",
   "recibos.ver", "recibos.generar", "recibos.exportar",
   "reportes.ver", "reportes.exportar",
+];
+
+const PERMISOS_EQUIPO = [
+  ...LIQUIDADOR,
+  "usuarios.ver", "usuarios.crear", "usuarios.editar", "roles.ver", "empresas.ver", "grupos.ver", "modulos.ver",
+  "auditoria.ver", "periodos.reabrir", "liquidaciones.reabrir", "liquidaciones.anular",
 ];
 
 // ambito EMPRESA: plantilla que se copia a cada empresa al crearla. EQUIPO: rol del equipo de Vetria; se aplica por
@@ -165,12 +177,14 @@ const ROLES: Array<{ id: number; nombre: string; ambito: "EMPRESA" | "EQUIPO"; p
     id: 7,
     nombre: "Equipo de Vetria",
     ambito: "EQUIPO",
-    permisos: [
-      ...LIQUIDADOR,
-      "usuarios.ver", "usuarios.crear", "usuarios.editar", "roles.ver", "empresas.ver", "grupos.ver", "modulos.ver",
-      "auditoria.ver", "periodos.reabrir", "liquidaciones.reabrir", "liquidaciones.anular",
-    ],
+    permisos: PERMISOS_EQUIPO,
   },
+  // Igual que el anterior, y además puede cargar y mantener el catálogo general (convenios, conceptos de
+  // sistema y de convenio, parámetros legales). El superadmin lo asigna desde la ficha del miembro.
+  // Id fijo y alto: los ids bajos los van ocupando las copias de roles de cada empresa (autoincrement).
+  { id: 100, nombre: "Equipo de Vetria (con catálogo)", ambito: "EQUIPO", permisos: [...PERMISOS_EQUIPO, "catalogo.ver", "catalogo.editar"] },
+  // Igual que el común, y además ve el catálogo general sin poder escribirlo.
+  { id: 101, nombre: "Equipo de Vetria (ve el catálogo)", ambito: "EQUIPO", permisos: [...PERMISOS_EQUIPO, "catalogo.ver"] },
   // Colaborador: reservado para el portal del colaborador (ver su recibo y su información; a futuro muro y beneficios).
   { id: 8, nombre: "Colaborador", ambito: "EMPRESA", permisos: ["portal.ver_recibo", "portal.ver_perfil"] },
   // Contador: mira liquidaciones, recibos y reportes (y puede bajarlos); no carga ni cambia nada.

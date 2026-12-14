@@ -9,7 +9,12 @@ import { Switch } from "@/components/ui/switch";
 import type { Empresa } from "@/features/empresas/api";
 import type { Grupo, Modulo } from "@/features/grupos/api";
 import { SelectorModulos } from "@/features/grupos/SelectorModulos";
-import { configurarMiembro, crearMiembro, type MiembroEquipo } from "./api";
+import { Button } from "@/components/ui/button";
+import { Selector } from "@/components/ui/selector";
+import { configurarMiembro, crearMiembro, type MiembroEquipo, type NivelCatalogo } from "./api";
+
+// Módulos del grupo «Sueldos» del menú.
+const MODULOS_SUELDOS = ["LEGAJOS", "PRESENTISMO", "IMPORTACION", "LIQUIDACION", "REPORTES"];
 
 interface Props {
   /** null = alta. */
@@ -38,6 +43,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
   const [idsEmpresas, setIdsEmpresas] = React.useState(() => (miembro?.cartera.empresas ?? []).map((e) => e.idempresa));
   const [gestionaEmpresas, setGestionaEmpresas] = React.useState(miembro?.puedeGestionarEmpresas ?? false);
   const [gestionaGrupos, setGestionaGrupos] = React.useState(miembro?.puedeGestionarGrupos ?? false);
+  const [catalogo, setCatalogo] = React.useState<NivelCatalogo>(miembro?.catalogo ?? "NINGUNO");
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
 
   const alternar = <T,>(lista: T[], valor: T, si: boolean) => (si ? [...lista, valor] : lista.filter((x) => x !== valor));
@@ -50,6 +56,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
       cartera: { grupos: idsGrupos, empresas: idsEmpresas.filter((id) => !idsGrupos.includes(empresas.find((e) => e.idempresa === id)?.idgrupo ?? -1)) },
       puedeGestionarEmpresas: gestionaEmpresas,
       puedeGestionarGrupos: gestionaGrupos,
+      catalogo,
     };
     if (miembro) await configurarMiembro(miembro.idusuario, config);
     else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim() || null, dni: f.dni.trim(), telefono: f.telefono.trim() || null, password: f.password });
@@ -74,7 +81,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
             <Campo label="Nombre de usuario" requerido ayuda="Mínimo 3 caracteres.">
               {(p) => <Input {...p} required minLength={3} autoComplete="off" autoCapitalize="none" {...campo("nmusuario")} />}
             </Campo>
-            <Campo label="Email" requerido>
+            <Campo label="Email" ayuda="Opcional. Sin email, ingresa solo con el DNI.">
               {(p) => <Input {...p} type="email" autoComplete="off" {...campo("email")} />}
             </Campo>
             <Campo label="DNI" requerido ayuda="Sirve para ingresar. Con o sin puntos.">
@@ -129,6 +136,32 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
           <Switch size="lg" checked={gestionaGrupos} onCheckedChange={setGestionaGrupos} />
           Puede crear y editar grupos (el grupo que cree queda en sus empresas)
         </label>
+      </Seccion>
+
+      <Seccion titulo="Catálogo general" ayuda="Convenios, categorías, escalas, conceptos de sistema y de convenio y parámetros legales: son compartidos por todas las empresas. No necesita tener ninguna empresa en su cartera, y esto no le da acceso a los datos de ninguna. Los legajos, novedades y liquidaciones de cada empresa siguen dependiendo de su cartera.">
+        <Selector
+          aria-label="Acceso al catálogo general"
+          valor={catalogo}
+          onCambiar={(v) => setCatalogo(v as NivelCatalogo)}
+          opciones={[
+            { valor: "NINGUNO", texto: "Sin acceso propio (solo lo ve dentro de las empresas que atiende)" },
+            { valor: "VER", texto: "Puede verlo, sin necesidad de tener empresas" },
+            { valor: "EDITAR", texto: "Puede verlo, cargarlo y mantenerlo" },
+          ]}
+        />
+        <div className="flex flex-col gap-1">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setCatalogo("EDITAR");
+              setCodigos([...new Set([...codigos, ...MODULOS_SUELDOS.filter((c) => modulos.some((m) => m.codigo === c))])]);
+            }}
+          >
+            Aplicar perfil «Administrador de Vetria»
+          </Button>
+          <p className="text-xs text-text-secondary">Marca el catálogo en «ver, cargar y mantener» y todos los módulos de Sueldos. Los datos de cada empresa siguen dependiendo de su cartera y de su modalidad.</p>
+        </div>
       </Seccion>
     </FormModal>
   );
