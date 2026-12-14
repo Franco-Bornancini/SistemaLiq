@@ -40,9 +40,9 @@ const NO_EN_SOPORTE = new Set(["recibos.ver", "auditoria.ver"]);
 
 // Modo "soporte" (equipo de Vetria sobre una empresa en AUTOGESTION): solo lectura. Las claves `.ver` y la
 // remuneración del legajo (que `liquidaciones.ver` ya muestra); nada de CBU, documentos, recibos, auditoría
-// ni exportaciones.
+// ni exportaciones. El asistente (`asistente.usar`) sí: solo consulta y no modifica nada.
 export function recortarParaSoporte(claves: Iterable<string>): Set<string> {
-  return new Set([...claves].filter((c) => (c.endsWith(".ver") || c === "legajos.ver_remuneracion") && !NO_EN_SOPORTE.has(c)));
+  return new Set([...claves].filter((c) => (c.endsWith(".ver") || c === "legajos.ver_remuneracion" || c === "asistente.usar") && !NO_EN_SOPORTE.has(c)));
 }
 
 // Equipo de Vetria: además de lo anterior, los legajos y los catálogos propios de la empresa (`legajos.*`,

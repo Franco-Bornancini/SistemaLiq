@@ -39,9 +39,9 @@ interface AuthContextValue {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
-/** Permisos que no escriben: las claves `.ver` y la remuneración. */
+/** Permisos que no escriben: las claves `.ver`, la remuneración y el asistente (solo consulta, no modifica nada). */
 function esClaveDeLectura(clave: string) {
-  return clave.endsWith(".ver") || clave === "legajos.ver_remuneracion";
+  return clave.endsWith(".ver") || clave === "legajos.ver_remuneracion" || clave === "asistente.usar";
 }
 
 const CLAVE_EMPRESA = "vetria:empresaActivaId";
