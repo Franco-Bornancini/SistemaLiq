@@ -81,6 +81,7 @@ async function empresasDe(usuario: UsuarioSesion): Promise<EmpresaAcceso[]> {
         modalidad: e.modalidad ?? "AUTOGESTION",
         acceso: "equipo",
         soloLectura: false,
+        fueraDeCartera: false,
         permisos: [],
         modulos: null,
       }

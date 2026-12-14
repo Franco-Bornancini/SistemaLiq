@@ -23,7 +23,7 @@ type Resuelto = NonNullable<Awaited<ReturnType<typeof resolverEmpresaYPermisos>>
 async function fijarEmpresa(req: Request, idempresa: number, resuelto: Resuelto) {
   req.empresaActiva = { idempresa, idrol: resuelto.idrol, ...(resuelto.equipo ? { modulosPermitidos: resuelto.equipo.modulosPermitidos } : {}) };
   req.permisosAdelantados = { idempresa, idrol: resuelto.idrol, permisos: Promise.resolve(resuelto.permisos) };
-  if (resuelto.equipo) await registrarAccesoEquipoSiCorresponde(req.usuario!, idempresa, "cartera", req.ip);
+  if (resuelto.equipo) await registrarAccesoEquipoSiCorresponde(req.usuario!, idempresa, resuelto.equipo.fueraDeCartera ? "lectura_global" : "cartera", req.ip);
 }
 
 export async function resolveEmpresaActiva(req: Request, res: Response, next: NextFunction) {

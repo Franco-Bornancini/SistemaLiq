@@ -56,6 +56,7 @@ export function DetalleMiembroModal({ miembro: m, modulos, empresas, esYo, onEdi
             </Dato>
             <Dato etiqueta="Rol">{m.nmrol}</Dato>
             <Dato etiqueta="Puede dar de alta">{altas || "Nada"}</Dato>
+            <Dato etiqueta="Alcance de empresas">{m.alcanceEmpresas === "TODAS_LECTURA" ? "Su cartera, y todas las demás en solo lectura" : "Solo su cartera"}</Dato>
             <Dato etiqueta="Catálogo general">{m.catalogo === "EDITAR" ? "Puede verlo, cargarlo y mantenerlo" : m.catalogo === "VER" ? "Puede verlo (sin cargar)" : "Sin acceso propio"}</Dato>
             <Dato etiqueta="Último ingreso">{m.ultimoIngreso ? formatearFechaHora(m.ultimoIngreso) : "Nunca ingresó"}</Dato>
             <Dato etiqueta="Fecha de alta">{formatearFecha(m.alta)}</Dato>

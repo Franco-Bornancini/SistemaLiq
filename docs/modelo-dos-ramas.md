@@ -48,16 +48,25 @@ En una empresa `AUTOGESTION` se reduce a lectura: solo claves `.ver` y `legajos.
 
 Tres tablas nuevas, todas con RLS y baja lógica:
 
-- `equipo_miembros (idusuario PK, idrol, puede_gestionar_empresas, puede_gestionar_grupos)`: quién es del equipo y qué altas puede hacer.
+- `equipo_miembros (idusuario PK, idrol, puede_gestionar_empresas, puede_gestionar_grupos, alcance_empresas)`: quién es del equipo, qué altas puede hacer y su **alcance de empresas** (`CARTERA` por defecto, o `TODAS_LECTURA`).
 - `equipo_cartera (idusuario, idgrupo | idempresa)`: qué tiene asignado. Una fila de **grupo** cubre todas sus empresas, también las futuras. Una fila de **empresa** cubre solo esa.
 - `equipo_modulos (idusuario, idmodulo)`: qué módulos puede ver.
 
 Acceso efectivo de un miembro a una empresa:
 
-- **Empresas visibles**: las de su cartera. Cualquier otra: 403 con `X-Empresa-Id`, 404 por id.
+- **Empresas visibles**: las de su cartera. Cualquier otra: 403 con `X-Empresa-Id`, 404 por id. **Salvo** que su alcance sea `TODAS_LECTURA` (ver más abajo).
 - **Módulos efectivos** = módulos activos de la empresa ∩ módulos del miembro. Lo aplican `requireModulo`, `GET /modulos/activos` y `/auth/me`.
 - **Permisos efectivos** = permisos del rol, recortados por modalidad (§1) y sin las claves exclusivas de un módulo que no tiene (`liquidaciones.*` y `recibos.*` sin LIQUIDACION, `importaciones.*` sin IMPORTACION, `reportes.*` sin REPORTES).
 - Si además es miembro real de la empresa (`usuario_empresa` / `usuario_grupo`), esa membresía gana y no hay recorte ni `ACCESO_EQUIPO`.
+
+**Decisión: alcance de empresas por miembro (`alcance_empresas`).** El dueño quiere que un «Administrador de Vetria» vea casi lo mismo que el superadmin sin tener que armarle una cartera con todo. Para no abrir escritura sobre datos ajenos se eligió la opción más simple y segura, un selector por miembro en la ficha de Equipo:
+
+- `CARTERA` (por defecto): como siempre, solo las empresas y grupos de su cartera.
+- `TODAS_LECTURA`: además **mira, nunca escribe**, cualquier otra empresa y grupo. En las de su cartera nada cambia (opera si son tercerizadas, mira si son de autogestión). En las que no son de su cartera, sus permisos se recortan a los de lectura (`.ver` y `legajos.ver_remuneracion`, sin recibos, auditoría del cliente, CBU, documentos ni exportaciones, igual que el modo soporte) y además a sus módulos.
+- Cada entrada a una empresa que no es suya queda como `ACCESO_EQUIPO` en la auditoría de esa empresa, una vez por hora, con `cambios.via = "lectura_global"` (en cartera: `"cartera"`; superadmin: `"superadmin"`). El cliente ve quién entró.
+- La **escritura** sigue exigiendo cartera y modalidad tercerizada: `PUT /empresas/:id` y las altas de grupo consultan la cartera real, no el alcance. Los grupos y empresas de más aparecen en `GET /empresas`, `GET /grupos`, `GET /cartera` y en `/auth/me` (la empresa trae `fueraDeCartera: true`), y el miembro figura en la lista de usuarios de cada empresa como del equipo.
+- Lo asigna **solo el superadmin** (`alcanceEmpresas: "CARTERA" | "TODAS_LECTURA"` en `POST /equipo` y `PUT /equipo/:idusuario`; sin el campo conserva el que tenía). El atajo «Aplicar perfil Administrador de Vetria» lo deja en `TODAS_LECTURA`.
+- Esto es independiente del catálogo general (`catalogo.ver` / `catalogo.editar`), que es global y no depende de ninguna empresa.
 
 Altas del equipo sin ser superadmin:
 
@@ -93,7 +102,7 @@ Sin LIQUIDACION en sus módulos, el miembro no recibe los campos de liquidación
 |---|---|
 | `GET /equipo` | Miembros con cartera y módulos |
 | `POST /equipo` | Crea la cuenta (Auth + usuario) y la configura |
-| `PUT /equipo/:idusuario` | Cambia módulos, cartera y permisos de altas (reemplaza lo anterior) |
+| `PUT /equipo/:idusuario` | Cambia módulos, cartera, permisos de altas, catálogo y alcance de empresas (reemplaza lo anterior) |
 | `DELETE /equipo/:idusuario` | Lo saca del equipo (el usuario no se borra) |
 
 Todo queda en la auditoría (módulo `Equipo`).

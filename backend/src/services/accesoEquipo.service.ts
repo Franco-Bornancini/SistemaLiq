@@ -5,7 +5,8 @@ import { resolverAccesoEmpresas } from "./permisos.service";
 
 // Acceso del equipo de Vetria a una empresa en la que NO es miembro:
 //  - `superadmin`: el superadmin entra a cualquier empresa;
-//  - `cartera`: un miembro del equipo entra a una empresa de su cartera.
+//  - `cartera`: un miembro del equipo entra a una empresa de su cartera;
+//  - `lectura_global`: un miembro con alcance «todas en solo lectura» mira una empresa fuera de su cartera.
 // Queda en la auditoría de esa empresa como ACCESO_EQUIPO para que el cliente vea quién de Vetria entró.
 // No se registran datos de la empresa: quién, cuándo, a qué empresa, desde qué ip, y en `cambios` la
 // modalidad y la vía de entrada.
@@ -18,7 +19,8 @@ import { resolverAccesoEmpresas } from "./permisos.service";
 
 export const VENTANA_ACCESO_EQUIPO_MS = 60 * 60 * 1000;
 
-export type ViaAccesoEquipo = "superadmin" | "cartera";
+// lectura_global: miembro con alcance "todas las empresas en solo lectura" mirando una empresa fuera de su cartera.
+export type ViaAccesoEquipo = "superadmin" | "cartera" | "lectura_global";
 
 const recientes = new Map<string, number>();
 

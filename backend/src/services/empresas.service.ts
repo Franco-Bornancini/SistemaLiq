@@ -40,7 +40,8 @@ async function exigirAltaEnGrupo(actor: Usuario, idgrupo: number) {
 
 async function exigirEdicion(actor: Usuario, idempresa: number) {
   if (actor.esSuperadmin) return;
-  if (!(await resolverAccesoEmpresas(actor.idusuario, false)).has(idempresa)) throw noEncontrado("Empresa");
+  // Editar exige cartera de verdad: el alcance «todas en solo lectura» no escribe.
+  if (!(await resolverAccesoEmpresas(actor.idusuario, false, { soloCartera: true })).has(idempresa)) throw noEncontrado("Empresa");
   const alta = await permisosDeAltaDelEquipo(actor.idusuario);
   if (!alta?.puedeGestionarEmpresas) throw new ServiceError("No tenés permiso para esta acción", 403);
 }

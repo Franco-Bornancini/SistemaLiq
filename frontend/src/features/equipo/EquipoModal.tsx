@@ -11,6 +11,7 @@ import type { Grupo, Modulo } from "@/features/grupos/api";
 import { SelectorModulos } from "@/features/grupos/SelectorModulos";
 import { Button } from "@/components/ui/button";
 import { Selector } from "@/components/ui/selector";
+import type { AlcanceEmpresas } from "@/types/api";
 import { configurarMiembro, crearMiembro, type MiembroEquipo, type NivelCatalogo } from "./api";
 
 // Módulos del grupo «Sueldos» del menú.
@@ -44,6 +45,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
   const [gestionaEmpresas, setGestionaEmpresas] = React.useState(miembro?.puedeGestionarEmpresas ?? false);
   const [gestionaGrupos, setGestionaGrupos] = React.useState(miembro?.puedeGestionarGrupos ?? false);
   const [catalogo, setCatalogo] = React.useState<NivelCatalogo>(miembro?.catalogo ?? "NINGUNO");
+  const [alcance, setAlcance] = React.useState<AlcanceEmpresas>(miembro?.alcanceEmpresas ?? "CARTERA");
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
 
   const alternar = <T,>(lista: T[], valor: T, si: boolean) => (si ? [...lista, valor] : lista.filter((x) => x !== valor));
@@ -57,6 +59,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
       puedeGestionarEmpresas: gestionaEmpresas,
       puedeGestionarGrupos: gestionaGrupos,
       catalogo,
+      alcanceEmpresas: alcance,
     };
     if (miembro) await configurarMiembro(miembro.idusuario, config);
     else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim() || null, dni: f.dni.trim(), telefono: f.telefono.trim() || null, password: f.password });
@@ -124,7 +127,22 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
             );
           })}
         </div>
-        {sinCartera && <Aviso tono="aviso">Si no marcás nada, no va a ver ninguna empresa.</Aviso>}
+        {sinCartera && alcance === "CARTERA" && <Aviso tono="aviso">Si no marcás nada y su alcance es «solo su cartera», no va a ver ninguna empresa (ni legajos, ni novedades, ni liquidaciones).</Aviso>}
+      </Seccion>
+
+      <Seccion titulo="Alcance de empresas" ayuda="Cuántas empresas puede MIRAR. Escribir (cargar legajos, novedades, liquidar) sigue limitado a las de su cartera que son tercerizadas.">
+        <Selector
+          aria-label="Alcance de empresas"
+          valor={alcance}
+          onCambiar={(v) => setAlcance(v as AlcanceEmpresas)}
+          opciones={[
+            { valor: "CARTERA", texto: "Solo su cartera" },
+            { valor: "TODAS_LECTURA", texto: "Todas las empresas, en solo lectura" },
+          ]}
+        />
+        {alcance === "TODAS_LECTURA" && (
+          <Aviso>Va a poder entrar a cualquier empresa y grupo, también a las que no están en su cartera, solo para mirar. Cada entrada queda registrada en la auditoría de esa empresa como acceso del equipo de Vetria. No incluye datos bancarios ni documentos.</Aviso>
+        )}
       </Seccion>
 
       <Seccion titulo="Qué puede dar de alta" ayuda="Solo dentro de las empresas que atiende y con los módulos que tiene. Suspender, dar de baja y activar módulos de una empresa los hace solo el superadmin.">
@@ -155,12 +173,13 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
             variant="secondary"
             onClick={() => {
               setCatalogo("EDITAR");
+              setAlcance("TODAS_LECTURA");
               setCodigos([...new Set([...codigos, ...MODULOS_SUELDOS.filter((c) => modulos.some((m) => m.codigo === c))])]);
             }}
           >
             Aplicar perfil «Administrador de Vetria»
           </Button>
-          <p className="text-xs text-text-secondary">Marca el catálogo en «ver, cargar y mantener» y todos los módulos de Sueldos. Los datos de cada empresa siguen dependiendo de su cartera y de su modalidad.</p>
+          <p className="text-xs text-text-secondary">Marca el catálogo en «ver, cargar y mantener», todos los módulos de Sueldos y el alcance «todas las empresas en solo lectura». Para cargar datos en una empresa, tiene que estar en su cartera y ser tercerizada.</p>
         </div>
       </Seccion>
     </FormModal>

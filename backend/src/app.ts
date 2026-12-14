@@ -20,6 +20,7 @@ import legajosRoutes from "./routes/legajos.routes";
 import presentismoRoutes from "./routes/presentismo.routes";
 import importacionesRoutes from "./routes/importaciones.routes";
 import liquidacionesRoutes from "./routes/liquidaciones.routes";
+import catalogosGeneralesRoutes from "./routes/catalogosGenerales.routes";
 import reglasRoutes, { reglasCatalogoRouter } from "./routes/reglas.routes";
 import multer from "multer";
 
@@ -71,6 +72,8 @@ export function crearApp() {
   app.use("/modulos", modulosRoutes);
   app.use("/equipo", equipoRoutes);
   app.use("/cartera", carteraRoutes);
+  // Catálogos generales (sindicatos, obras sociales, bancos, provincias, motivos de egreso, tipos de novedad): sin empresa activa.
+  app.use("/catalogos-generales", catalogosGeneralesRoutes);
   // Escrituras del catálogo global (convenios, escalas, parámetros legales): sin empresa activa.
   app.use("/", reglasCatalogoRouter);
   // Todo lo que cuelga de la empresa activa (X-Empresa-Id). El guard corre UNA vez

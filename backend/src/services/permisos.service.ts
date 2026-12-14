@@ -14,21 +14,27 @@ import { resolverAccesoEquipo, type AccesoEquipo } from "./equipo.service";
 export async function resolverAccesoEmpresas(
   idusuario: number,
   esSuperadmin: boolean,
-  opciones: { soloMembresia?: boolean } = {}
+  opciones: { soloMembresia?: boolean; soloCartera?: boolean } = {}
 ): Promise<Map<number, number>> {
   if (esSuperadmin) {
     const todas = await prisma.empresa.findMany({ where: { deletedAt: null }, select: { idempresa: true } });
     return new Map(todas.map((e) => [e.idempresa, 0]));
   }
 
+  // Con alcance "todas en solo lectura" el miembro ve todas las empresas; para ESCRIBIR se pide `soloCartera`.
+  const alcanceTodas = opciones.soloCartera ? Prisma.sql`FALSE` : Prisma.sql`em.alcance_empresas = 'TODAS_LECTURA'`;
   const cartera = opciones.soloMembresia
     ? Prisma.empty
     : Prisma.sql`
       UNION ALL
       SELECT e.idempresa, em.idrol, -1 FROM equipo_miembros em
       JOIN roles r ON r.idrol = em.idrol AND r.deleted_at IS NULL
-      JOIN equipo_cartera c ON c.idusuario = em.idusuario AND c.deleted_at IS NULL
-      JOIN empresas e ON e.deleted_at IS NULL AND (e.idempresa = c.idempresa OR e.idgrupo = c.idgrupo)
+      JOIN empresas e ON e.deleted_at IS NULL AND (
+        ${alcanceTodas} OR EXISTS (
+          SELECT 1 FROM equipo_cartera c
+          WHERE c.idusuario = em.idusuario AND c.deleted_at IS NULL AND (c.idempresa = e.idempresa OR c.idgrupo = e.idgrupo)
+        )
+      )
       WHERE em.idusuario = ${idusuario} AND em.deleted_at IS NULL`;
 
   // Una sola consulta; las directas vienen al final y pisan a las heredadas.
@@ -51,7 +57,7 @@ export interface AccesoResuelto {
   activa: boolean | null;
   permisos: Set<string>;
   // Presente cuando el acceso viene de la CARTERA del equipo de Vetria (no es membresía de la empresa).
-  equipo?: Pick<AccesoEquipo, "modalidad" | "modulosPermitidos" | "soloLectura">;
+  equipo?: Pick<AccesoEquipo, "modalidad" | "modulosPermitidos" | "soloLectura" | "fueraDeCartera">;
 }
 
 // Membresía, rol, estado y permisos de un usuario en VARIAS empresas con una sola
@@ -125,7 +131,7 @@ export async function resolverPermisosDeEmpresas(
         idrol: a.idrol,
         activa: a.activa,
         permisos: a.permisos,
-        equipo: { modalidad: a.modalidad, modulosPermitidos: a.modulosPermitidos, soloLectura: a.soloLectura },
+        equipo: { modalidad: a.modalidad, modulosPermitidos: a.modulosPermitidos, soloLectura: a.soloLectura, fueraDeCartera: a.fueraDeCartera },
       });
     }
   }

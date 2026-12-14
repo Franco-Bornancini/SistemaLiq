@@ -1,4 +1,4 @@
-import type { ModalidadEmpresa, Usuario } from "@prisma/client";
+import type { AlcanceEquipo, ModalidadEmpresa, Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { diffCampos, registrarActividad } from "./auditoria.service";
@@ -43,8 +43,10 @@ export interface AccesoEquipo {
   permisos: Set<string>;
   // Módulos que el superadmin le dio al miembro (se cruzan con los de la empresa al usarlos).
   modulosPermitidos: Set<string>;
-  // true si en esta empresa solo puede mirar (autogestión).
+  // true si en esta empresa solo puede mirar: autogestión, o una empresa fuera de su cartera (alcance TODAS_LECTURA).
   soloLectura: boolean;
+  // true si la empresa NO está en su cartera y entra por el alcance "todas en solo lectura".
+  fueraDeCartera: boolean;
 }
 
 type Db = Pick<typeof prisma, "$queryRaw">;
@@ -53,8 +55,12 @@ type Db = Pick<typeof prisma, "$queryRaw">;
 // (o dadas de baja) no aparecen. Devuelve un Map vacío si el usuario no es del equipo.
 export async function resolverAccesoEquipo(idusuario: number, idempresas: number[], db: Db = prisma): Promise<Map<number, AccesoEquipo>> {
   if (idempresas.length === 0) return new Map();
-  const filas = await db.$queryRaw<{ idempresa: number; activa: boolean; modalidad: ModalidadEmpresa; idrol: number; permisos: string[]; modulos: string[] }[]>`
+  const filas = await db.$queryRaw<{ idempresa: number; activa: boolean; modalidad: ModalidadEmpresa; idrol: number; en_cartera: boolean; permisos: string[]; modulos: string[] }[]>`
     SELECT e.idempresa, e.activa, e.modalidad::text AS modalidad, em.idrol,
+      EXISTS (
+        SELECT 1 FROM equipo_cartera c
+        WHERE c.idusuario = em.idusuario AND c.deleted_at IS NULL AND (c.idempresa = e.idempresa OR c.idgrupo = e.idgrupo)
+      ) AS en_cartera,
       ARRAY(
         SELECT p.clave FROM rol_permisos rp
         JOIN permisos p ON p.idpermiso = rp.idpermiso AND p.deleted_at IS NULL
@@ -69,15 +75,20 @@ export async function resolverAccesoEquipo(idusuario: number, idempresas: number
     JOIN roles r ON r.idrol = em.idrol AND r.deleted_at IS NULL
     JOIN empresas e ON e.deleted_at IS NULL AND e.idempresa = ANY(${idempresas}::bigint[])
     WHERE em.idusuario = ${idusuario} AND em.deleted_at IS NULL
-      AND EXISTS (
-        SELECT 1 FROM equipo_cartera c
-        WHERE c.idusuario = em.idusuario AND c.deleted_at IS NULL AND (c.idempresa = e.idempresa OR c.idgrupo = e.idgrupo)
+      AND (
+        em.alcance_empresas = 'TODAS_LECTURA'
+        OR EXISTS (
+          SELECT 1 FROM equipo_cartera c
+          WHERE c.idusuario = em.idusuario AND c.deleted_at IS NULL AND (c.idempresa = e.idempresa OR c.idgrupo = e.idgrupo)
+        )
       )
   `;
   const acceso = new Map<number, AccesoEquipo>();
   for (const f of filas) {
     const modulosPermitidos = new Set(f.modulos);
-    const soloLectura = f.modalidad === "AUTOGESTION";
+    const fueraDeCartera = !f.en_cartera;
+    // Fuera de su cartera nunca escribe; en su cartera, solo si la empresa es tercerizada.
+    const soloLectura = f.modalidad === "AUTOGESTION" || fueraDeCartera;
     const base = soloLectura ? recortarParaSoporte(f.permisos) : new Set(f.permisos);
     acceso.set(f.idempresa, {
       idrol: f.idrol,
@@ -86,6 +97,7 @@ export async function resolverAccesoEquipo(idusuario: number, idempresas: number
       permisos: recortarPorModulos(base, modulosPermitidos),
       modulosPermitidos,
       soloLectura,
+      fueraDeCartera,
     });
   }
   return acceso;
@@ -100,6 +112,8 @@ export interface PerfilEquipo {
   puedeEditarCatalogo: boolean;
   puedeVerCatalogo: boolean;
   catalogo: NivelCatalogo;
+  // CARTERA: solo las empresas de su cartera. TODAS_LECTURA: además mira (sin escribir) todas las demás.
+  alcanceEmpresas: AlcanceEquipo;
   modulos: string[];
   cartera: {
     grupos: Array<{ idgrupo: number; nmgrupo: string }>;
@@ -129,6 +143,7 @@ export async function perfilDeEquipo(idusuario: number): Promise<PerfilEquipo | 
     puedeEditarCatalogo: editaCatalogo,
     puedeVerCatalogo: veCatalogo,
     catalogo: (editaCatalogo ? "EDITAR" : veCatalogo ? "VER" : "NINGUNO") as NivelCatalogo,
+    alcanceEmpresas: m.alcanceEmpresas,
     modulos: modulos.map((x) => x.modulo.codigo).sort(),
     cartera: {
       grupos: cartera.filter((c) => c.grupo && !c.grupo.deletedAt).map((c) => ({ idgrupo: c.grupo!.idgrupo, nmgrupo: c.grupo!.nmgrupo })).sort((a, b) => a.idgrupo - b.idgrupo),
@@ -148,6 +163,11 @@ export async function gruposDeCartera(idusuario: number): Promise<Set<number>> {
 
 // Todos los grupos que toca su cartera (por fila de grupo o porque tiene una empresa suelta de ese grupo).
 export async function gruposVisiblesDeCartera(idusuario: number): Promise<number[]> {
+  // Con alcance "todas en solo lectura" ve todos los grupos (solo para mirar: escribir sigue exigiendo cartera).
+  const miembro = await prisma.equipoMiembro.findFirst({ where: { idusuario, deletedAt: null }, select: { alcanceEmpresas: true } });
+  if (miembro?.alcanceEmpresas === "TODAS_LECTURA") {
+    return (await prisma.empresaGrupo.findMany({ where: { deletedAt: null }, select: { idgrupo: true } })).map((g) => g.idgrupo);
+  }
   const filas = await prisma.equipoCartera.findMany({
     where: { idusuario, deletedAt: null, usuario: { equipoMiembro: { is: { deletedAt: null } } } },
     select: { idgrupo: true, empresa: { select: { idgrupo: true, deletedAt: true } } },
@@ -199,6 +219,8 @@ export interface ConfigMiembro {
   // Atajo para elegir el rol del equipo: EDITAR = "con catálogo", VER = "ve el catálogo", NINGUNO = el común.
   // Si falta (y tampoco viene idrol) al editar se conserva el rol que ya tenía.
   catalogo?: NivelCatalogo;
+  // Alcance de empresas. Si falta, se conserva el que tenía (CARTERA en un alta). Solo lo asigna el superadmin.
+  alcanceEmpresas?: AlcanceEquipo;
 }
 
 export interface MiembroNuevo extends ConfigMiembro {
@@ -291,6 +313,7 @@ async function aplicarConfig(
     idrol: v.rol.idrol,
     puedeGestionarEmpresas: config.puedeGestionarEmpresas ?? antes?.puedeGestionarEmpresas ?? false,
     puedeGestionarGrupos: config.puedeGestionarGrupos ?? antes?.puedeGestionarGrupos ?? false,
+    alcanceEmpresas: config.alcanceEmpresas ?? antes?.alcanceEmpresas ?? ("CARTERA" as AlcanceEquipo),
     deletedAt: null,
   };
   await tx.equipoMiembro.upsert({ where: { idusuario }, update: datos, create: { idusuario, ...datos } });
@@ -327,6 +350,7 @@ async function aplicarConfig(
     { campo: "cartera", anterior: antes ? { grupos: antes.cartera.grupos.map((g) => g.idgrupo), empresas: antes.cartera.empresas.map((e) => e.idempresa) } : null, nuevo: { grupos: [...v.grupos].sort((a, b) => a - b), empresas: [...v.empresas].sort((a, b) => a - b) } },
     { campo: "puedeGestionarEmpresas", anterior: antes?.puedeGestionarEmpresas ?? null, nuevo: datos.puedeGestionarEmpresas },
     { campo: "puedeGestionarGrupos", anterior: antes?.puedeGestionarGrupos ?? null, nuevo: datos.puedeGestionarGrupos },
+    { campo: "alcanceEmpresas", anterior: antes?.alcanceEmpresas ?? null, nuevo: datos.alcanceEmpresas },
     { campo: "catalogo", anterior: antes?.catalogo ?? null, nuevo: v.rol.idrol === ID_ROL_EQUIPO_CATALOGO ? "EDITAR" : v.rol.idrol === ID_ROL_EQUIPO_CATALOGO_VER ? "VER" : "NINGUNO" },
   ];
   await registrarActividad(tx, actor, alta ? "ALTA" : "MODIFICACION", "Equipo", idusuario, { entidadNombre: nombre, cambios });

@@ -48,40 +48,40 @@ model EmpresaGrupo {
 }
 
 model Empresa {
-  idempresa              Int       @id @default(autoincrement())
+  idempresa              Int              @id @default(autoincrement())
   // A diferencia de FixFlota, acá idgrupo es obligatorio: toda empresa
   // pertenece a una cuenta contratante (modelo B incluye al A).
   idgrupo                Int
   nmempresa              String // nombre de fantasía / corto
-  razonSocial            String    @map("razon_social")
+  razonSocial            String           @map("razon_social")
   // 11 dígitos sin guiones. Único entre empresas no borradas (índice parcial en SQL).
-  cuit                   String    @db.VarChar(11)
-  activa                 Boolean   @default(true)
+  cuit                   String           @db.VarChar(11)
+  activa                 Boolean          @default(true)
   // Cómo se opera: TERCERIZADA (el equipo de Vetria liquida con su sistema) o
   // AUTOGESTION (la empresa lo opera ella y Vetria da soporte). Informativo para la
   // interfaz y la operación; los permisos siguen saliendo de roles y membresías.
   modalidad              ModalidadEmpresa @default(AUTOGESTION)
   // Datos registrales (para recibos y, más adelante, LSD/F.931).
   idcondicioniva         Int?
-  actividadCodigo        String?   @map("actividad_codigo")
-  actividadDescripcion   String?   @map("actividad_descripcion")
-  fechaInicioActividades DateTime? @map("fecha_inicio_actividades") @db.Date
-  nroInscripcion         String?   @map("nro_inscripcion")
-  domCalle               String?   @map("dom_calle")
-  domNumero              String?   @map("dom_numero")
-  domPiso                String?   @map("dom_piso")
-  domDpto                String?   @map("dom_dpto")
+  actividadCodigo        String?          @map("actividad_codigo")
+  actividadDescripcion   String?          @map("actividad_descripcion")
+  fechaInicioActividades DateTime?        @map("fecha_inicio_actividades") @db.Date
+  nroInscripcion         String?          @map("nro_inscripcion")
+  domCalle               String?          @map("dom_calle")
+  domNumero              String?          @map("dom_numero")
+  domPiso                String?          @map("dom_piso")
+  domDpto                String?          @map("dom_dpto")
   codpostal              String?
   idpais                 BigInt?
   idprovincia            BigInt?
   idlocalidad            BigInt?
   telefono               String?
   email                  String?
-  logoUrl                String?   @map("logo_url")
-  esDemo                 Boolean   @default(false) @map("es_demo")
-  createdAt              DateTime  @default(now()) @map("created_at")
-  updatedAt              DateTime  @updatedAt @map("updated_at")
-  deletedAt              DateTime? @map("deleted_at")
+  logoUrl                String?          @map("logo_url")
+  esDemo                 Boolean          @default(false) @map("es_demo")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+  deletedAt              DateTime?        @map("deleted_at")
 
   grupo        EmpresaGrupo  @relation(fields: [idgrupo], references: [idgrupo])
   condicionIva CondicionIva? @relation(fields: [idcondicioniva], references: [idcondicioniva])
@@ -388,16 +388,24 @@ model ModuloActivo {
 // Ver docs/modelo-dos-ramas.md. Un miembro NO es miembro de las empresas de los clientes:
 // entra por su cartera, con los módulos que el superadmin le dio, y cada entrada se audita.
 
+enum AlcanceEquipo {
+  CARTERA
+  TODAS_LECTURA
+}
+
 model EquipoMiembro {
-  idusuario              Int       @id
+  idusuario              Int           @id
   // Rol del ámbito EQUIPO (plantilla "Equipo de Vetria").
   idrol                  Int
   // Alta y edición de empresas / grupos dentro de su cartera (sin ser superadmin).
-  puedeGestionarEmpresas Boolean   @default(false) @map("puede_gestionar_empresas")
-  puedeGestionarGrupos   Boolean   @default(false) @map("puede_gestionar_grupos")
-  createdAt              DateTime  @default(now()) @map("created_at")
-  updatedAt              DateTime  @updatedAt @map("updated_at")
-  deletedAt              DateTime? @map("deleted_at")
+  puedeGestionarEmpresas Boolean       @default(false) @map("puede_gestionar_empresas")
+  puedeGestionarGrupos   Boolean       @default(false) @map("puede_gestionar_grupos")
+  // CARTERA: ve y opera solo las empresas de su cartera. TODAS_LECTURA: además MIRA (nunca escribe) cualquier
+  // otra empresa y grupo; cada entrada queda como ACCESO_EQUIPO. Lo asigna solo el superadmin.
+  alcanceEmpresas        AlcanceEquipo @default(CARTERA) @map("alcance_empresas")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+  deletedAt              DateTime?     @map("deleted_at")
 
   usuario Usuario @relation(fields: [idusuario], references: [idusuario])
   rol     Rol     @relation(fields: [idrol], references: [idrol])
@@ -534,6 +542,7 @@ model Provincia {
   idpais      BigInt
   nmprovincia String
   siglas      String?
+  activo      Boolean   @default(true)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
@@ -598,6 +607,7 @@ model ObraSocial {
   nmobrasocial String
   sigla        String?
   esDemo       Boolean   @default(false) @map("es_demo")
+  activo       Boolean   @default(true)
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
@@ -614,6 +624,7 @@ model Sindicato {
   sigla       String?
   cuit        String?   @db.VarChar(11)
   esDemo      Boolean   @default(false) @map("es_demo")
+  activo      Boolean   @default(true)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
@@ -630,6 +641,7 @@ model Banco {
   codigo    String?   @db.VarChar(3)
   nmbanco   String
   esDemo    Boolean   @default(false) @map("es_demo")
+  activo    Boolean   @default(true)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
@@ -643,6 +655,7 @@ model MotivoEgreso {
   idmotivoegreso Int       @id
   codigo         String    @unique
   nmmotivoegreso String
+  activo         Boolean   @default(true)
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
@@ -1429,7 +1442,7 @@ model Importacion {
   filasObservadas    Int               @default(0) @map("filas_observadas")
   filasError         Int               @default(0) @map("filas_error")
   // Novedades candidatas ya validadas, entre la revisión y la confirmación. Se limpia al cerrar.
-  vistaPrevia        Json?              @map("vista_previa")
+  vistaPrevia        Json?             @map("vista_previa")
   idusuario          Int
   confirmadaAt       DateTime?         @map("confirmada_at")
   deshechaAt         DateTime?         @map("deshecha_at")

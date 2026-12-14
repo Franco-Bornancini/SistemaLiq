@@ -17,6 +17,8 @@ const configSchema = z.object({
   puedeGestionarEmpresas: z.boolean().optional(),
   puedeGestionarGrupos: z.boolean().optional(),
   catalogo: z.enum(["NINGUNO", "VER", "EDITAR"]).optional(),
+  // Solo el superadmin llega acá (todo el router lo exige). Sin el campo, conserva el que tenía.
+  alcanceEmpresas: z.enum(["CARTERA", "TODAS_LECTURA"]).optional(),
 });
 const datosSchema = z.object({ nombreCompleto: z.string().trim().min(1), telefono: z.string().trim().nullish() });
 const nuevoSchema = configSchema.extend({

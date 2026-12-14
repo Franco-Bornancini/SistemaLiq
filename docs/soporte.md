@@ -32,6 +32,7 @@ Lo que puede hacer en una empresa de su cartera:
 
 - **Módulos** = los de la empresa ∩ los suyos (`requireModulo`, `GET /modulos/activos` y `/auth/me`).
 - **Permisos** = los del rol, sin los de módulos que no tiene, y en **autogestión** solo lectura (`.ver` y `legajos.ver_remuneracion`; sin recibos, auditoría, CBU en claro, documentos ni exportar).
+- **Alcance «todas en solo lectura»** (`equipo_miembros.alcance_empresas`, lo asigna el superadmin): además mira cualquier otra empresa o grupo, con los permisos recortados a lectura como en autogestión y registrando `ACCESO_EQUIPO` (`via: lectura_global`). No escribe fuera de su cartera. Ver `modelo-dos-ramas.md` §3.
 - Anti-escalada: no puede dar a un usuario del cliente un rol con permisos que él mismo no tiene en esa empresa.
 
 ### Administración (solo superadmin)

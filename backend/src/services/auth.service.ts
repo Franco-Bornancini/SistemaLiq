@@ -91,8 +91,12 @@ function cargarAccesos(idusuario: number) {
       SELECT FALSE, e.idgrupo, g.nmgrupo, r.idrol, r.nmrol, e.idempresa, e.nmempresa, e.logo_url, e.activa, e.modalidad::text, 'cartera'
       FROM equipo_miembros em
       JOIN roles r ON r.idrol = em.idrol AND r.deleted_at IS NULL
-      JOIN equipo_cartera c ON c.idusuario = em.idusuario AND c.deleted_at IS NULL
-      JOIN empresas e ON e.deleted_at IS NULL AND (e.idempresa = c.idempresa OR e.idgrupo = c.idgrupo)
+      JOIN empresas e ON e.deleted_at IS NULL AND (
+        em.alcance_empresas = 'TODAS_LECTURA' OR EXISTS (
+          SELECT 1 FROM equipo_cartera c
+          WHERE c.idusuario = em.idusuario AND c.deleted_at IS NULL AND (c.idempresa = e.idempresa OR c.idgrupo = e.idgrupo)
+        )
+      )
       JOIN empresas_grupos g ON g.idgrupo = e.idgrupo
       WHERE em.idusuario = ${idusuario} AND em.deleted_at IS NULL
     ) t
@@ -144,6 +148,8 @@ export async function serializeUsuario(usuario: Usuario) {
         acceso: r?.equipo ? ("equipo" as const) : ("membresia" as const),
         // En una empresa en autogestión el equipo solo mira.
         soloLectura: r?.equipo?.soloLectura ?? false,
+        // true: la empresa NO está en su cartera y la mira por el alcance «todas en solo lectura».
+        fueraDeCartera: r?.equipo?.fueraDeCartera ?? false,
         permisos: [...(r?.permisos ?? [])].sort(),
         modulos: modulosEmpresa.sort(),
       };

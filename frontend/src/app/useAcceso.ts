@@ -7,6 +7,7 @@ export function useAcceso() {
   const { usuario, puede, tieneModulo, gruposCon, esEquipo, puedeVerCatalogo } = useAuth();
   return React.useCallback(
     (a: Acceso) => {
+      if (a.soloCatalogo) return puedeVerCatalogo;
       if (a.catalogo && puedeVerCatalogo) return true;
       if (a.soloSuperadmin && !usuario?.esSuperadmin) return false;
       if (a.soloEquipo && !esEquipo) return false;

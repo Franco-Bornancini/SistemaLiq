@@ -40,7 +40,10 @@ export function Layout() {
               <p role="status" className="flex items-start gap-2 rounded-lg bg-info-bg px-4 py-3 text-sm text-info">
                 <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <strong className="font-semibold">Modo soporte: solo lectura.</strong> {empresaActiva?.nmempresa} es de autogestión: como equipo de Vetria podés mirar, no modificar.
+                  <strong className="font-semibold">Modo soporte: solo lectura.</strong>{" "}
+                  {empresaActiva?.fueraDeCartera
+                    ? `${empresaActiva.nmempresa} no está en tu cartera: con tu alcance de «todas las empresas en solo lectura» podés mirarla, no modificarla. Tu entrada queda registrada.`
+                    : `${empresaActiva?.nmempresa} es de autogestión: como equipo de Vetria podés mirar, no modificar.`}
                 </span>
               </p>
             )}

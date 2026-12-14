@@ -8,6 +8,7 @@ export const MODALIDADES: Record<Modalidad, { texto: string; ayuda: string }> = 
   AUTOGESTION: { texto: "Autogestión", ayuda: "La empresa usa el sistema por su cuenta; el equipo de Vetria la acompaña en modo lectura." },
 };
 
+export type AlcanceEmpresas = "CARTERA" | "TODAS_LECTURA";
 export type AccesoEmpresa = "membresia" | "equipo";
 
 export interface EmpresaAcceso {
@@ -21,8 +22,10 @@ export interface EmpresaAcceso {
   modalidad: Modalidad;
   /** 'membresia': es miembro de la empresa. 'equipo': entra por la cartera del equipo de Vetria. */
   acceso: AccesoEmpresa;
-  /** El equipo de Vetria solo mira (empresa en autogestión): no hay acciones de escritura. */
+  /** El equipo de Vetria solo mira (empresa en autogestión, o fuera de su cartera): no hay acciones de escritura. */
   soloLectura: boolean;
+  /** La empresa no está en su cartera: la mira por el alcance «todas las empresas en solo lectura». */
+  fueraDeCartera: boolean;
   /** Claves tipo "legajos.ver". */
   permisos: string[];
   /** Códigos de módulos activos; null = todavía no se pidieron (superadmin sin membresía). */
@@ -39,6 +42,8 @@ export interface PerfilEquipo {
   /** Puede ver el catálogo general sin tener una empresa (quien lo edita también lo ve). */
   puedeVerCatalogo: boolean;
   catalogo: "NINGUNO" | "VER" | "EDITAR";
+  /** CARTERA: solo las empresas de su cartera. TODAS_LECTURA: además mira (sin escribir) todas las demás. */
+  alcanceEmpresas: AlcanceEmpresas;
   /** Módulos que el superadmin le asignó. */
   modulos: string[];
   /** Grupos (cubren todas sus empresas) y empresas sueltas que tiene asignados. */

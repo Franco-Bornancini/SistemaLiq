@@ -42,7 +42,12 @@ export async function listarUsuariosDeEmpresa(idempresa: number, opciones: { inc
       ? prisma.equipoMiembro.findMany({
           where: {
             deletedAt: null,
-            usuario: { deletedAt: null, ...sinSuper, equipoCartera: { some: { deletedAt: null, OR: [{ idempresa }, { idgrupo: empresa.idgrupo }] } } },
+            usuario: { deletedAt: null, ...sinSuper },
+            // Con cartera en la empresa (o su grupo), o con alcance «todas en solo lectura».
+            OR: [
+              { alcanceEmpresas: "TODAS_LECTURA" },
+              { usuario: { equipoCartera: { some: { deletedAt: null, OR: [{ idempresa }, { idgrupo: empresa.idgrupo }] } } } },
+            ],
           },
           include: { usuario: true, rol: true },
         })

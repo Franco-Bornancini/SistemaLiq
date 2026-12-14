@@ -9,6 +9,7 @@ import {
   History,
   Home,
   IdCard,
+  Library,
   Scale,
   ScrollText,
   ShieldCheck,
@@ -40,6 +41,8 @@ export interface Acceso {
   soloEquipo?: boolean;
   /** Catálogo global (convenios, conceptos, parámetros): entra quien puede verlo, aunque no tenga empresa. */
   catalogo?: boolean;
+  /** Solo para quien puede ver el catálogo general (no hay permiso de empresa que lo reemplace). */
+  soloCatalogo?: boolean;
 }
 
 export interface Pantalla extends Acceso {
@@ -62,6 +65,7 @@ const NovedadesPage = React.lazy(() => import("@/features/novedades/NovedadesPag
 const ImportacionPage = React.lazy(() => import("@/features/importacion/ImportacionPage"));
 const ConveniosPage = React.lazy(() => import("@/features/convenios/ConveniosPage"));
 const ConvenioDetallePage = React.lazy(() => import("@/features/convenios/ConvenioDetallePage"));
+const CatalogosPage = React.lazy(() => import("@/features/catalogos/CatalogosPage"));
 const ParametrosPage = React.lazy(() => import("@/features/parametros/ParametrosPage"));
 const ConceptosPage = React.lazy(() => import("@/features/conceptos/ConceptosPage"));
 const ConceptoDetallePage = React.lazy(() => import("@/features/conceptos/ConceptoDetallePage"));
@@ -89,6 +93,7 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: "/importacion", titulo: "Importación", descripcion: "Carga de novedades desde Excel o CSV.", icono: FileSpreadsheet, grupo: "Sueldos", permiso: "importaciones.ver", modulos: ["IMPORTACION"], componente: ImportacionPage },
   { ruta: "/convenios", titulo: "Convenios", descripcion: "Convenios, categorías y escalas salariales con su historial.", icono: ScrollText, grupo: "Sueldos", catalogo: true, permiso: "convenios.ver", componente: ConveniosPage },
   { ruta: "/convenios/:id", titulo: "Convenio", descripcion: "Categorías, escalas por vigencia y conceptos aplicados.", icono: ScrollText, grupo: "Sueldos", catalogo: true, permiso: "convenios.ver", componente: ConvenioDetallePage, oculta: true },
+  { ruta: "/catalogos", titulo: "Catálogos generales", descripcion: "Sindicatos, obras sociales, bancos, provincias, motivos de egreso y tipos de novedad.", icono: Library, grupo: "Sueldos", catalogo: true, soloCatalogo: true, componente: CatalogosPage },
   { ruta: "/parametros", titulo: "Parámetros legales", descripcion: "Valores que rigen en cada fecha: topes, alícuotas y mínimos.", icono: Scale, grupo: "Sueldos", catalogo: true, permiso: "parametros.ver", componente: ParametrosPage },
   { ruta: "/conceptos", titulo: "Conceptos", descripcion: "Conceptos de liquidación, sus fórmulas y versiones.", icono: Sigma, grupo: "Sueldos", catalogo: true, permiso: "conceptos.ver", componente: ConceptosPage },
   { ruta: "/conceptos/:id", titulo: "Concepto", descripcion: "Versiones, fórmula y dónde se aplica.", icono: Sigma, grupo: "Sueldos", catalogo: true, permiso: "conceptos.ver", componente: ConceptoDetallePage, oculta: true },

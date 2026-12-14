@@ -69,18 +69,19 @@ export async function eliminarCatalogo(actor: Usuario, tipo: TipoCatalogo, idemp
   });
 }
 
-// Catálogos GLOBALES de solo lectura (los carga Vetria, no cada empresa).
+// Catálogos GLOBALES para armar formularios (los administra Vetria desde «Catálogos generales», no cada empresa;
+// lo desactivado no se ofrece).
 // Los datos demo (es_demo) se muestran solo a empresas demo: un cliente real no los ve mezclados.
 export async function catalogosGlobales(incluirDemo: boolean) {
   const sinDemo = incluirDemo ? {} : { esDemo: false };
   const [convenios, obrasSociales, sindicatos, bancos, motivosEgreso, estadosCiviles, provincias, tiposNovedad] = await Promise.all([
     prisma.convenio.findMany({ where: { deletedAt: null, activo: true, ...sinDemo }, include: { categorias: { where: { deletedAt: null, activa: true }, orderBy: { orden: "asc" } } }, orderBy: { nmconvenio: "asc" } }),
-    prisma.obraSocial.findMany({ where: { deletedAt: null, ...sinDemo }, orderBy: { nmobrasocial: "asc" } }),
-    prisma.sindicato.findMany({ where: { deletedAt: null, ...sinDemo }, orderBy: { nmsindicato: "asc" } }),
-    prisma.banco.findMany({ where: { deletedAt: null, ...sinDemo }, orderBy: { nmbanco: "asc" } }),
-    prisma.motivoEgreso.findMany({ where: { deletedAt: null }, orderBy: { idmotivoegreso: "asc" } }),
+    prisma.obraSocial.findMany({ where: { deletedAt: null, activo: true, ...sinDemo }, orderBy: { nmobrasocial: "asc" } }),
+    prisma.sindicato.findMany({ where: { deletedAt: null, activo: true, ...sinDemo }, orderBy: { nmsindicato: "asc" } }),
+    prisma.banco.findMany({ where: { deletedAt: null, activo: true, ...sinDemo }, orderBy: { nmbanco: "asc" } }),
+    prisma.motivoEgreso.findMany({ where: { deletedAt: null, activo: true }, orderBy: { idmotivoegreso: "asc" } }),
     prisma.estadoCivil.findMany({ where: { deletedAt: null }, orderBy: { idestadocivil: "asc" } }),
-    prisma.provincia.findMany({ where: { deletedAt: null }, orderBy: { nmprovincia: "asc" } }),
+    prisma.provincia.findMany({ where: { deletedAt: null, activo: true }, orderBy: { nmprovincia: "asc" } }),
     prisma.tipoNovedad.findMany({ where: { deletedAt: null, activo: true, idempresa: null }, orderBy: { idtiponovedad: "asc" } }),
   ]);
   return { convenios, obrasSociales, sindicatos, bancos, motivosEgreso, estadosCiviles, provincias, tiposNovedad };

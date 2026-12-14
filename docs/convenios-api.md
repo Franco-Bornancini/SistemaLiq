@@ -62,7 +62,24 @@ Las liquidaciones cerradas no cambian: tienen su snapshot de reglas.
 | `POST /convenios/:id/categorias`, `PUT .../categorias/:idcategoria` | `{ codigo, nmcategoria, orden?, activa? }` |
 | `DELETE .../categorias/:idcategoria` | 409 si está en uso |
 
-Respuesta de un convenio: `{ idconvenio, codigo, nmconvenio, rubro, idsindicato, activo, esDemo, ... }`. Los sindicatos salen de `GET /catalogos/globales` (no tienen administración propia).
+Respuesta de un convenio: `{ idconvenio, codigo, nmconvenio, rubro, idsindicato, activo, esDemo, ... }`. `idsindicato` sale de `GET /catalogos-generales/sindicatos` (ver la sección siguiente); `GET /catalogos/globales` los sigue ofreciendo, solo los activos, para los formularios de una empresa.
+
+## Catálogos generales (sindicatos, obras sociales, bancos, provincias, motivos de egreso, tipos de novedad)
+
+Maestros **globales** (compartidos por todas las empresas), con administración propia desde la pantalla «Catálogos generales» (Sueldos). **No necesitan empresa activa** (no mandar `X-Empresa-Id`). Leer: superadmin o `catalogo.ver` / `catalogo.editar`. Escribir: superadmin o `catalogo.editar`. Un administrador de empresa cliente no los escribe. Cada alta, cambio, activación/desactivación y baja queda en la auditoría (módulo `Catalogos`, `entidadNombre` «Catálogo general · …», con el actor).
+
+| Ruta | Notas |
+|------|-------|
+| `GET /catalogos-generales` | Metadatos: por catálogo, sus campos, etiquetas y si se puede activar |
+| `GET /catalogos-generales/:tipo` | Lista con `activo` y `enUso` (cuántos registros lo usan). `tipo`: `sindicatos`, `obras-sociales`, `bancos`, `provincias`, `motivos-egreso`, `tipos-novedad` |
+| `GET /catalogos-generales/paises` | Países, para el selector de provincias |
+| `POST /catalogos-generales/:tipo`, `PUT .../:tipo/:id` | Campos de cada uno (abajo); `activo?` |
+| `PATCH .../:tipo/:id/estado` | `{ activo }`: activa o desactiva (lo desactivado no se ofrece en los formularios; lo ya asignado se conserva) |
+| `DELETE .../:tipo/:id` | Baja lógica. **409 si está en uso** (en ese caso, desactivar) |
+
+Campos: sindicatos `{ nmsindicato, codigo (obligatorio, único), sigla?, cuit? (11 números) }`; obras sociales `{ nmobrasocial, codigo (RNOS, único), sigla? }`; bancos `{ nmbanco, codigo (3 números del BCRA, único) }`; provincias `{ nmprovincia (única), siglas?, idpais }`; motivos de egreso `{ nmmotivoegreso, codigo (único) }`; tipos de novedad de sistema `{ nmtiponovedad, codigo (único), unidad: DIAS|HORAS|CANTIDAD|IMPORTE, requiereRango? }`. Un código repetido da 409. Quedan fuera por ser listas legales fijas: condiciones de IVA, estados civiles, países y localidades. Los catálogos propios de cada empresa (puestos, centros de costo, establecimientos) siguen en `/catalogos/:tipo` con el permiso de la empresa.
+
+Migración: `20261214120000_catalogos_generales_y_alcance_equipo` agrega `activo` a sindicatos, obras sociales, bancos, provincias y motivos de egreso (por defecto `true`).
 
 ## Escalas
 

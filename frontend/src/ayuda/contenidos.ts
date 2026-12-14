@@ -222,12 +222,30 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     },
   },
 
+  "/catalogos": {
+    titulo: "Catálogos generales",
+    resumen: "Las listas comunes a todas las empresas: sindicatos (con su código), obras sociales, bancos, provincias, motivos de egreso y tipos de novedad.",
+    paraQueSirve: "De acá salen las opciones que se eligen al cargar un convenio, un legajo o una novedad. Se cargan una sola vez y valen para todas las empresas.",
+    pasos: ["Elegí la pestaña del catálogo.", "Buscá si ya existe antes de crear uno nuevo.", "Tocá «Nuevo» y completá nombre y código.", "Para que deje de ofrecerse sin perder lo ya cargado, desactivalo (el botón de encendido de la fila).", "Solo se puede eliminar lo que nadie usa; si está en uso, desactivalo."],
+    botones: [
+      { nombre: "Nuevo", detalle: "Crea una fila en el catálogo de la pestaña." },
+      { nombre: "Desactivar / Activar", detalle: "Lo desactivado no aparece en los formularios, pero lo que ya lo tenía asignado lo conserva." },
+      { nombre: "Eliminar", detalle: "Solo si la columna «En uso» está en 0." },
+    ],
+    quienPuede: "Verlo: superadmin y equipo de VETRIA con permiso de ver el catálogo (no hace falta tener empresa). Crear y modificar: superadmin y equipo con permiso de catálogo. Cada cambio queda en la auditoría con quien lo hizo.",
+    modalidad: "Igual en las dos modalidades: son listas comunes a todas las empresas.",
+    dudas: [
+      { pregunta: "Al cargar un convenio sale «Sin sindicato»", respuesta: "Falta cargar el sindicato acá (o directamente desde el formulario del convenio con «Crear sindicato»). Tiene que estar activo." },
+      { pregunta: "Cargué un código repetido", respuesta: "El sistema avisa que ya existe. Buscalo en la lista: puede estar desactivado." },
+    ],
+  },
+
   "/convenios": {
     titulo: "Convenios",
     resumen: "Los convenios colectivos de trabajo, con sus categorías y escalas salariales (cuánto cobra cada categoría y desde cuándo).",
     paraQueSirve: "De acá sale el sueldo básico de cada persona según su categoría. Cuando sube la paritaria, se carga una escala nueva.",
     pasos: ["Buscá el convenio que corresponde.", "Tocá para abrirlo y ver sus categorías y escalas.", "Si falta uno, tocá «Nuevo convenio»."],
-    botones: [{ nombre: "Nuevo convenio", detalle: "Crea un convenio. Después se cargan categorías, escalas y conceptos." }],
+    botones: [{ nombre: "Nuevo convenio", detalle: "Crea un convenio. Después se cargan categorías, escalas y conceptos. En el formulario, «Crear sindicato» da de alta un sindicato nuevo sin salir de ahí." }],
     quienPuede: "Ver: «Convenios – ver», o el permiso de ver el catálogo general (en ese caso, sin necesidad de empresa). Crear y modificar: el superadmin y el equipo de VETRIA con permiso de catálogo, porque los convenios son compartidos por todas las empresas.",
     modalidad: "Es igual en las dos modalidades: los convenios son comunes a todas las empresas y los mantiene VETRIA.",
     dudas: [{ pregunta: "No encuentro mi convenio", respuesta: "Pedile al equipo de VETRIA que lo cargue; no se crea desde la empresa." }],
@@ -466,7 +484,7 @@ export const AYUDAS: Record<string, AyudaPantalla> = {
     titulo: "Equipo de Vetria",
     resumen: "Las personas del equipo de VETRIA: qué empresas y qué módulos ve cada una.",
     paraQueSirve: "Para repartir la cartera: cada integrante ve solo las empresas y módulos que se le asignan.",
-    pasos: ["Tocá «Nuevo miembro».", "Completá sus datos de acceso.", "Elegí grupos o empresas de su cartera y los módulos.", "Indicá si puede gestionar empresas o grupos.", "En «Catálogo general» elegí si solo lo ve o también lo carga y mantiene (convenios, conceptos de sistema y de convenio, parámetros legales): no necesita tener empresas en su cartera. El botón «Aplicar perfil Administrador de Vetria» marca el catálogo completo y los módulos de Sueldos de una vez."],
+    pasos: ["Tocá «Nuevo miembro».", "Completá sus datos de acceso.", "Elegí grupos o empresas de su cartera y los módulos.", "Indicá si puede gestionar empresas o grupos.", "En «Alcance de empresas» elegí si solo ve su cartera o si además puede mirar todas las empresas en solo lectura (nunca modifica las que no son de su cartera, y cada entrada queda registrada para el cliente).", "En «Catálogo general» elegí si solo lo ve o también lo carga y mantiene (convenios, conceptos de sistema y de convenio, parámetros legales): no necesita tener empresas en su cartera. El botón «Aplicar perfil Administrador de Vetria» marca el catálogo completo, los módulos de Sueldos y el alcance «todas las empresas en solo lectura» de una vez."],
     quienPuede: "Solo el superadmin.",
     modalidad: "En empresas de autogestión el equipo trabaja en solo lectura; en tercerizadas opera.",
     dudas: [{ pregunta: "Sacar a alguien del equipo", respuesta: "Se lo quita del equipo pero su usuario sigue existiendo." }],
