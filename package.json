@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "description": "Solo para el despliegue de prueba en Vercel: instala lo que necesita la funcion api/index.ts (mismas versiones que backend/package.json). Local y Cloudflare no lo usan.",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build:vercel": "prisma generate --schema backend/prisma/schema.prisma && VITE_API_URL=/api npm run build --prefix frontend"
   },

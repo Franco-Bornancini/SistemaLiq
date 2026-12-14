@@ -44,8 +44,8 @@ async function main() {
     return r;
   }) as typeof fetch;
 
-  const { prisma, urlDeBase } = await import("../src/services/prisma");
-  const { crearApp } = await import("../src/app");
+  const { prisma, urlDeBase } = require("../src/services/prisma") as typeof import("../src/services/prisma");
+  const { crearApp } = require("../src/app") as typeof import("../src/app");
   (prisma as any).$on("query", (e: { query: string }) => sentencias.push(e.query));
 
   const db = new URL(urlDeBase()!);

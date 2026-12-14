@@ -1,4 +1,12 @@
-import PDFDocument from "pdfkit";
+import type PDFDocumentTipo from "pdfkit";
+
+// pdfkit se carga recién al generar un PDF (import() dinámico), no al arrancar la app: pdfkit 0.21 usa
+// fontkit, que es ESM, y un require() de ESM cae en versiones de Node sin esa función (así se caía la API
+// entera en Vercel). La carga usa la variante ESM de pdfkit (condición "import" de su package.json).
+async function cargarPdfkit(): Promise<typeof PDFDocumentTipo> {
+  const modulo = (await import("pdfkit")) as unknown as { default: typeof PDFDocumentTipo };
+  return modulo.default;
+}
 
 // Recibo de haberes en PDF. Se arma SIEMPRE desde los datos congelados de la
 // liquidación (liquidacion_legajos / liquidacion_items), nunca desde las tablas vivas:
@@ -103,7 +111,8 @@ function dibujar(doc: PDFKit.PDFDocument, r: ReciboDatos) {
   doc.text("Firma del empleado", izq + 315, y + 4, { width: 180, align: "center" });
 }
 
-export function generarPdf(recibos: ReciboDatos[]): Promise<Buffer> {
+export async function generarPdf(recibos: ReciboDatos[]): Promise<Buffer> {
+  const PDFDocument = await cargarPdfkit();
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 40, info: { Title: "Recibo de haberes", Producer: "VETRIA" }, compress: true });
     const partes: Buffer[] = [];
