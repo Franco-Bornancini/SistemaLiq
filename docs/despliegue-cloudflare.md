@@ -58,53 +58,73 @@ Ahora, con `/api` en el mismo origen:
 
 ## Variables y secretos a cargar en Cloudflare
 
-**Secretos del Worker de la API** (`wrangler secret put NOMBRE` en `cloudflare/api`, o el panel):
+**Secretos del Worker `vetria-api`** (panel de Cloudflare > Worker > Settings > Variables and Secrets, tipo *Secret*; no van al repo):
 
 | Nombre | Para qué sirve |
 |---|---|
 | `DATABASE_URL` | Conexión de la app a Supabase (pooler) |
 | `DIRECT_URL` | Conexión directa, solo para migraciones (el contenedor no migra, pero Prisma la declara) |
 | `CSRF_SECRET` | Firma de los tokens CSRF |
-| `SUPABASE_SERVICE_ROLE_KEY` | Crear cuentas y cerrar sesión global en Supabase Auth |
-| `SUPABASE_ANON_KEY` | Clave pública de Supabase (verificaciones) |
-| `VETRIA_CLAVE_CIFRADO_K1` | Clave que cifra CBU/alias. **Si se pierde, esos datos no se recuperan**; debe ser la misma que usa la base |
-
-**Variables normales** (en `cloudflare/api/wrangler.jsonc`):
-
-| Nombre | Para qué sirve |
-|---|---|
-| `FRONTEND_URL` | URL pública del frontend (para CORS) |
-| `COOKIE_SAMESITE` | `lax` |
-| `TRUST_PROXY` | `1` |
-| `VETRIA_CLAVE_CIFRADO_ACTIVA` | Qué clave cifra lo nuevo (`K1`) |
 | `SUPABASE_URL` | URL del proyecto Supabase |
+| `SUPABASE_ANON_KEY` | Clave pública de Supabase (verificaciones) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Crear cuentas y cerrar sesión global en Supabase Auth |
+| `VETRIA_CLAVE_CIFRADO_K1` | Clave que cifra CBU/alias. **Si se pierde, esos datos no se recuperan**; debe ser la misma que usa la base |
+| `FRONTEND_URL` | URL pública exacta del frontend (para CORS), ej. `https://vetria-web.<tu-cuenta>.workers.dev` |
 
-**Build del frontend:** `VITE_API_URL=/api`.
+**Variables fijas** (ya en `cloudflare/api/wrangler.jsonc`, sin valores sensibles): `COOKIE_SAMESITE=lax`, `TRUST_PROXY=1`, `VETRIA_CLAVE_CIFRADO_ACTIVA=K1`.
+
+**Build del frontend** (Worker `vetria-web` > Settings > Build > *Build variables*): `VITE_API_URL=/api`. Es una variable de *build*, distinta de las de ejecución.
+
+Por qué `FRONTEND_URL` y `SUPABASE_URL` van como secretos: un deploy desde GitHub reaplica las `vars` del `wrangler.jsonc` y puede pisar las variables comunes cargadas a mano en el panel; los secretos no se pisan (la documentación no lo dice de forma explícita; confirmarlo en el primer deploy).
 
 Base de datos: en producción el backend usa `DATABASE_URL` tal cual. Con el pooler en modo transacción (puerto 6543) cada consulta hace varios viajes y, con el contenedor lejos de us-east-2, se nota. Recomendado para la prueba: en `DATABASE_URL` usar el pooler en modo sesión (puerto 5432) con `connection_limit=5`. Es un valor a ajustar, no un cambio de código.
 
+## Despliegue automático desde GitHub (Workers Builds)
+
+Cloudflare, conectado a tu GitHub, construye y despliega cada vez que se sube al repo. **Un solo repo (monorepo), dos Workers**, cada uno conectado al mismo repo con su propia carpeta raíz. En el panel: Workers & Pages > *Create* > *Import a repository*.
+
+| | Worker `vetria-api` | Worker `vetria-web` |
+|---|---|---|
+| Nombre en el panel | `vetria-api` (debe ser **idéntico** al `name` del `wrangler.jsonc`, si no el build falla) | `vetria-web` (idem) |
+| Root directory | `cloudflare/api` | `frontend` |
+| Build command | *(vacío)* | `npm run build` |
+| Deploy command | `npx wrangler deploy` (por defecto) | `npx wrangler deploy` (por defecto) |
+| Build watch paths (incluir) | `cloudflare/api/*`, `backend/*` | `frontend/*` |
+| Build variables | — | `VITE_API_URL=/api` |
+| Preview builds (Branch control) | **Desactivar** | Desactivar para la prueba |
+| Rama de producción | la que elijas (ver abajo) | la misma |
+
+Notas:
+- **Orden:** primero `vetria-api`; el frontend tiene un enlace a ese Worker y necesita que ya exista.
+- **Rama de producción:** la local se llama `master` y el repo remoto vacío no tiene rama. Elegir una (recomiendo `main`: `git push -u origin master:main`) y poner esa misma en *Branch control*. Cada push a ella despliega; las demás ramas no hacen nada con previews desactivados.
+- Los Workers con contenedor no generan URL de vista previa y las ramas que no son de producción no actualizan la imagen, por eso se desactivan los previews de `vetria-api`.
+- Node: `.nvmrc` con `22` en `frontend/` y `cloudflare/api/` (Workers Builds lo lee). `wrangler` está en el `package.json` de ambos para fijar la versión.
+- `backend/Dockerfile` se construye dentro del propio build de Cloudflare: **no hace falta Docker en tu PC**. La documentación indica que los builds de Dockerfile pueden correr en Workers Builds; no encontré límites de tamaño o tiempo publicados.
+- Migraciones de base: el deploy **no** las corre (ni `prisma migrate`). Se aplican aparte, a mano, cuando cambie el esquema.
+
 ## Archivos listos
 
-- `backend/Dockerfile` y `backend/.dockerignore`: imagen del backend (no corre migraciones).
-- `cloudflare/api/`: Worker de la API (`wrangler.jsonc`, `src/index.js`, `package.json`).
-- `frontend/wrangler.jsonc` y `frontend/worker/index.js`: Worker del frontend con fallback de la SPA a `index.html` y proxy `/api`.
-- `frontend/.env.production.example`.
-- `.gitignore` revisado (`.env*`, `.dev.vars`, `.wrangler/`).
+- `backend/Dockerfile` y `backend/.dockerignore`: imagen del backend.
+- `cloudflare/api/`: Worker de la API (`wrangler.jsonc`, `src/index.js`, `package.json` + lock, `.nvmrc`).
+- `frontend/wrangler.jsonc`, `frontend/worker/index.js`, `frontend/.nvmrc`: Worker del frontend (SPA con fallback a `index.html` + proxy `/api`).
+- `frontend/.env.production.example`: referencia; en Cloudflare la variable va en el panel.
+- `.gitignore`: ignora todo `.env*` (salvo los `*.example`), `.env.demo`, `.dev.vars` y `.wrangler/`. Antes del primer push conviene correr `git ls-files | grep -i env`: solo deben aparecer los `.example`.
 
 ## Pasos en orden
 
 | # | Paso | Quién | ¿Reversible? |
 |---|---|---|---|
-| 1 | Decidir: ¿pagar Workers Paid? ¿dominio propio? ¿cuenta de Cloudflare a usar? | Vos | — |
-| 2 | Crear/confirmar la base de la prueba y correr `accesos:local` con contraseñas propias | Yo, con tu OK | Sí |
-| 3 | Crear el repo remoto y hacer el primer push (`SistemaLiq`) | Vos (o yo con tu OK explícito) | Parcial: lo subido queda en el historial |
-| 4 | Instalar Docker Desktop en tu PC (Wrangler construye la imagen del contenedor; no está instalado) y entrar con `wrangler login` | Vos | Sí |
-| 5 | `npm install` en `cloudflare/api`, cargar los secretos y `wrangler deploy` (crea el Worker y el contenedor) | Yo, con tu OK | Sí (se borra el Worker) |
-| 6 | En `frontend`: `npm run build` con `VITE_API_URL=/api` y `wrangler deploy` | Yo, con tu OK | Sí |
-| 7 | Ajustar `FRONTEND_URL` con la URL real y volver a desplegar la API | Yo | Sí |
-| 8 | Configurar Cloudflare Access con los emails | Vos (panel) o yo si conectás el conector | Sí |
-| 9 | Probar login, un legajo, una liquidación y un recibo PDF; compartir el link | Vos | — |
+| 1 | Decidir: Workers Paid (hace falta para contenedores), dominio propio, rama de producción | Vos | — |
+| 2 | Revisar que ningún `.env` esté versionado y crear el repo `SistemaLiq` (vacío ya existe) | Yo verifico; vos aprobás | — |
+| 3 | `git remote add` y primer `git push` | Yo, solo con tu OK explícito (o vos) | Parcial: lo subido queda en el historial |
+| 4 | Crear la base de prueba y correr `accesos:local` con contraseñas propias | Yo, con tu OK | Sí |
+| 5 | En Cloudflare: importar el repo como Worker `vetria-api` con los datos de la tabla, y **cargar los secretos antes del primer deploy** | Vos en el panel (o yo si autorizás el conector) | Sí |
+| 6 | Primer deploy de `vetria-api` (push o *Retry build*); mirar el log | Vos | Sí (se borra el Worker) |
+| 7 | Importar el mismo repo como `vetria-web` con la `VITE_API_URL` y primer deploy | Vos | Sí |
+| 8 | Cargar `FRONTEND_URL` con la URL real de `vetria-web` y reintentar el deploy de la API | Vos | Sí |
+| 9 | Configurar Cloudflare Access con los emails de tus compañeros | Vos (panel) | Sí |
+| 10 | Probar login, un legajo, una liquidación y un recibo PDF; recién ahí compartir el link | Vos | — |
 
 ## Qué falta probar
 
-Nada se desplegó. `tsc` y el build pasan, pero no se verificó contra Cloudflare real: arranque del contenedor con `@cloudflare/containers`, paso de secretos al contenedor, tiempo de despertar, el proxy `/api` y la protección con Access en `workers.dev`. Tampoco se confirmó que `wrangler deploy` construya la imagen sin Docker local (suponemos que lo necesita).
+Nada se desplegó. `tsc` y el build pasan, pero no se verificó contra Cloudflare real: el build del contenedor dentro de Workers Builds, el arranque con `@cloudflare/containers`, el paso de secretos al contenedor, que los secretos sobrevivan a cada deploy, el tiempo de despertar, el proxy `/api` y la protección con Access en `workers.dev`. Tampoco se confirmó que Workers Builds instale solo las dependencias de la carpeta raíz (se espera que sí).

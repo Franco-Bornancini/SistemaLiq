@@ -16,16 +16,15 @@
     "bindings": [{ "class_name": "VetriaApi", "name": "API_CONTAINER" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VetriaApi"] }],
-  // Variables NO secretas (se pueden ver en el panel). FRONTEND_URL se ajusta a la URL real.
+  // Variables fijas. FRONTEND_URL y SUPABASE_URL (que dependen de tu cuenta) se cargan en el panel
+  // como SECRETOS: así sobreviven a cada deploy automático desde GitHub.
   "vars": {
-    "FRONTEND_URL": "https://vetria-web.CAMBIAR.workers.dev",
     "COOKIE_SAMESITE": "lax",
     "TRUST_PROXY": "1",
-    "VETRIA_CLAVE_CIFRADO_ACTIVA": "K1",
-    "SUPABASE_URL": "https://CAMBIAR.supabase.co"
+    "VETRIA_CLAVE_CIFRADO_ACTIVA": "K1"
   },
   "workers_dev": false,
   "preview_urls": false
-  // Secretos (wrangler secret put): DATABASE_URL, DIRECT_URL, CSRF_SECRET,
-  // SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, VETRIA_CLAVE_CIFRADO_K1
+  // Secretos (panel de Cloudflare > Variables and Secrets): DATABASE_URL, DIRECT_URL, CSRF_SECRET,
+  // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, VETRIA_CLAVE_CIFRADO_K1, FRONTEND_URL
 }
