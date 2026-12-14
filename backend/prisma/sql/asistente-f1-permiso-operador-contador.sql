@@ -1,4 +1,4 @@
--- OPCIONAL, pendiente de la decisión D2 de docs/asistente-plan.md. NO está aplicada a ninguna base.
+-- Decisión D2 de docs/asistente-plan.md: APROBADA por el dueño (Operador de novedades y Contador usan el asistente). NO está aplicada a ninguna base: correrla a mano.
 -- Da el permiso asistente.usar a «Operador de novedades» y «Contador» (plantillas y copias de cada empresa).
 -- «Consulta» queda afuera a propósito (se puede sumar al IN (…) si el dueño lo decide).
 -- Requiere que asistente-alta-modulo-permiso.sql (o el seed) ya haya creado el permiso 79. Idempotente.

@@ -167,6 +167,7 @@ const ROLES: Array<{ id: number; nombre: string; ambito: "EMPRESA" | "EQUIPO"; p
       "novedades.ver", "novedades.crear", "novedades.editar", "novedades.eliminar",
       "importaciones.ver", "importaciones.importar",
       "periodos.ver",
+      "asistente.usar",
     ],
   },
   {
@@ -203,6 +204,7 @@ const ROLES: Array<{ id: number; nombre: string; ambito: "EMPRESA" | "EQUIPO"; p
       "liquidaciones.ver", "liquidaciones.exportar",
       "recibos.ver", "recibos.exportar",
       "reportes.ver", "reportes.exportar",
+      "asistente.usar",
     ],
   },
 ];
