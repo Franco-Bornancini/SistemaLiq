@@ -6,12 +6,20 @@ export const REFRESH_TOKEN_COOKIE = "sb-refresh-token";
 // Cookies httpOnly: el token nunca queda al alcance de JavaScript del navegador
 // (nada en localStorage). sameSite "none" + secure hacen falta en producción
 // cuando frontend y backend viven en dominios distintos; en desarrollo, "lax".
+// COOKIE_SAMESITE (lax | strict | none) lo fuerza: con el despliegue de Cloudflare, donde
+// el navegador ve UN solo origen (la API cuelga de /api), corresponde "lax".
+export function sameSiteConfigurado(): "none" | "lax" | "strict" {
+  const v = process.env.COOKIE_SAMESITE?.toLowerCase();
+  if (v === "none" || v === "lax" || v === "strict") return v;
+  return process.env.NODE_ENV === "production" ? "none" : "lax";
+}
+
 function baseCookieOptions() {
   const isProd = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    sameSite: sameSiteConfigurado(),
     path: "/",
   };
 }

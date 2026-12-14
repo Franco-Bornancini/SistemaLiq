@@ -27,6 +27,11 @@ import multer from "multer";
 export function crearApp() {
   const app = express();
 
+  // Detrás del proxy de Cloudflare la IP real llega en X-Forwarded-For. TRUST_PROXY = cantidad
+  // de saltos de confianza (en el despliegue de Cloudflare: 1). Sin la variable, no se confía en nada (local).
+  const saltos = Number(process.env.TRUST_PROXY);
+  if (Number.isInteger(saltos) && saltos > 0) app.set("trust proxy", saltos);
+
   const frontend = process.env.FRONTEND_URL;
   if (!frontend) throw new Error("Falta FRONTEND_URL (se usa para CORS con credentials)");
   // Lista separada por comas. Con credentials:true no vale el comodín "*".

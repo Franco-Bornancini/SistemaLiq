@@ -1,0 +1,14 @@
+{
+  // Worker del frontend (SPA + proxy /api). Antes de desplegar: `npm run build` (genera dist/).
+  // VITE_API_URL=/api se fija en el build (ver frontend/.env.production.example).
+  "name": "vetria-web",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "services": [{ "binding": "API", "service": "vetria-api" }]
+}

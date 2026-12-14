@@ -12,3 +12,12 @@ dist/
 # Editor / SO
 .DS_Store
 Thumbs.db
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+.dev.vars.*
+cloudflare/**/node_modules/
+# Contraseñas locales de cuentas de prueba (npm run accesos:local)
+.env.demo
+!.env.*.example

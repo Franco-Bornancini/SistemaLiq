@@ -1,0 +1,31 @@
+{
+  // Worker de la API: arranca el contenedor con el backend Node y le pasa los pedidos.
+  // Los valores secretos se cargan con `wrangler secret put` (nunca van acá). Ver docs/despliegue-cloudflare.md.
+  "name": "vetria-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "containers": [
+    {
+      "class_name": "VetriaApi",
+      "image": "../../backend/Dockerfile",
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "class_name": "VetriaApi", "name": "API_CONTAINER" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VetriaApi"] }],
+  // Variables NO secretas (se pueden ver en el panel). FRONTEND_URL se ajusta a la URL real.
+  "vars": {
+    "FRONTEND_URL": "https://vetria-web.CAMBIAR.workers.dev",
+    "COOKIE_SAMESITE": "lax",
+    "TRUST_PROXY": "1",
+    "VETRIA_CLAVE_CIFRADO_ACTIVA": "K1",
+    "SUPABASE_URL": "https://CAMBIAR.supabase.co"
+  },
+  "workers_dev": false,
+  "preview_urls": false
+  // Secretos (wrangler secret put): DATABASE_URL, DIRECT_URL, CSRF_SECRET,
+  // SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, VETRIA_CLAVE_CIFRADO_K1
+}

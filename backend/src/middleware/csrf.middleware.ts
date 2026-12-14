@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { doubleCsrf } from "csrf-csrf";
+import { sameSiteConfigurado } from "../utils/cookies";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -19,7 +20,7 @@ const { doubleCsrfProtection, generateCsrfToken } = doubleCsrf({
   cookieOptions: {
     httpOnly: false, // el frontend lo lee para reenviarlo en el header
     secure: isProd,
-    sameSite: isProd ? "none" : "lax",
+    sameSite: sameSiteConfigurado(),
     path: "/",
   },
   getCsrfTokenFromRequest: (req) => req.headers["x-csrf-token"],
