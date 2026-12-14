@@ -5,7 +5,7 @@ import { Selector, type Opcion } from "@/components/ui/selector";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { JORNADAS, MODALIDADES, TIPOS_REMUNERACION, type CatalogosCondicion, type ItemCatalogo } from "./api";
-import type { FormCondicion } from "./formularios";
+import { HORAS_JORNADA_COMPLETA, type FormCondicion } from "./formularios";
 
 const NINGUNO = (texto: string) => ({ valor: "ninguno", texto });
 const delCatalogo = (items: ItemCatalogo[], actual: string): Opcion[] =>
@@ -64,8 +64,17 @@ export function CondicionCampos({
         {lista("Puesto", "idpuesto", [NINGUNO("Sin puesto"), ...delCatalogo(catalogos.puestos, f.idpuesto)])}
         {lista("Centro de costo", "idcentrocosto", [NINGUNO("Sin centro de costo"), ...delCatalogo(catalogos.centros, f.idcentrocosto)])}
         {lista("Establecimiento", "idestablecimiento", [NINGUNO("Sin establecimiento"), ...delCatalogo(catalogos.establecimientos, f.idestablecimiento)])}
-        {lista("Jornada", "jornada", deMapa(JORNADAS))}
-        <Campo label="Horas semanales" ayuda="Obligatorio para liquidar con convenio. Jornada completa de Comercio: 48.">{(p) => <Input {...p} inputMode="decimal" {...texto("horasSemanales")} />}</Campo>
+        <Campo label="Jornada">
+          {(p) => (
+            <Selector
+              {...p}
+              valor={f.jornada}
+              onCambiar={(v) => { const jornada = v as FormCondicion["jornada"]; setF({ ...f, jornada, horasSemanales: jornada === "COMPLETA" && f.horasSemanales.trim() === "" ? HORAS_JORNADA_COMPLETA : f.horasSemanales }); }}
+              opciones={deMapa(JORNADAS)}
+            />
+          )}
+        </Campo>
+        <Campo label="Horas semanales" ayuda="Obligatorio para liquidar con convenio. Con jornada completa se completa solo con 48 (Comercio); cambialo si corresponde.">{(p) => <Input {...p} inputMode="decimal" {...texto("horasSemanales")} />}</Campo>
         {lista("Tipo de remuneración", "tipoRemuneracion", deMapa(TIPOS_REMUNERACION))}
         {puede("legajos.ver_remuneracion") && (
           <Campo label="Remuneración" ayuda="Vacío = la de la escala del convenio.">

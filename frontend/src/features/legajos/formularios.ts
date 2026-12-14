@@ -69,7 +69,11 @@ export interface FormCondicion {
 const id = (v: number | string | null | undefined) => (v ? String(v) : "ninguno");
 
 /** Arranca desde la última condición: lo habitual es cambiar una sola cosa. */
+/** Jornada completa del convenio de Comercio: se precarga si el legajo no trae horas. */
+export const HORAS_JORNADA_COMPLETA = "48";
+
 export function formCondicion(base: Condicion | undefined, vigenteDesde: string): FormCondicion {
+  const jornada = base?.jornada ?? "COMPLETA";
   return {
     vigenteDesde,
     idconvenio: id(base?.idconvenio),
@@ -81,8 +85,8 @@ export function formCondicion(base: Condicion | undefined, vigenteDesde: string)
     idsindicato: id(base?.idsindicato),
     afiliadoSindical: base?.afiliadoSindical ?? false,
     modalidad: base?.modalidad ?? "TIEMPO_INDETERMINADO",
-    jornada: base?.jornada ?? "COMPLETA",
-    horasSemanales: base?.horasSemanales?.replace(".", ",") ?? "",
+    jornada,
+    horasSemanales: base?.horasSemanales?.replace(".", ",") ?? (jornada === "COMPLETA" ? HORAS_JORNADA_COMPLETA : ""),
     tipoRemuneracion: base?.tipoRemuneracion ?? "MENSUAL",
     remuneracion: base?.remuneracion?.replace(".", ",") ?? "",
     motivoCambio: "",
