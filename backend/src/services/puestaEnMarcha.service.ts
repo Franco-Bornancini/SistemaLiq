@@ -163,6 +163,11 @@ export async function calcularPuestaEnMarcha(usuario: Usuario, idempresa: number
 
   const parciales: Record<string, ParcialPaso> = {};
 
+  // «Cargar plantilla»: el convenio, la escala, los conceptos y los parámetros legales son catálogo global de Vetria, así que solo
+  // el superadmin puede cargarlos con un botón (services/plantillaCatalogo.service.ts: solo alta, idempotente). Al resto se le avisa.
+  const PLANTILLA: ParcialPaso["accion"] = usuario.esSuperadmin ? { tipo: "cargar_plantilla", etiqueta: "Cargar la plantilla de Comercio (CCT 130/75)" } : undefined;
+  const AVISO_PLANTILLA = usuario.esSuperadmin ? "" : " Pedile al superadmin que cargue la plantilla del convenio de Comercio.";
+
   // ---- 1. Empresa ---------------------------------------------------------------------------------------------------
   {
     const faltan = MODULOS_BASE.filter((m) => !activos.has(m));
@@ -174,7 +179,7 @@ export async function calcularPuestaEnMarcha(usuario: Usuario, idempresa: number
 
   // ---- 2. Convenio y categorías -------------------------------------------------------------------------------------------
   if (conCategorias.length === 0) {
-    parciales.convenio = { estado: "pendiente", detalle: "No hay ningún convenio con categorías cargadas.", rutaFrontend: "/convenios", accion: { tipo: "ir", etiqueta: "Cargar un convenio" } };
+    parciales.convenio = { estado: "pendiente", detalle: `No hay ningún convenio con categorías cargadas.${AVISO_PLANTILLA}`, rutaFrontend: "/convenios", accion: PLANTILLA ?? { tipo: "ir", etiqueta: "Cargar un convenio" } };
   } else {
     const lista = objetivoConvenios.map((c) => `${c.codigo} (${plural(c.categorias.length, "categoría", "categorías")})`).join(", ");
     parciales.convenio = {
@@ -197,7 +202,7 @@ export async function calcularPuestaEnMarcha(usuario: Usuario, idempresa: number
       ]);
       const detalle = `${conEscala.length} de ${plural(objetivos.length, "categoría", "categorías")} con escala vigente al ${fechaDMA(fechaReglas)}${hayLegajosConCategoria ? " (las que usan los legajos)" : ""}.`;
       parciales.escalas =
-        sin.length === 0 ? { estado: "completo", detalle, ...base } : { estado: conEscala.length === 0 ? "pendiente" : "con_problemas", detalle, problemas, ...base, accion: { tipo: "ir", etiqueta: "Cargar la escala" } };
+        sin.length === 0 ? { estado: "completo", detalle, ...base } : { estado: conEscala.length === 0 ? "pendiente" : "con_problemas", detalle, problemas, ...base, accion: PLANTILLA ?? { tipo: "ir", etiqueta: "Cargar la escala" } };
     }
   }
 
@@ -220,7 +225,7 @@ export async function calcularPuestaEnMarcha(usuario: Usuario, idempresa: number
       }
       parciales.conceptos =
         evaluables.length === 0 || resumenes.length === 0
-          ? { estado: "pendiente", detalle: "Ningún concepto aplica todavía al convenio.", problemas: acotar(problemas), rutaFrontend, accion: { tipo: "ir", etiqueta: "Cargar los conceptos" } }
+          ? { estado: "pendiente", detalle: `Ningún concepto aplica todavía al convenio.${AVISO_PLANTILLA}`, problemas: acotar(problemas), rutaFrontend, accion: PLANTILLA ?? { tipo: "ir", etiqueta: "Cargar los conceptos" } }
           : { estado: problemas.length ? "con_problemas" : "completo", detalle: `Vigentes al ${fechaDMA(fechaReglas)} — ${resumenes.join(" · ")}.`, problemas: acotar(problemas), rutaFrontend, ...(problemas.length ? { accion: { tipo: "ir" as const, etiqueta: "Revisar los conceptos" } } : {}) };
     }
   }
@@ -260,7 +265,7 @@ export async function calcularPuestaEnMarcha(usuario: Usuario, idempresa: number
         `${plural(usadas.size, "parámetro legal usado", "parámetros legales usados")} por las fórmulas, ${usadas.size - faltantes.size} vigentes al ${fechaDMA(fechaReglas)}.` +
         (provisorios.length ? ` Ojo: ${plural(provisorios.length, "está marcado", "están marcados")} como pendiente de validar por el contador (${provisorios.slice(0, 4).join(", ")}${provisorios.length > 4 ? "…" : ""}).` : "");
       parciales.parametros = faltantes.size
-        ? { estado: "con_problemas", detalle, problemas: acotar(problemas), rutaFrontend, accion: { tipo: "ir", etiqueta: "Cargar el parámetro" } }
+        ? { estado: "con_problemas", detalle, problemas: acotar(problemas), rutaFrontend, accion: PLANTILLA ?? { tipo: "ir", etiqueta: "Cargar el parámetro" } }
         : { estado: "completo", detalle, rutaFrontend };
     }
   }

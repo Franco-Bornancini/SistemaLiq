@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import * as empresas from "../services/empresas.service";
 import * as puesta from "../services/puestaEnMarcha.service";
+import * as plantilla from "../services/plantillaCatalogo.service";
 import { requireAuth, requireSuperadmin } from "../middleware/auth.middleware";
 import { cuitSchema, idParam } from "../validators/comunes";
 
@@ -36,6 +37,10 @@ router.post("/prueba", async (req, res) => {
 router.get("/:id/puesta-en-marcha", async (req, res) => {
   const q = z.object({ anio: z.coerce.number().int().min(2000).max(2100).optional(), mes: z.coerce.number().int().min(1).max(12).optional(), idconvenio: z.coerce.number().int().positive().optional() }).parse(req.query);
   res.json(await puesta.calcularPuestaEnMarcha(req.usuario!, idParam.parse(req.params.id), q.anio && q.mes ? q : { idconvenio: q.idconvenio }));
+});
+// «Cargar plantilla» (solo superadmin): da de alta lo que falta del convenio de Comercio en el catálogo global. Idempotente, solo alta.
+router.post("/:id/puesta-en-marcha/plantilla", async (req, res) => {
+  res.json(await plantilla.cargarPlantillaComercio(req.usuario!, idParam.parse(req.params.id)));
 });
 router.get("/:id", async (req, res) => res.json(await empresas.obtenerEmpresa(req.usuario!, idParam.parse(req.params.id))));
 // Chequeo previo del alta: mismas validaciones, no guarda nada. Devuelve qué se va a crear.

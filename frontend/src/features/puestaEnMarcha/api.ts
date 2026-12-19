@@ -45,3 +45,14 @@ export interface EmpresaPrueba {
 
 export const obtenerPuestaEnMarcha = (empresaId: number) => api.get<PuestaEnMarcha>(`/empresas/${empresaId}/puesta-en-marcha`);
 export const crearEmpresaPrueba = () => api.post<EmpresaPrueba>("/empresas/prueba", undefined, { empresaId: null });
+
+/** Lo que hizo «Cargar plantilla»: solo alta, nunca modifica lo que ya existe. */
+export interface ResultadoPlantilla {
+  creados: { sindicatos: number; convenios: number; categorias: number; escalas: number; conceptos: number; aplicaciones: number; parametros: number };
+  yaExistian: number;
+  avisos: string[];
+  resumen: string;
+}
+
+// Escribe en el catálogo global (solo superadmin); el backend crea lo que falta y es idempotente.
+export const cargarPlantilla = (empresaId: number) => api.post<ResultadoPlantilla>(`/empresas/${empresaId}/puesta-en-marcha/plantilla`);

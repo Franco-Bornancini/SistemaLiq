@@ -1,16 +1,17 @@
 import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CircleCheck, CircleDashed, FlaskConical, Lock, RotateCw, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleDashed, FlaskConical, Lock, PackagePlus, RotateCw, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensajeDeError } from "@/lib/api";
 import { useCarga } from "@/lib/useCarga";
 import { AccionPagina } from "@/components/ui/encabezado-pagina";
 import { Aviso } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
+import { ConfirmarModal } from "@/components/ui/confirmar-modal";
 import { EstadoBadge, type TonoEstado } from "@/components/ui/estado-badge";
 import { EstadoCarga } from "@/components/ui/estado-carga";
 import { cn } from "@/lib/utils";
-import { crearEmpresaPrueba, obtenerPuestaEnMarcha, type EstadoPaso, type PasoPuestaEnMarcha, type PuestaEnMarcha } from "./api";
+import { cargarPlantilla, crearEmpresaPrueba, obtenerPuestaEnMarcha, type EstadoPaso, type PasoPuestaEnMarcha, type PuestaEnMarcha, type ResultadoPlantilla } from "./api";
 
 const ESTADO: Record<EstadoPaso, { tono: TonoEstado; texto: string; icono: LucideIcon }> = {
   completo: { tono: "ok", texto: "Listo", icono: CircleCheck },
@@ -24,6 +25,8 @@ export default function PuestaEnMarchaPage() {
   const navigate = useNavigate();
   const [creando, setCreando] = React.useState(false);
   const [errorCrear, setErrorCrear] = React.useState<string | null>(null);
+  const [confirmandoPlantilla, setConfirmandoPlantilla] = React.useState<string | null>(null); // etiqueta de la acción pendiente de confirmar
+  const [resultadoPlantilla, setResultadoPlantilla] = React.useState<ResultadoPlantilla | null>(null);
 
   const carga = useCarga(() => obtenerPuestaEnMarcha(empresaActivaId!), [empresaActivaId]);
   const { recargar } = carga;
@@ -40,6 +43,13 @@ export default function PuestaEnMarchaPage() {
       window.removeEventListener("focus", alVolver);
     };
   }, [recargar]);
+
+  // Carga lo que falta del convenio de Comercio (catálogo global: solo alta, no pisa nada) y vuelve a verificar la guía.
+  async function ejecutarPlantilla() {
+    const r = await cargarPlantilla(empresaActivaId!);
+    setResultadoPlantilla(r);
+    recargar();
+  }
 
   async function crearPrueba() {
     setCreando(true);
@@ -78,12 +88,47 @@ export default function PuestaEnMarchaPage() {
         )}
       </p>
 
-      <EstadoCarga carga={carga}>{(datos) => <Guia datos={datos} onVerificar={recargar} verificando={carga.cargando} />}</EstadoCarga>
+      {resultadoPlantilla && (
+        <Aviso tono={resultadoPlantilla.avisos.length ? "aviso" : "ok"} titulo="Plantilla de Comercio">
+          {resultadoPlantilla.resumen}
+          {resultadoPlantilla.avisos.length > 0 && (
+            <ul className="mt-2 list-disc pl-5">
+              {resultadoPlantilla.avisos.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+        </Aviso>
+      )}
+
+      <EstadoCarga carga={carga}>
+        {(datos) => <Guia datos={datos} onVerificar={recargar} verificando={carga.cargando} onPlantilla={setConfirmandoPlantilla} />}
+      </EstadoCarga>
+
+      {confirmandoPlantilla && (
+        <ConfirmarModal
+          titulo="Cargar la plantilla de Comercio"
+          peligro={false}
+          textoConfirmar="Cargar plantilla"
+          descripcion={
+            <>
+              Se va a cargar en el catálogo de Vetria el convenio de <strong>Empleados de Comercio (CCT 130/75)</strong>: sus categorías, la escala de diciembre 2026, los conceptos del recibo con sus fórmulas
+              (sueldo, antigüedad, presentismo, aportes y contribuciones) y los parámetros legales.
+              <br />
+              <br />
+              Ojo: es un catálogo <strong>compartido por todas las empresas</strong>. Solo se agrega lo que falta; lo que ya está cargado o editado <strong>no se modifica</strong>, y repetirlo no duplica nada.
+              Los valores legales entran como <strong>provisorios, pendientes de validar por el contador</strong>.
+            </>
+          }
+          onConfirmar={ejecutarPlantilla}
+          onCerrar={() => setConfirmandoPlantilla(null)}
+        />
+      )}
     </>
   );
 }
 
-function Guia({ datos, onVerificar, verificando }: { datos: PuestaEnMarcha; onVerificar: () => void; verificando: boolean }) {
+function Guia({ datos, onVerificar, verificando, onPlantilla }: { datos: PuestaEnMarcha; onVerificar: () => void; verificando: boolean; onPlantilla: (etiqueta: string) => void }) {
   const pasos = [...datos.pasos].sort((a, b) => a.orden - b.orden);
   const hechos = pasos.filter((p) => p.estado === "completo").length;
   const titulos = new Map(pasos.map((p) => [p.clave, p.titulo]));
@@ -136,14 +181,14 @@ function Guia({ datos, onVerificar, verificando }: { datos: PuestaEnMarcha; onVe
 
       <ol className="flex flex-col gap-3">
         {pasos.map((p) => (
-          <Paso key={p.clave} paso={p} actual={p.clave === actual} titulos={titulos} onVerificar={onVerificar} verificando={verificando} />
+          <Paso key={p.clave} paso={p} actual={p.clave === actual} titulos={titulos} onVerificar={onVerificar} verificando={verificando} onPlantilla={onPlantilla} />
         ))}
       </ol>
     </div>
   );
 }
 
-function Paso({ paso, actual, titulos, onVerificar, verificando }: { paso: PasoPuestaEnMarcha; actual: boolean; titulos: Map<string, string>; onVerificar: () => void; verificando: boolean }) {
+function Paso({ paso, actual, titulos, onVerificar, verificando, onPlantilla }: { paso: PasoPuestaEnMarcha; actual: boolean; titulos: Map<string, string>; onVerificar: () => void; verificando: boolean; onPlantilla: (etiqueta: string) => void }) {
   const { tono, texto, icono } = ESTADO[paso.estado];
   const bloqueado = paso.estado === "bloqueado";
   return (
@@ -183,7 +228,13 @@ function Paso({ paso, actual, titulos, onVerificar, verificando }: { paso: PasoP
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        {!bloqueado && (
+        {!bloqueado && paso.accion?.tipo === "cargar_plantilla" && (
+          <Button size="sm" onClick={() => onPlantilla(paso.accion!.etiqueta)}>
+            <PackagePlus className="size-4" aria-hidden="true" />
+            {paso.accion.etiqueta}
+          </Button>
+        )}
+        {!bloqueado && paso.accion?.tipo !== "cargar_plantilla" && (
           <Button asChild variant={paso.estado === "completo" ? "secondary" : "primary"} size="sm">
             <Link to={paso.rutaFrontend}>
               {paso.accion?.etiqueta ?? (paso.estado === "completo" ? "Ver lo cargado" : "Ir a cargarlo")}

@@ -49,7 +49,7 @@ Query opcional: `anio` y `mes` (juntos) para evaluar otro mes; `idconvenio` para
 - `contexto` es un agregado respecto del contrato mínimo (`empresaId`, `listoParaLiquidar`, `pasos`): dice qué mes y qué convenios se evaluaron.
 - `estado`: `completo` (listo) · `pendiente` (se puede hacer ahora) · `bloqueado` (todavía no: faltan los pasos de `faltaPara`) · `con_problemas` (se empezó pero hay algo mal; `problemas` lo explica, máximo 10 y un «… y N más»).
 - `faltaPara`: claves de los pasos previos que no están `completo` (siempre se informa, aun si el paso ya tiene su propio estado).
-- `accion`: solo cuando no está bloqueado. Hoy `tipo` es siempre `"ir"` (abrir `rutaFrontend`). `cargar_plantilla` **no se implementó** (ver «Qué no hace»).
+- `accion`: solo cuando no está bloqueado. `tipo: "ir"` abre `rutaFrontend`; `tipo: "cargar_plantilla"` ofrece un botón que llama a `POST /empresas/:id/puesta-en-marcha/plantilla` (ver «Cargar plantilla»). Solo aparece para el **superadmin**, y solo en los pasos `convenio`, `escalas`, `conceptos` y `parametros` cuando falta algo; al resto se le muestra la acción de siempre y un aviso para que le pida la carga al superadmin.
 - `rutaFrontend` es una ruta real de pantalla; en los pasos de liquidación apunta al detalle (`/liquidaciones/123`) cuando la liquidación ya existe.
 - `listoParaLiquidar`: los pasos 1 a 9 (hasta **novedades**) están `completo`; o sea, ya se puede crear y calcular la liquidación.
 
@@ -65,6 +65,32 @@ Body opcional: `{ "nombre": "Mi empresa de prueba" }` (por defecto «Empresa de 
 - Vive en un grupo propio «Empresas de prueba» (`es_demo`). El CUIT es aleatorio y válido.
 - Quién puede: el **superadmin**. Un miembro del equipo necesita poder gestionar grupos y empresas, y solo habilita los módulos que él tiene asignados (si no tiene Liquidación y Legajos, `403`). Su grupo de pruebas queda en su cartera.
 - No crea usuarios: el superadmin entra sin membresía; el equipo, por su cartera.
+
+### `POST /empresas/:id/puesta-en-marcha/plantilla` (cargar plantilla)
+
+Sin body. Solo **superadmin** (otro usuario recibe `403`); el `:id` se usa para validar el acceso a la empresa desde donde se pide, pero **lo que escribe es el catálogo global**, no esa empresa. Responde `200`:
+
+```json
+{
+  "creados": { "sindicatos": 0, "convenios": 1, "categorias": 21, "escalas": 21, "conceptos": 30, "aplicaciones": 30, "parametros": 12 },
+  "yaExistian": 0,
+  "avisos": [],
+  "resumen": "Se cargó: 1 convenio, 21 categorías, … Lo que ya existía no se tocó. Los parámetros legales quedaron marcados como pendientes de validar por el contador."
+}
+```
+
+Reglas (decididas por seguridad, porque sindicato, convenio, categorías, escala, conceptos y parámetros legales los **comparten todas las empresas**):
+
+- **Solo alta, nunca modifica.** Crea lo que falta; lo que ya existe (aunque difiera de la plantilla: alguien lo editó a propósito) se cuenta en `yaExistian` y no se toca. Distinto de los scripts `cargar-*.ts --aplicar`, que además corrigen.
+- **Idempotente.** Correrla dos veces no duplica: la segunda responde «No había nada para cargar». Las corridas simultáneas se encolan.
+- **No pisa escalas ni decisiones.** Una categoría con una escala vigente desde diciembre 2026 en adelante (la de la plantilla u otra) no recibe otra. Un concepto que alguien sacó del convenio no se vuelve a aplicar. Un parámetro legal con cualquier tramo de esa clave no se crea de nuevo.
+- **Usa los mismos servicios que las pantallas del catálogo**, así que cada alta valida y queda en la auditoría con el superadmin como actor.
+- **Valores legales provisorios.** Entran con la fuente «PENDIENTE de validar por el contador» (el paso 5 lo sigue avisando hasta que el contador los confirme y se editen en Parámetros).
+- Si el convenio 130-75 existente es de demostración o está inactivo, responde `409` y no carga nada debajo. Un fallo puntual (por ejemplo, un código de concepto ya usado) va a `avisos` y no frena el resto.
+
+La plantilla es el convenio de **Comercio (CCT 130/75)**. Sus datos viven en `backend/src/plantillas/` (`comercioConvenio.ts`, `comercioLegal.ts`), que es la **fuente de verdad única**: los scripts `cargar-convenio-comercio.ts` y `cargar-sistema-legal.ts` la importan, igual que la planilla de ejemplo de Convenios Excel. Para cambiar un valor de la plantilla se edita ahí.
+
+En la pantalla: el botón (con el nombre de `accion.etiqueta`) pide confirmación explicando en lenguaje simple qué se carga y que es un catálogo compartido, y después de cargar muestra el resumen y vuelve a verificar la guía.
 
 ## Los 13 pasos
 
@@ -96,7 +122,7 @@ Volvé a pedir el GET (en la pantalla, «Verificar»). Ejemplos: corregís una f
 
 ## Qué no hace (a propósito)
 
-- **`cargar_plantilla`**: no se implementó. Cargar conceptos y fórmulas escribe el catálogo **global** que usan todas las empresas; hacerlo con un botón desde una empresa de prueba es riesgoso. Hoy el convenio de Comercio (130-75) se carga con `backend/scripts/cargar-convenio-comercio.ts` y los conceptos de ley con `cargar-sistema-legal.ts`, o desde las pantallas de catálogo. Si se quiere un botón, que sea una acción de catálogo (superadmin) separada.
+- **`cargar_plantilla` solo carga Comercio (CCT 130/75)** y solo la ve el superadmin: escribe el catálogo **global** que usan todas las empresas, por eso es solo alta, idempotente y no pisa nada (ver «Cargar plantilla»). Para otros convenios sigue la carga desde las pantallas del catálogo o la importación de Convenios Excel. Corregir valores ya cargados (por ejemplo, cuando el contador valide los parámetros legales) se hace desde Parámetros, o con los scripts `cargar-*.ts --aplicar` que sí corrigen.
 - No crea legajos, períodos ni liquidaciones de ejemplo: la guía te lleva a cargarlos vos para que se entienda cada pantalla.
 - No valida el contenido contable (los parámetros legales provisorios se avisan, no se corrigen).
 - Solo evalúa la liquidación **ordinaria mensual** (es la única implementada).

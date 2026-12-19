@@ -18,23 +18,8 @@ export const DESDE = D("2026-12-01");
 export const DESDE_TXT = "2026-12-01";
 export const vista: Vista = { idempresa: 0, incluirDemo: true, soloCatalogo: true }; // catálogo global, como lo ve el superadmin sin empresa
 
-export type Param = { clave: string; tipoValor: "IMPORTE" | "PORCENTAJE" | "CANTIDAD" | "BOOLEANO"; valorNumerico: string };
-export type TipoConcepto = "REMUNERATIVO" | "NO_REMUNERATIVO" | "APORTE" | "CONTRIBUCION" | "DESCUENTO" | "INFORMATIVO";
-export interface DefConcepto {
-  codigo: string;
-  nombre: string;
-  tipo: TipoConcepto;
-  formula: string;
-  formulaCantidad?: string;
-  condicion?: string;
-  orden: number;
-  bases: string[];
-  parametros: Param[];
-  activo: boolean;
-  imprime?: boolean; // por defecto: verdadero salvo CONTRIBUCION
-  observaciones: string;
-}
-export interface DefParametroLegal { clave: string; descripcion: string; tipoValor: "IMPORTE" | "PORCENTAJE" | "CANTIDAD"; valor: string; fuente: string }
+export type { Param, TipoConcepto, DefConcepto, DefParametroLegal } from "../src/plantillas/tipos";
+import type { Param, DefConcepto, DefParametroLegal } from "../src/plantillas/tipos";
 
 export const igualNum = (a: unknown, b: string | number) => a !== null && a !== undefined && new Decimal(String(a)).eq(new Decimal(String(b)));
 export const mismasBases = (existentes: { base: string; signo: number }[], nuevas: string[]) =>
