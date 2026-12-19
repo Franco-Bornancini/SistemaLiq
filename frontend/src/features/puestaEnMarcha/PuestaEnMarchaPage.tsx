@@ -93,6 +93,16 @@ function Guia({ datos, onVerificar, verificando }: { datos: PuestaEnMarcha; onVe
   return (
     <div className="flex flex-col gap-4">
       <div className="card flex flex-col gap-2 p-4">
+        <p className="text-xs text-text-secondary">
+          Se evalúa el mes <strong className="text-text-primary">{String(datos.contexto.mes).padStart(2, "0")}/{datos.contexto.anio}</strong>
+          {datos.contexto.convenios.length > 0 && (
+            <>
+              {" "}
+              · Convenio: <strong className="text-text-primary">{datos.contexto.convenios.map((c) => `${c.nmconvenio} (${c.codigo})`).join(", ")}</strong>
+            </>
+          )}
+          {datos.contexto.esPrueba && " · Empresa de prueba"}
+        </p>
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="font-semibold text-text-primary">
             {hechos} de {pasos.length} pasos listos

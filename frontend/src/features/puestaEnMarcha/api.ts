@@ -20,9 +20,21 @@ export interface PasoPuestaEnMarcha {
   accion?: { tipo: "cargar_plantilla" | "ir"; etiqueta: string };
 }
 
+export interface ContextoPuestaEnMarcha {
+  nmempresa: string;
+  esPrueba: boolean;
+  modalidad: string;
+  /** Mes evaluado. */
+  anio: number;
+  mes: number;
+  fechaReglas: string;
+  convenios: { idconvenio: number; codigo: string; nmconvenio: string }[];
+}
+
 export interface PuestaEnMarcha {
   empresaId: number;
   listoParaLiquidar: boolean;
+  contexto: ContextoPuestaEnMarcha;
   pasos: PasoPuestaEnMarcha[];
 }
 
