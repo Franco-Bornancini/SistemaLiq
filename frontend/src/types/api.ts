@@ -9,6 +9,8 @@ export const MODALIDADES: Record<Modalidad, { texto: string; ayuda: string }> = 
 };
 
 export type AlcanceEmpresas = "CARTERA" | "TODAS_LECTURA";
+/** Qué ve del seguimiento de la cartera (tablero y panel): nada, solo su cartera, o todo lo que su alcance deja mirar. */
+export type VistaSeguimiento = "NINGUNA" | "ASIGNADAS" | "TODAS";
 export type AccesoEmpresa = "membresia" | "equipo";
 
 export interface EmpresaAcceso {
@@ -46,6 +48,8 @@ export interface PerfilEquipo {
   catalogo: "NINGUNO" | "VER" | "EDITAR";
   /** CARTERA: solo las empresas de su cartera. TODAS_LECTURA: además mira (sin escribir) todas las demás. */
   alcanceEmpresas: AlcanceEmpresas;
+  /** Seguimiento de la cartera. NINGUNA = no ve el tablero ni el panel de las empresas. */
+  vistaSeguimiento: VistaSeguimiento;
   /** Módulos que el superadmin le asignó. */
   modulos: string[];
   /** Grupos (cubren todas sus empresas) y empresas sueltas que tiene asignados. */

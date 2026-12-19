@@ -2,9 +2,10 @@ import type { NextFunction, Request, Response } from "express";
 import { resolverAccesoEmpresas, resolverEmpresaYPermisos } from "../services/permisos.service";
 import { prisma } from "../services/prisma";
 import { registrarAccesoEquipoSiCorresponde } from "../services/accesoEquipo.service";
+import { esMiembroDelEquipo } from "../services/equipo.service";
 
 // Debe correr después de requireAuth. Resuelve a qué empresa pertenece la request
-// y con qué rol: header X-Empresa-Id si viene, o la primera empresa accesible.
+// y con qué rol: header X-Empresa-Id si viene, o la primera empresa accesible (el equipo de Vetria no: elige).
 // Siempre valida membresía real: nunca confía en un idempresa del cliente.
 //
 // Una empresa a la que el usuario no pertenece responde 403 "No pertenecés a esa
@@ -59,7 +60,11 @@ export async function resolveEmpresaActiva(req: Request, res: Response, next: Ne
     return next();
   }
 
-  // Sin header: la primera empresa accesible (menor id).
+  // Sin header: el equipo de Vetria NO queda pegado a una empresa (igual que el superadmin): tiene que elegir una
+  // (docs/equipo-vetria-y-cartera.md §2). Las rutas de empresa responden 400 «elegí una empresa».
+  if (await esMiembroDelEquipo(usuario.idusuario)) return next();
+
+  // Sin header (usuario de una empresa cliente): la primera empresa accesible (menor id).
   const accesos = await resolverAccesoEmpresas(usuario.idusuario, false);
   if (accesos.size === 0) return res.status(403).json({ error: "El usuario no pertenece a ninguna empresa" });
   const idempresa = [...accesos.keys()].sort((a, b) => a - b)[0];

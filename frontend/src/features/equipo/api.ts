@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { AlcanceEmpresas, PerfilEquipo } from "@/types/api";
+import type { AlcanceEmpresas, PerfilEquipo, VistaSeguimiento } from "@/types/api";
 
 /** Miembro del equipo de Vetria con su cartera y sus módulos (GET /equipo). */
 export interface MiembroEquipo extends PerfilEquipo {
@@ -28,6 +28,8 @@ export interface ConfigMiembro {
   catalogo: NivelCatalogo;
   /** Solo el superadmin lo asigna. */
   alcanceEmpresas: AlcanceEmpresas;
+  /** Seguimiento de la cartera (solo el superadmin lo asigna). */
+  vistaSeguimiento: VistaSeguimiento;
 }
 
 export interface MiembroNuevo extends ConfigMiembro {

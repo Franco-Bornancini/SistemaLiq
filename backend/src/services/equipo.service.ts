@@ -1,4 +1,4 @@
-import type { AlcanceEquipo, ModalidadEmpresa, Usuario } from "@prisma/client";
+import type { AlcanceEquipo, ModalidadEmpresa, Usuario, VistaSeguimiento } from "@prisma/client";
 import { prisma } from "./prisma";
 import { supabaseAdmin } from "./supabase";
 import { diffCampos, registrarActividad } from "./auditoria.service";
@@ -115,6 +115,8 @@ export interface PerfilEquipo {
   catalogo: NivelCatalogo;
   // CARTERA: solo las empresas de su cartera. TODAS_LECTURA (hoy «todas las empresas»): ve todas las demás y actúa según su rol y módulos.
   alcanceEmpresas: AlcanceEquipo;
+  // Qué ve del seguimiento de la cartera (tablero y panel): NINGUNA / ASIGNADAS (su cartera) / TODAS (todo lo que su alcance deja mirar).
+  vistaSeguimiento: VistaSeguimiento;
   modulos: string[];
   cartera: {
     grupos: Array<{ idgrupo: number; nmgrupo: string }>;
@@ -145,6 +147,7 @@ export async function perfilDeEquipo(idusuario: number): Promise<PerfilEquipo | 
     puedeVerCatalogo: veCatalogo,
     catalogo: (editaCatalogo ? "EDITAR" : veCatalogo ? "VER" : "NINGUNO") as NivelCatalogo,
     alcanceEmpresas: m.alcanceEmpresas,
+    vistaSeguimiento: m.vistaSeguimiento,
     modulos: modulos.map((x) => x.modulo.codigo).sort(),
     cartera: {
       grupos: cartera.filter((c) => c.grupo && !c.grupo.deletedAt).map((c) => ({ idgrupo: c.grupo!.idgrupo, nmgrupo: c.grupo!.nmgrupo })).sort((a, b) => a.idgrupo - b.idgrupo),
@@ -222,6 +225,8 @@ export interface ConfigMiembro {
   catalogo?: NivelCatalogo;
   // Alcance de empresas. Si falta, se conserva el que tenía (CARTERA en un alta). Solo lo asigna el superadmin.
   alcanceEmpresas?: AlcanceEquipo;
+  // Seguimiento de la cartera. Si falta, se conserva el que tenía (NINGUNA en un alta). Solo lo asigna el superadmin.
+  vistaSeguimiento?: VistaSeguimiento;
 }
 
 export interface MiembroNuevo extends ConfigMiembro {
@@ -327,8 +332,13 @@ async function aplicarConfig(
     puedeGestionarEmpresas: config.puedeGestionarEmpresas ?? antes?.puedeGestionarEmpresas ?? false,
     puedeGestionarGrupos: config.puedeGestionarGrupos ?? antes?.puedeGestionarGrupos ?? false,
     alcanceEmpresas: config.alcanceEmpresas ?? antes?.alcanceEmpresas ?? ("CARTERA" as AlcanceEquipo),
+    vistaSeguimiento: config.vistaSeguimiento ?? antes?.vistaSeguimiento ?? ("NINGUNA" as VistaSeguimiento),
     deletedAt: null,
   };
+  // Mirar TODAS las empresas exige poder mirarlas: el alcance «todas las empresas».
+  if (datos.vistaSeguimiento === "TODAS" && datos.alcanceEmpresas !== "TODAS_LECTURA") {
+    throw new ServiceError("Para seguir a todas las empresas, el alcance tiene que ser «todas las empresas»", 400);
+  }
   await tx.equipoMiembro.upsert({ where: { idusuario }, update: datos, create: { idusuario, ...datos } });
 
   // Módulos
@@ -364,6 +374,7 @@ async function aplicarConfig(
     { campo: "puedeGestionarEmpresas", anterior: antes?.puedeGestionarEmpresas ?? null, nuevo: datos.puedeGestionarEmpresas },
     { campo: "puedeGestionarGrupos", anterior: antes?.puedeGestionarGrupos ?? null, nuevo: datos.puedeGestionarGrupos },
     { campo: "alcanceEmpresas", anterior: antes?.alcanceEmpresas ?? null, nuevo: datos.alcanceEmpresas },
+    { campo: "vistaSeguimiento", anterior: antes?.vistaSeguimiento ?? null, nuevo: datos.vistaSeguimiento },
     { campo: "catalogo", anterior: antes?.catalogo ?? null, nuevo: v.rol.idrol === ID_ROL_EQUIPO_CATALOGO ? "EDITAR" : v.rol.idrol === ID_ROL_EQUIPO_CATALOGO_VER ? "VER" : "NINGUNO" },
   ];
   await registrarActividad(tx, actor, alta ? "ALTA" : "MODIFICACION", "Equipo", idusuario, { entidadNombre: nombre, cambios });

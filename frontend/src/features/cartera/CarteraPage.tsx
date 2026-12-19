@@ -1,8 +1,8 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Building2, ClipboardCheck, Clock, FileClock, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, Building2, ClipboardCheck, Clock, FileClock, IdCard, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EstadoBadge } from "@/components/ui/estado-badge";
+import { EstadoBadge, type TonoEstado } from "@/components/ui/estado-badge";
 import { EstadoCarga } from "@/components/ui/estado-carga";
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { ModalidadBadge } from "@/components/ui/modalidad-badge";
@@ -11,7 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatearFechaHora } from "@/lib/format";
 import { useCarga } from "@/lib/useCarga";
 import { MODALIDADES, type Modalidad } from "@/types/api";
-import { obtenerCartera, type FilaCartera } from "./api";
+import { obtenerCartera, type EtapaCartera, type FilaCartera } from "./api";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const SIN_DATO = "No tenés el módulo que respalda este dato";
@@ -28,9 +28,21 @@ function Dato({ icono: Icono, etiqueta, valor, tono, ayuda }: { icono: typeof Us
   );
 }
 
+const ETAPAS: Record<EtapaCartera, { texto: string; tono: TonoEstado; prioridad: number }> = {
+  CON_ERRORES: { texto: "Liquidación con errores", tono: "mal", prioridad: 0 },
+  SIN_LEGAJOS: { texto: "Sin legajos cargados", tono: "aviso", prioridad: 1 },
+  SIN_PERIODO: { texto: "Sin período abierto", tono: "aviso", prioridad: 2 },
+  NOVEDADES: { texto: "Novedades por aprobar", tono: "aviso", prioridad: 3 },
+  LISTA_PARA_LIQUIDAR: { texto: "Lista para liquidar", tono: "info", prioridad: 4 },
+  LIQUIDANDO: { texto: "Liquidación en curso", tono: "info", prioridad: 5 },
+  AL_DIA: { texto: "Al día", tono: "ok", prioridad: 6 },
+};
+/** Lo trabado o atrasado primero: es lo que el equipo tiene que mirar. */
+const urgencia = (f: FilaCartera) => (f.atrasada ? -1 : f.etapa ? ETAPAS[f.etapa].prioridad : 7);
+
 const cantidad = (n: number | null) => (n === null ? <span title={SIN_DATO}>—</span> : n);
 
-function Tarjeta({ fila, onEntrar }: { fila: FilaCartera; onEntrar: () => void }) {
+function Tarjeta({ fila, onEntrar, onPuestaEnMarcha }: { fila: FilaCartera; onEntrar: () => void; onPuestaEnMarcha: () => void }) {
   const periodo = fila.ultimoPeriodoLiquidado;
   return (
     <li className="card flex flex-col gap-4 p-4 sm:p-5">
@@ -42,6 +54,9 @@ function Tarjeta({ fila, onEntrar }: { fila: FilaCartera; onEntrar: () => void }
         <div className="flex flex-wrap items-center gap-2">
           <ModalidadBadge modalidad={fila.modalidad} />
           {!fila.activa && <EstadoBadge tono="aviso">Suspendida</EstadoBadge>}
+          {fila.fueraDeCartera && <EstadoBadge tono="neutro">Fuera de tu cartera</EstadoBadge>}
+          {fila.atrasada && <EstadoBadge tono="mal">Atrasada</EstadoBadge>}
+          {fila.etapa && <EstadoBadge tono={ETAPAS[fila.etapa].tono}>{ETAPAS[fila.etapa].texto}</EstadoBadge>}
         </div>
       </div>
 
@@ -55,6 +70,12 @@ function Tarjeta({ fila, onEntrar }: { fila: FilaCartera; onEntrar: () => void }
       </ul>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3">
+        <Dato icono={IdCard} etiqueta="Legajos activos" valor={cantidad(fila.legajosActivos)} />
+        <Dato
+          icono={FileClock}
+          etiqueta="Período abierto"
+          valor={fila.periodoAbierto ? `${MESES[fila.periodoAbierto.mes - 1] ?? fila.periodoAbierto.mes} ${fila.periodoAbierto.anio}` : fila.legajosActivos === null ? <span title={SIN_DATO}>—</span> : "Ninguno"}
+        />
         <Dato icono={Users} etiqueta="Usuarios activos" valor={fila.usuariosActivos} />
         <Dato icono={Clock} etiqueta="Último ingreso" valor={fila.ultimoIngreso ? formatearFechaHora(fila.ultimoIngreso) : "Nunca"} />
         <Dato
@@ -67,7 +88,10 @@ function Tarjeta({ fila, onEntrar }: { fila: FilaCartera; onEntrar: () => void }
         <Dato icono={ClipboardCheck} etiqueta="Novedades sin aprobar" valor={cantidad(fila.novedadesSinAprobar)} tono={fila.novedadesSinAprobar ? "aviso" : undefined} />
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onPuestaEnMarcha}>
+          Puesta en marcha
+        </Button>
         <Button type="button" variant="secondary" onClick={onEntrar}>
           Entrar a la empresa <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
@@ -82,26 +106,37 @@ export default function CarteraPage() {
   const carga = useCarga(obtenerCartera);
   const [modalidad, setModalidad] = React.useState("todas");
   const [grupo, setGrupo] = React.useState("todos");
+  const [atencion, setAtencion] = React.useState("todas");
 
   return (
     <EstadoCarga carga={carga}>
       {({ empresas }) => {
         const grupos = [...new Map(empresas.map((e) => [e.idgrupo, e.nmgrupo])).entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
-        const visibles = empresas.filter((e) => (modalidad === "todas" || e.modalidad === modalidad) && (grupo === "todos" || String(e.idgrupo) === grupo));
+        const visibles = empresas
+          .filter((e) => (modalidad === "todas" || e.modalidad === modalidad) && (grupo === "todos" || String(e.idgrupo) === grupo))
+          .filter((e) => atencion === "todas" || e.atrasada || (e.etapa !== null && e.etapa !== "AL_DIA"))
+          .sort((a, b) => urgencia(a) - urgencia(b));
+        const atrasadas = visibles.filter((e) => e.atrasada).length;
         const abiertas = visibles.reduce((a, e) => a + (e.liquidacionesAbiertas ?? 0), 0);
         const conError = visibles.reduce((a, e) => a + (e.liquidacionesConError ?? 0), 0);
         const novedades = visibles.reduce((a, e) => a + (e.novedadesSinAprobar ?? 0), 0);
         return (
           <>
             <p className="text-sm text-text-secondary">
-              <strong className="text-text-primary">{visibles.length === 1 ? "1 empresa" : `${visibles.length} empresas`}</strong> en tu cartera · {abiertas} liquidaciones abiertas · {conError} con error · {novedades} novedades sin aprobar.
+              <strong className="text-text-primary">{visibles.length === 1 ? "1 empresa" : `${visibles.length} empresas`}</strong> en tu cartera · {abiertas} liquidaciones abiertas · {conError} con error · {novedades} novedades sin aprobar · {atrasadas} atrasadas.
             </p>
-            <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
+            <div className="grid gap-3 sm:max-w-3xl sm:grid-cols-3">
               <Selector
                 aria-label="Filtrar por modalidad"
                 valor={modalidad}
                 onCambiar={setModalidad}
                 opciones={[{ valor: "todas", texto: "Todas las modalidades" }, ...(Object.keys(MODALIDADES) as Modalidad[]).map((m) => ({ valor: m, texto: MODALIDADES[m].texto }))]}
+              />
+              <Selector
+                aria-label="Filtrar por estado"
+                valor={atencion}
+                onCambiar={setAtencion}
+                opciones={[{ valor: "todas", texto: "Todas, las trabadas primero" }, { valor: "atencion", texto: "Solo las que necesitan atención" }]}
               />
               <Selector aria-label="Filtrar por grupo" valor={grupo} onCambiar={setGrupo} opciones={[{ valor: "todos", texto: "Todos los grupos" }, ...grupos.map(([id, nombre]) => ({ valor: String(id), texto: nombre }))]} />
             </div>
@@ -123,6 +158,10 @@ export default function CarteraPage() {
                     onEntrar={() => {
                       setEmpresaActivaId(f.idempresa);
                       navigate("/empresa");
+                    }}
+                    onPuestaEnMarcha={() => {
+                      setEmpresaActivaId(f.idempresa);
+                      navigate("/puesta-en-marcha");
                     }}
                   />
                 ))}

@@ -15,6 +15,10 @@ interface AuthContextValue {
   empresaActiva: EmpresaAcceso | null;
   empresaActivaId: number | null;
   setEmpresaActivaId: (id: number) => void;
+  /** Empresa que el equipo de Vetria usó por última vez y puede retomar. Es solo una sugerencia: nunca se activa sola. */
+  ultimaEmpresa: EmpresaAcceso | null;
+  /** Ve el seguimiento de la cartera (tablero y panel): superadmin, o equipo con ese permiso. */
+  puedeSeguimiento: boolean;
   /** La empresa activa se mira pero no se toca (equipo de Vetria en una empresa en autogestión). */
   soloLectura: boolean;
   /** Es del equipo de Vetria (superadmin o miembro con cartera): tiene el panel de cartera. */
@@ -44,15 +48,21 @@ function esClaveDeLectura(clave: string) {
   return clave.endsWith(".ver") || clave === "legajos.ver_remuneracion" || clave === "asistente.usar";
 }
 
+// Última empresa usada (dura entre sesiones) y empresa elegida en esta pestaña (dura hasta cerrarla). El equipo de
+// Vetria NO arranca en una empresa: solo la que eligió en esta pestaña sigue activa al recargar; la última es una
+// sugerencia. Una empresa cliente conserva el comportamiento de siempre (retoma la última).
 const CLAVE_EMPRESA = "vetria:empresaActivaId";
+const CLAVE_EMPRESA_PESTANA = "vetria:empresaElegidaPestana";
 
-function leerEmpresaGuardada(): number | null {
+function leer(almacen: () => Storage, clave: string): number | null {
   try {
-    return Number(localStorage.getItem(CLAVE_EMPRESA)) || null;
+    return Number(almacen().getItem(clave)) || null;
   } catch {
     return null;
   }
 }
+const leerUltima = () => leer(() => localStorage, CLAVE_EMPRESA);
+const leerDePestana = () => leer(() => sessionStorage, CLAVE_EMPRESA_PESTANA);
 
 interface EmpresaListada {
   idempresa: number;
@@ -105,14 +115,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [cargando, setCargando] = React.useState(true);
   const [errorSesion, setErrorSesion] = React.useState<string | null>(null);
   const [sesionExpirada, setSesionExpirada] = React.useState(false);
-  const [elegida, setElegida] = React.useState(leerEmpresaGuardada);
+  const [elegida, setElegida] = React.useState(leerDePestana);
+  const [ultima, setUltima] = React.useState(leerUltima);
   const [modulosPedidos, setModulosPedidos] = React.useState<{ idempresa: number; modulos: string[] } | null>(null);
   const [cerroSesion, setCerroSesion] = React.useState(false);
   const habiaSesion = React.useRef(false);
 
   const empresas = React.useMemo(() => sesion?.empresas ?? [], [sesion]);
-  // Sin elección previa se arranca en una empresa cliente: la «de la casa» de Vetria no es el punto de partida.
-  const base = empresas.find((e) => e.idempresa === elegida) ?? empresas.find((e) => !e.interna) ?? empresas[0] ?? null;
+  const esEquipoSesion = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo);
+  // El equipo de Vetria entra sin empresa y elige. Una empresa cliente retoma la última, y si no hay, la primera cliente.
+  const base = esEquipoSesion
+    ? (empresas.find((e) => e.idempresa === elegida) ?? null)
+    : (empresas.find((e) => e.idempresa === (elegida ?? ultima)) ?? empresas.find((e) => !e.interna) ?? empresas[0] ?? null);
   const empresaActivaId = base?.idempresa ?? null;
   // Se fija durante el render (y no en un efecto) para que los efectos de las
   // pantallas hijas, que corren antes, ya manden la empresa correcta.
@@ -169,8 +183,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setEmpresaActivaId = React.useCallback((id: number) => {
     setElegida(id);
+    setUltima(id);
     try {
       localStorage.setItem(CLAVE_EMPRESA, String(id));
+      sessionStorage.setItem(CLAVE_EMPRESA_PESTANA, String(id));
     } catch {
       // Sin localStorage la elección no persiste; no es un error.
     }
@@ -193,11 +209,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await api.post("/auth/logout", undefined, { sinRefresh: true, empresaId: null });
     setSesionExpirada(false);
     setCerroSesion(true);
+    // La elección de la pestaña es de esa sesión: la próxima persona que entre no hereda una empresa.
+    setElegida(null);
+    try {
+      sessionStorage.removeItem(CLAVE_EMPRESA_PESTANA);
+    } catch {
+      // Sin sessionStorage no hay nada que limpiar.
+    }
     aplicar(null);
   }, [aplicar]);
 
   const soloLectura = Boolean(empresaActiva?.soloLectura) && !sesion?.usuario.esSuperadmin;
   const esEquipo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo);
+  const puedeSeguimiento = Boolean(sesion?.usuario.esSuperadmin || (sesion?.usuario.equipo && sesion.usuario.equipo.vistaSeguimiento !== "NINGUNA"));
+  const ultimaEmpresa = esEquipo && ultima && ultima !== empresaActivaId ? (empresas.find((e) => e.idempresa === ultima && e.activa) ?? null) : null;
   const puedeCatalogo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo?.puedeEditarCatalogo);
   const puedeVerCatalogo = Boolean(sesion?.usuario.esSuperadmin || sesion?.usuario.equipo?.puedeVerCatalogo || sesion?.usuario.equipo?.puedeEditarCatalogo);
   // Defensa extra: en solo lectura el backend ya recorta los permisos a los de lectura; acá además
@@ -235,6 +260,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     empresaActiva,
     empresaActivaId,
     setEmpresaActivaId,
+    ultimaEmpresa,
+    puedeSeguimiento,
     soloLectura,
     esEquipo,
     puedeCatalogo,

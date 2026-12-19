@@ -7,6 +7,7 @@ import { useAcceso } from "@/app/useAcceso";
 import { Layout } from "@/components/layout/Layout";
 import { Isotipo } from "@/components/layout/Isotipo";
 import { SinPermiso } from "@/components/layout/SinPermiso";
+import { ElegirEmpresa } from "@/components/layout/ElegirEmpresa";
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { Proximamente } from "@/features/proximamente/Proximamente";
@@ -42,11 +43,13 @@ function ConSesion({ children }: { children: React.ReactNode }) {
 
 // Contenido de una pantalla del registro, con su control de acceso.
 function Contenido({ pantalla }: { pantalla: Pantalla }) {
-  const { empresaActiva, usuario, puedeVerCatalogo } = useAuth();
+  const { empresaActiva, empresas, usuario, puedeVerCatalogo, esEquipo } = useAuth();
   const permitido = useAcceso();
   const requiereEmpresa = !(pantalla.catalogo && puedeVerCatalogo) && !pantalla.soloSuperadmin && !pantalla.algunPermisoGrupo && !pantalla.gestionaGrupos && pantalla.ruta !== "/";
 
   if (requiereEmpresa && !empresaActiva) {
+    // El equipo de Vetria no arranca dentro de una empresa: elige una (no es un error ni falta de permiso).
+    if (esEquipo && empresas.length > 0) return <ElegirEmpresa />;
     return <SinPermiso mensaje={usuario?.esSuperadmin ? "Todavía no hay empresas. Creá una desde Empresas." : "Tu usuario no tiene ninguna empresa asignada."} />;
   }
   // Los módulos de la empresa elegida todavía están en camino.

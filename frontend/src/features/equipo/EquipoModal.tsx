@@ -11,7 +11,7 @@ import type { Grupo, Modulo } from "@/features/grupos/api";
 import { SelectorModulos } from "@/features/grupos/SelectorModulos";
 import { Button } from "@/components/ui/button";
 import { Selector } from "@/components/ui/selector";
-import type { AlcanceEmpresas } from "@/types/api";
+import type { AlcanceEmpresas, VistaSeguimiento } from "@/types/api";
 import { configurarMiembro, crearMiembro, type MiembroEquipo, type NivelCatalogo } from "./api";
 import { ResumenAcceso } from "./ResumenAcceso";
 
@@ -47,6 +47,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
   const [gestionaGrupos, setGestionaGrupos] = React.useState(miembro?.puedeGestionarGrupos ?? false);
   const [catalogo, setCatalogo] = React.useState<NivelCatalogo>(miembro?.catalogo ?? "NINGUNO");
   const [alcance, setAlcance] = React.useState<AlcanceEmpresas>(miembro?.alcanceEmpresas ?? "CARTERA");
+  const [seguimiento, setSeguimiento] = React.useState<VistaSeguimiento>(miembro?.vistaSeguimiento ?? "NINGUNA");
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
 
   const alternar = <T,>(lista: T[], valor: T, si: boolean) => (si ? [...lista, valor] : lista.filter((x) => x !== valor));
@@ -61,6 +62,8 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
       puedeGestionarGrupos: gestionaGrupos,
       catalogo,
       alcanceEmpresas: alcance,
+      // «Todas» exige el alcance «todas las empresas»: si se lo sacaron, baja a su cartera.
+      vistaSeguimiento: seguimiento === "TODAS" && alcance !== "TODAS_LECTURA" ? ("ASIGNADAS" as VistaSeguimiento) : seguimiento,
     };
     if (miembro) await configurarMiembro(miembro.idusuario, config);
     else await crearMiembro({ ...config, nmusuario: f.nmusuario.trim(), nombreCompleto: f.nombreCompleto.trim(), email: f.email.trim() || null, dni: f.dni.trim(), telefono: f.telefono.trim() || null, password: f.password });
@@ -148,6 +151,20 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
         )}
       </Seccion>
 
+      <Seccion titulo="Seguimiento de la cartera" ayuda="Si ve cómo viene cada empresa: tablero de inicio y panel con legajos, períodos, novedades y liquidaciones (solo contadores, nunca datos de personas). Sin este permiso no ve ese seguimiento; igual puede operar las empresas que le tocan desde el selector.">
+        <Selector
+          aria-label="Seguimiento de la cartera"
+          valor={seguimiento === "TODAS" && alcance !== "TODAS_LECTURA" ? "ASIGNADAS" : seguimiento}
+          onCambiar={(v) => setSeguimiento(v as VistaSeguimiento)}
+          opciones={[
+            { valor: "NINGUNA", texto: "No ve el seguimiento" },
+            { valor: "ASIGNADAS", texto: "Solo las empresas de su cartera" },
+            ...(alcance === "TODAS_LECTURA" ? [{ valor: "TODAS", texto: "Todas las empresas" }] : []),
+          ]}
+        />
+        {alcance !== "TODAS_LECTURA" && <p className="text-xs text-text-secondary">Para seguir a todas las empresas, primero elegí el alcance «Todas las empresas».</p>}
+      </Seccion>
+
       <Seccion titulo="Qué puede dar de alta" ayuda="Solo dentro de las empresas que atiende y con los módulos que tiene. Suspender, dar de baja y activar módulos de una empresa los hace solo el superadmin.">
         <label className="flex items-center gap-3 text-sm font-semibold text-text-primary">
           <Switch size="lg" checked={gestionaEmpresas} onCheckedChange={setGestionaEmpresas} />
@@ -177,6 +194,7 @@ export function EquipoModal({ miembro, grupos, empresas, modulos, onCerrar, onGu
             onClick={() => {
               setCatalogo("EDITAR");
               setAlcance("TODAS_LECTURA");
+              setSeguimiento("TODAS");
               setCodigos([...new Set([...codigos, ...MODULOS_SUELDOS.filter((c) => modulos.some((m) => m.codigo === c))])]);
             }}
           >

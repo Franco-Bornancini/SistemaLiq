@@ -1,10 +1,8 @@
 import type { Usuario } from "@prisma/client";
 import { prisma } from "./prisma";
-import { resolverAccesoEmpresas } from "./permisos.service";
+import { alcanceDeSeguimiento } from "./cartera.service";
 import { modulosActivosDeEmpresas } from "./modulos.service";
-import { modulosDeMiembro, perfilDeEquipo } from "./equipo.service";
 import { esEmpresaInterna } from "./plataforma";
-import { ServiceError } from "../utils/errores";
 
 // Tablero de inicio del equipo de Vetria: métricas agregadas de las empresas ACTIVAS de la cartera del miembro
 // (el superadmin ve todas; `TODAS_LECTURA` suma las demás, como el panel de cartera). Solo contadores e importes
@@ -60,12 +58,8 @@ const ord = (p: Periodo) => p.anio * 12 + p.mes;
 const sumaTexto = (a: string, b: string) => (Number(a) + Number(b)).toFixed(2);
 
 export async function tableroDeInicio(usuario: Usuario, hoy: Date = new Date()): Promise<Tablero> {
-  let permitidos: Set<string> | null = null; // null = todos los módulos (superadmin)
-  if (!usuario.esSuperadmin) {
-    if (!(await perfilDeEquipo(usuario.idusuario))) throw new ServiceError("El tablero de inicio es del equipo de Vetria", 403);
-    permitidos = await modulosDeMiembro(usuario.idusuario);
-  }
-  const acceso = await resolverAccesoEmpresas(usuario.idusuario, usuario.esSuperadmin);
+  // Qué empresas puede seguir según su `vistaSeguimiento` (superadmin: todas; sin permiso: 403).
+  const { acceso, permitidos } = await alcanceDeSeguimiento(usuario);
   const conInternas = acceso.size === 0 ? [] : await prisma.empresa.findMany({
     where: { idempresa: { in: [...acceso.keys()] }, deletedAt: null },
     include: { grupo: { select: { nmgrupo: true } } },

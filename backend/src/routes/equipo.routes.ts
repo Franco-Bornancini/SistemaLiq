@@ -19,6 +19,8 @@ const configSchema = z.object({
   catalogo: z.enum(["NINGUNO", "VER", "EDITAR"]).optional(),
   // Solo el superadmin llega acá (todo el router lo exige). Sin el campo, conserva el que tenía.
   alcanceEmpresas: z.enum(["CARTERA", "TODAS_LECTURA"]).optional(),
+  // Seguimiento de la cartera (docs/equipo-vetria-y-cartera.md). Sin el campo, conserva el que tenía (NINGUNA en un alta).
+  vistaSeguimiento: z.enum(["NINGUNA", "ASIGNADAS", "TODAS"]).optional(),
 });
 const datosSchema = z.object({ nombreCompleto: z.string().trim().min(1), telefono: z.string().trim().nullish() });
 const nuevoSchema = configSchema.extend({

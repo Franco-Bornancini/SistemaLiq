@@ -393,6 +393,14 @@ enum AlcanceEquipo {
   TODAS_LECTURA
 }
 
+// Qué ve el miembro del equipo en el seguimiento de la cartera (tablero de inicio y panel de cartera).
+// NINGUNA: nada. ASIGNADAS: solo las empresas de su cartera. TODAS: todas las que su alcance le deja mirar.
+enum VistaSeguimiento {
+  NINGUNA
+  ASIGNADAS
+  TODAS
+}
+
 model EquipoMiembro {
   idusuario              Int           @id
   // Rol del ámbito EQUIPO (plantilla "Equipo de Vetria").
@@ -403,6 +411,8 @@ model EquipoMiembro {
   // CARTERA: ve y opera solo las empresas de su cartera. TODAS_LECTURA: además MIRA (nunca escribe) cualquier
   // otra empresa y grupo; cada entrada queda como ACCESO_EQUIPO. Lo asigna solo el superadmin.
   alcanceEmpresas        AlcanceEquipo @default(CARTERA) @map("alcance_empresas")
+  // Seguimiento de la cartera (métricas de progreso de las empresas). Sin permiso = no ve nada. Lo asigna solo el superadmin.
+  vistaSeguimiento       VistaSeguimiento @default(NINGUNA) @map("vista_seguimiento")
   createdAt              DateTime      @default(now()) @map("created_at")
   updatedAt              DateTime      @updatedAt @map("updated_at")
   deletedAt              DateTime?     @map("deleted_at")
