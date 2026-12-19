@@ -1,7 +1,7 @@
 import type { ModeloAplicacion, ModeloConcepto, ModeloConvenio, ModeloParametro, ModeloParametroLegal } from "./formato";
-import { CONCEPTOS as CONCEPTOS_COMERCIO, TOPES_245 } from "../../scripts/cargar-convenio-comercio";
-import { CONCEPTOS as CONCEPTOS_SISTEMA, PARAMETROS_LEGALES } from "../../scripts/cargar-sistema-legal";
-import type { DefConcepto } from "../../scripts/carga-comun";
+import { CONCEPTOS_COMERCIO, TOPES_245 } from "../plantillas/comercioConvenio";
+import { CONCEPTOS_SISTEMA, PARAMETROS_LEGALES } from "../plantillas/comercioLegal";
+import type { DefConcepto } from "../plantillas/tipos";
 
 // Ejemplo del formato: el convenio de Empleados de Comercio (CCT 130/75). Los CONCEPTOS (fórmulas, bases, parámetros),
 // los parámetros legales y los topes del Art. 245 NO se copian: se generan desde las mismas definiciones que usan los
@@ -10,7 +10,7 @@ import type { DefConcepto } from "../../scripts/carga-comun";
 // Lo que los scripts no exportan (sindicato, convenio, categorías y básicos de la escala) está acá y hay que mantenerlo
 // igual a cargar-convenio-comercio.ts. Es un EJEMPLO del formato, no la fuente de verdad del catálogo.
 //
-// Se importa solo cuando se pide (dynamic import en el servicio): el servidor no carga los scripts salvo para esto.
+// Se importa solo cuando se pide (dynamic import en el servicio). Las definiciones viven en src/plantillas/: src nunca importa de scripts/ (el Dockerfile solo copia src).
 
 const DESDE = "2026-12-01";
 const FUENTE =

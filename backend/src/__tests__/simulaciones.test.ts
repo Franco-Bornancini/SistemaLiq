@@ -7,9 +7,13 @@ import express from "express";
 import { ZodError } from "zod";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatosReglas } from "../motor";
-import * as convenioComercio from "../../scripts/cargar-convenio-comercio";
-import * as sistemaLegal from "../../scripts/cargar-sistema-legal";
-import { DESDE_TXT, type DefConcepto } from "../../scripts/carga-comun";
+import { CONCEPTOS_COMERCIO } from "../plantillas/comercioConvenio";
+import { CONCEPTOS_SISTEMA, PARAMETROS_LEGALES } from "../plantillas/comercioLegal";
+import type { DefConcepto } from "../plantillas/tipos";
+
+const convenioComercio = { CONCEPTOS: CONCEPTOS_COMERCIO };
+const sistemaLegal = { CONCEPTOS: CONCEPTOS_SISTEMA, PARAMETROS_LEGALES };
+const DESDE_TXT = "2026-12-01"; // misma fecha que scripts/carga-comun.ts
 
 const CONV = 130;
 const EMP = 1;
