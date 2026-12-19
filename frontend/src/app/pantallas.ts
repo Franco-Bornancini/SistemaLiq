@@ -6,6 +6,7 @@ import {
   ChartNoAxesColumn,
   ClipboardList,
   FileSpreadsheet,
+  FlaskConical,
   Gauge,
   History,
   Home,
@@ -80,6 +81,7 @@ const RolesPage = React.lazy(() => import("@/features/roles/RolesPage"));
 const AuditoriaPage = React.lazy(() => import("@/features/auditoria/AuditoriaPage"));
 const EmpresasPage = React.lazy(() => import("@/features/empresas/EmpresasPage"));
 const EmpresaInicioPage = React.lazy(() => import("@/features/inicio/EmpresaInicioPage"));
+const PuestaEnMarchaPage = React.lazy(() => import("@/features/puestaEnMarcha/PuestaEnMarchaPage"));
 const EquipoPage = React.lazy(() => import("@/features/equipo/EquipoPage"));
 const GruposPage = React.lazy(() => import("@/features/grupos/GruposPage"));
 
@@ -88,6 +90,7 @@ export const PANTALLAS: Pantalla[] = [
   // Para el equipo de Vetria y el superadmin, «Inicio» es el panel de cartera; para el resto, los accesos de su empresa.
   { ruta: "/", titulo: "Inicio", descripcion: "Tu punto de partida: el equipo de Vetria ve el estado de las empresas cliente; las empresas, sus accesos.", icono: Home, grupo: "General", componente: InicioPage },
   { ruta: "/empresa", titulo: "Empresa que operás", descripcion: "Lo que podés hacer en la empresa cliente elegida arriba.", icono: Building2, grupo: "General", soloEquipo: true, componente: EmpresaInicioPage },
+  { ruta: "/puesta-en-marcha", titulo: "Puesta en marcha", descripcion: "Guía paso a paso para dejar una empresa lista: conceptos, fórmulas, legajos, liquidación y recibos. Se puede probar con una empresa de prueba.", icono: FlaskConical, grupo: "General", soloEquipo: true, componente: PuestaEnMarchaPage },
 
   { ruta: "/legajos", titulo: "Legajos", descripcion: "Datos de las personas, condiciones y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajosPage },
   { ruta: "/legajos/:id", titulo: "Legajo", descripcion: "Datos, historial, familiares y cuentas.", icono: IdCard, grupo: "Sueldos", permiso: "legajos.ver", componente: LegajoDetallePage, oculta: true },
