@@ -24,6 +24,8 @@ export interface EmpresaInput {
 // para esta empresa).
 export interface AltaEmpresaInput extends EmpresaInput {
   modulos?: string[];
+  // Solo uso interno (empresa de prueba de la puesta en marcha): no entra por el schema de la ruta.
+  esDemo?: boolean;
 }
 
 const CAMPOS_AUDITADOS = ["idgrupo", "nmempresa", "razonSocial", "cuit", "idcondicioniva", "telefono", "email", "modalidad"];
@@ -186,6 +188,7 @@ export async function crearEmpresa(admin: Usuario, input: AltaEmpresaInput) {
         telefono: input.telefono ?? null,
         email: input.email ?? null,
         modalidad: input.modalidad ?? "AUTOGESTION",
+        ...(input.esDemo ? { esDemo: true } : {}),
       },
     });
     await clonarRolesPlantilla(e.idempresa, tx);
